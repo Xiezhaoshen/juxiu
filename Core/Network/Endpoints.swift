@@ -71,7 +71,7 @@ enum API {
     enum Live {
         /// 首页动态标签(Android `URL_ROOM_TAG_LIST`)
         static let tags = "direct/directTags/list"
-        /// 首页标签(Android `URL_HOME_TAG_LIST`)
+        /// 首页标签(Android `URL_HOME_TAG_LIST`)。⚠️ 实测只接受 **GET**
         static let homeTags = "direct/directTags/homeTagList"
         /// 房间详情 → 参数 **`directSeedingId`**(不是 `id`)
         static let roomDetail = "direct/directSeeding/directDetail"
