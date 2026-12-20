@@ -68,7 +68,8 @@ final class WalletBillTests: XCTestCase {
 
     func testTitleFallback() {
         XCTAssertEqual(bill([:]).title, "流水", "没有备注时不能显示空白标题")
-        XCTAssertEqual(bill(["message"]).title, "流水")
+        // 空字符串同样要兜底(原来这里误写成数组字面量 ["message"],编译不过)
+        XCTAssertEqual(bill(["message": ""]).title, "流水")
         XCTAssertEqual(bill(["message": "送出玫瑰"]).title, "送出玫瑰")
     }
 
