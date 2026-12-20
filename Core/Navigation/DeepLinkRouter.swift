@@ -120,7 +120,10 @@ enum DeepLinkRouter {
             if let roomId = components?.queryItems?.first(where: { $0.name == "roomId" })?.value {
                 return .room(roomId: roomId)
             }
-            return .none
+            // 必须显式写 `DeepLink.none` —— 函数返回 `DeepLink?`,
+            // 裸写 `.none` 会被解析成 `Optional.none`(即 nil),
+            // 结果就是「识别了这个 scheme 却当成没识别」,退回浏览器打开。
+            return DeepLink.none
         default:
             return nil
         }

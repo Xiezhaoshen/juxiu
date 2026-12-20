@@ -143,7 +143,8 @@ final class APIClient {
                     && attempt < AppConfig.maxRetryCount
                 if canRetry {
                     attempt += 1
-                    Log.warn("重试 \(endpoint.path) 第 \(attempt) 次: \(apiError.localizedDescription ?? "")")
+                    // localizedDescription 已是非可选 String,不需要 ?? ""
+                    Log.warn("重试 \(endpoint.path) 第 \(attempt) 次: \(apiError.localizedDescription)")
                     try await Task.sleep(nanoseconds: UInt64(attempt) * 400_000_000)
                     continue
                 }

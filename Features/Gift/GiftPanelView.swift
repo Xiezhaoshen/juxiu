@@ -231,10 +231,14 @@ final class GiftPanelView: UIView {
 
         for (index, tab) in tabs.enumerated() {
             let button = UIButton(type: .system)
-            button.setTitle(tab.name, for: .normal)
-            button.titleLabel?.font = Theme.Font.footnote
+            // contentEdgeInsets 在 iOS 15 起弃用,改用 UIButton.Configuration
+            var config = UIButton.Configuration.plain()
+            config.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: 12, bottom: 0, trailing: 12)
+            var title = AttributedString(tab.name)
+            title.font = Theme.Font.footnote
+            config.attributedTitle = title
+            button.configuration = config
             button.tag = index
-            button.contentEdgeInsets = UIEdgeInsets(top: 0, left: 12, bottom: 0, right: 12)
             button.layer.cornerRadius = 14
             button.addTarget(self, action: #selector(tabTapped(_:)), for: .touchUpInside)
             button.heightAnchor.constraint(equalToConstant: 28).isActive = true
