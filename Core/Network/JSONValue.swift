@@ -1,5 +1,71 @@
 import Foundation
 
+/// 任意 JSON 值的可解码表示。
+///
+/// **为什么需要它**:Swift 的 `Decodable` 没有 `Any` 的等价物 ——
+/// `container.decode([String: Any].self)` 会直接编译失败
+/// (`Any` 不满足 `Decodable`)。所以用一个枚举承接,再转回 `[String: Any]`,
+/// 供 `JSONObject` 的多候选读取使用。
+enum JSONValue: Decodable {
+    case null
+    case bool(Bool)
+    case number(Double)
+    case string(String)
+    case array([JSONValue])
+    case object([String: JSONValue])
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.singleValueContainer()
+
+        if container.decodeNil() {
+            self = .null
+            return
+        }
+        // 顺序有讲究:Bool 必须在 Number 之前尝试,
+        // 否则 JSON 的 true/false 可能被当作数字。
+        if let value = try? container.decode(Bool.self) {
+            self = .bool(value)
+            return
+        }
+        if let value = try? container.decode(Double.self) {
+            self = .number(value)
+            return
+        }
+        if let value = try? container.decode(String.self) {
+            self = .string(value)
+            return
+        }
+        if let value = try? container.decode([JSONValue].self) {
+            self = .array(value)
+            return
+        }
+        if let value = try? container.decode([String: JSONValue].self) {
+            self = .object(value)
+            return
+        }
+        throw DecodingError.dataCorruptedError(in: container,
+                                               debugDescription: "无法识别的 JSON 值")
+    }
+
+    /// 转回 `Any`,供 `JSONObject` 的宽松读取使用。
+    var anyValue: Any {
+        switch self {
+        case .null:
+            return NSNull()
+        case let .bool(value):
+            return value
+        case let .number(value):
+            return value
+        case let .string(value):
+            return value
+        case let .array(values):
+            return values.map { $0.anyValue }
+        case let .object(values):
+            return values.mapValues { $0.anyValue }
+        }
+    }
+}
+
 /// 容错的 JSON 对象封装。
 ///
 /// **为什么需要它**:这个后端的字段命名并不统一——
@@ -15,7 +81,12 @@ struct JSONObject: Decodable {
 
     init(from decoder: Decoder) throws {
         let container = try decoder.singleValueContainer()
-        raw = (try? container.decode([String: Any].self)) ?? [:]
+        // 经由 JSONValue 桥接:Swift 不允许直接 decode 到 [String: Any]
+        if let object = try? container.decode([String: JSONValue].self) {
+            raw = object.mapValues { $0.anyValue }
+        } else {
+            raw = [:]
+        }
     }
 
     init(_ raw: [String: Any]) {
