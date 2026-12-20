@@ -65,7 +65,8 @@ final class LiveService: NSObject {
         }
 
         let params = TRTCParams()
-        params.sdkAppId = AppConfig.tencentSDKAppID
+        // TRTCParams.sdkAppId 是 UInt32,而配置里读出来是 Int32 —— 必须显式转换
+        params.sdkAppId = UInt32(AppConfig.tencentSDKAppID)
         params.userId = userId
         params.userSig = userSig
         params.strRoomId = Self.roomIdPrefix + roomId

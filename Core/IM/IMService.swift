@@ -36,13 +36,18 @@ final class IMService: NSObject {
         }
         #if canImport(ImSDK_Plus) || canImport(TXIMSDK_Plus_iOS)
         let config = V2TIMSDKConfig()
-        config.logLevel = .LOG_LEVEL_INFO
+        // 枚举值是 V2TIM_LOG_INFO,Swift 里用 `.LOG_INFO`
+        config.logLevel = .LOG_INFO
 
-        V2TIMManager.sharedInstance().initSDK(sdkAppID: AppConfig.tencentSDKAppID, config: config) { [weak self] in
+        // 实测签名:`- (BOOL)initSDK:(int)sdkAppID config:(V2TIMSDKConfig*)config;`
+        // 它**不接成功/失败回调**,只返回一个 Bool。监听器要另外 add。
+        let ok = V2TIMManager.sharedInstance().initSDK(sdkAppID: AppConfig.tencentSDKAppID,
+                                                      config: config)
+        if ok {
             Log.imLog("IM initSDK 成功")
-            self?.addListeners()
-        } fail: { code, message in
-            Log.error("IM initSDK 失败 \(code) \(message ?? "")")
+            addListeners()
+        } else {
+            Log.error("IM initSDK 失败(AppID=\(AppConfig.tencentSDKAppID))")
         }
         #else
         Log.warn("IM SDK 未安装,需执行 `pod install`")
@@ -63,16 +68,21 @@ final class IMService: NSObject {
 
     func login(userId: String, userSig: String) {
         #if canImport(ImSDK_Plus) || canImport(TXIMSDK_Plus_iOS)
-        V2TIMManager.sharedInstance().login(userID: userId, userSig: userSig) { [weak self] in
-            Log.imLog("IM 登录成功 \(userId)")
-            self?.isConnected = true
-            self?.onLoginStateChanged?(true)
-            V2TIMManager.sharedInstance().setSelfInfo(nickname: nil, faceURL: nil, succ: nil, fail: nil)
-        } fail: { [weak self] code, message in
-            Log.error("IM 登录失败 \(code) \(message ?? "")")
-            self?.isConnected = false
-            self?.onLoginStateChanged?(false)
-        }
+        // 实测签名:`login(userID:userSig:succ:fail:)` —— 两个回调都带标签,不能都用尾随闭包
+        V2TIMManager.sharedInstance().login(
+            userID: userId,
+            userSig: userSig,
+            succ: { [weak self] in
+                Log.imLog("IM 登录成功 \(userId)")
+                self?.isConnected = true
+                self?.onLoginStateChanged?(true)
+            },
+            fail: { [weak self] code, message in
+                Log.error("IM 登录失败 \(code) \(message ?? "")")
+                self?.isConnected = false
+                self?.onLoginStateChanged?(false)
+            }
+        )
         #else
         Log.warn("IM SDK 未安装,跳过登录")
         #endif
@@ -90,11 +100,17 @@ final class IMService: NSObject {
     func joinRoom(_ roomId: String) {
         let groupId = Self.groupId(for: roomId)
         #if canImport(ImSDK_Plus) || canImport(TXIMSDK_Plus_iOS)
-        V2TIMManager.sharedInstance().joinGroup(groupID: groupId) {
-            Log.imLog("加入房间群 \(groupId)")
-        } fail: { code, message in
-            Log.error("加入房间群失败 \(code) \(message ?? "")")
-        }
+        // 实测签名:`joinGroup(groupID:msg:succ:fail:)` —— msg 是必传参数
+        V2TIMManager.sharedInstance().joinGroup(
+            groupID: groupId,
+            msg: "进入直播间",
+            succ: {
+                Log.imLog("加入房间群 \(groupId)")
+            },
+            fail: { code, message in
+                Log.error("加入房间群失败 \(code) \(message ?? "")")
+            }
+        )
         #else
         Log.warn("IM SDK 未安装,跳过 joinRoom \(groupId)")
         #endif
@@ -119,11 +135,18 @@ final class IMService: NSObject {
         #if canImport(ImSDK_Plus) || canImport(TXIMSDK_Plus_iOS)
         let elem = V2TIMCustomElem()
         elem.data = data
-        V2TIMManager.sharedInstance().sendGroupCustomMessage(data, to: groupId, priority: .PRIORITY_NORMAL) {
-            Log.imLog("发送信令 \(cmd)")
-        } fail: { code, message in
-            Log.error("发送信令失败 \(cmd) \(code) \(message ?? "")")
-        }
+        // 实测签名:`sendGroupCustomMessage(customData:to:priority:succ:fail:)`
+        V2TIMManager.sharedInstance().sendGroupCustomMessage(
+            customData: data,
+            to: groupId,
+            priority: .PRIORITY_NORMAL,
+            succ: {
+                Log.imLog("发送信令 \(cmd)")
+            },
+            fail: { code, message in
+                Log.error("发送信令失败 \(cmd) \(code) \(message ?? "")")
+            }
+        )
         #else
         Log.debug("信令(模拟) \(cmd) \(body)")
         #endif

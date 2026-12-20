@@ -70,10 +70,12 @@ final class GiftAnimator {
         let player = SVGAPlayer(frame: container.bounds)
         player.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         player.contentMode = .scaleAspectFit
-        player.loops = loops
+        // SVGAPlayer.loops 是 Int32
+        player.loops = Int32(loops)
         container.addSubview(player)
 
-        SVGAParser.shared.parse(with: url, completionBlock: { [weak player] videoItem in
+        // SVGAParser 没有 shared 单例(实测:type 'SVGAParser' has no member 'shared')
+        SVGAParser().parse(with: url, completionBlock: { [weak player] (videoItem: SVGAVideoEntity?) in
             guard let player else { return }
             player.videoItem = videoItem
             player.startAnimation()
@@ -107,7 +109,7 @@ final class GiftAnimator {
     func preload(urls: [URL]) {
         #if canImport(SVGAPlayer)
         for url in urls {
-            SVGAParser.shared.parse(with: url, completionBlock: { [weak self] videoItem in
+            SVGAParser().parse(with: url, completionBlock: { [weak self] (videoItem: SVGAVideoEntity?) in
                 self?.cache[url.lastPathComponent] = videoItem
             }, failureBlock: { error in
                 Log.warn("预加载失败 \(url.lastPathComponent): \(error?.localizedDescription ?? "")")
