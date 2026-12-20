@@ -122,7 +122,7 @@ enum DressService {
         }
 
         let page = try await APIClient.shared.request(
-            Endpoint(path: API.Goods.myDressCenter, parameters: params),
+            Endpoint(path: API.Goods.myDressCenter, method: .get, parameters: params),
             as: PageResult<JSONObject>.self
         )
         return page.items.map(DressItem.init)
@@ -131,14 +131,14 @@ enum DressService {
     static func wear(itemId: String) async throws {
         // 后端签名 `wearGoods(knapsackId, nameplateName)` —— 用背包记录 ID
         try await APIClient.shared.requestVoid(
-            Endpoint(path: API.Goods.wear, parameters: Endpoint.params(("knapsackId", itemId)))
+            Endpoint(path: API.Goods.wear, method: .get, parameters: Endpoint.params(("knapsackId", itemId)))
         )
     }
 
     static func unwear(type: DressItem.Kind) async throws {
         // 后端签名 `unWearGoods(type)` —— 只按品类脱下,不指定具体物品
         try await APIClient.shared.requestVoid(
-            Endpoint(path: API.Goods.unwear, parameters: Endpoint.params(("type", type.rawValue)))
+            Endpoint(path: API.Goods.unwear, method: .get, parameters: Endpoint.params(("type", type.rawValue)))
         )
     }
 }

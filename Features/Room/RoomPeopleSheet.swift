@@ -208,7 +208,7 @@ final class RoomPeopleSheet: UIView {
                 case .rank:
                     let payload = try await APIClient.shared.request(
                         Endpoint(
-                            path: "ranking/ranking/directRankList",
+                            path: "ranking/ranking/directRankList", method: .get,
                             parameters: Endpoint.params(
                                 ("directId", roomId),
                                 ("type", RankTable.Kind.contribution.serverType),

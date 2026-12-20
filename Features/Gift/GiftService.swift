@@ -27,7 +27,7 @@ enum GiftService {
         }
 
         let raw = try await APIClient.shared.request(
-            Endpoint(path: API.Gift.list, parameters: params),
+            Endpoint(path: API.Gift.list, method: .get, parameters: params),
             as: GiftListPayload.self
         )
         return raw.items
@@ -36,7 +36,7 @@ enum GiftService {
     /// 背包礼物。`myKnapsackGiftList` 无参数。
     static func fetchBag() async throws -> [GiftItem] {
         let raw = try await APIClient.shared.request(
-            Endpoint(path: API.Gift.knapsack),
+            Endpoint(path: API.Gift.knapsack, method: .get),
             as: GiftListPayload.self
         )
         return raw.items.map { item in

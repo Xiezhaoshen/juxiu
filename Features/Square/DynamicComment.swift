@@ -38,7 +38,7 @@ enum DynamicCommentService {
     static func fetch(dynamicId: String) async throws -> [DynamicComment] {
         let payload = try await APIClient.shared.request(
             Endpoint(
-                path: API.Dynamic.comments,
+                path: API.Dynamic.comments, method: .get,
                 parameters: Endpoint.params(("resourceId", dynamicId))
             ),
             as: JSONArrayPayload.self

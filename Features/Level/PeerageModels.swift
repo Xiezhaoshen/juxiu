@@ -97,7 +97,7 @@ enum PeerageService {
     /// - 列表:可能在 `list` / `rows` / `peerageList` 里
     static func fetch() async throws -> (mine: Peerage?, list: [Peerage]) {
         let raw = try await APIClient.shared.requestOptional(
-            Endpoint(path: API.Level.myPeerage),
+            Endpoint(path: API.Level.myPeerage, method: .get),
             as: JSONObject.self
         )
 

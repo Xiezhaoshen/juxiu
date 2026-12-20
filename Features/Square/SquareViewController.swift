@@ -102,7 +102,7 @@ final class SquareViewController: BaseViewController {
         do {
             let page = try await APIClient.shared.request(
                 Endpoint(
-                    path: API.Dynamic.list,
+                    path: API.Dynamic.list, method: .get,
                     parameters: Endpoint.params(
                         ("pageNum", reset ? 1 : pageNum),
                         ("pageSize", pageSize)

@@ -119,7 +119,7 @@ enum AccountDeletionService {
     /// 注销原因列表
     static func fetchReasons() async throws -> [CancelReason] {
         let payload = try await APIClient.shared.request(
-            Endpoint(path: API.Account.cancelReasons),
+            Endpoint(path: API.Account.cancelReasons, method: .get),
             as: JSONArrayPayload.self
         )
         return payload.items.map(CancelReason.init)
@@ -129,7 +129,7 @@ enum AccountDeletionService {
     /// 后端在「从未申请」时返回 `success()`(data 为空),所以这里返回可选。
     static func fetchStatus() async throws -> AccountDeletionStatus? {
         let raw = try await APIClient.shared.requestOptional(
-            Endpoint(path: API.Account.cancelStatus),
+            Endpoint(path: API.Account.cancelStatus, method: .get),
             as: JSONObject.self
         )
         guard let raw, !raw.isEmpty else { return nil }

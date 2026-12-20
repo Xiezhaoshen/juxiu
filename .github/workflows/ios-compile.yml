@@ -77,6 +77,12 @@ jobs:
           python3 Scripts/check_api_paths.py
           python3 Scripts/check_api_params.py
 
+      - name: 接口 HTTP 方法核对
+        run: |
+          # 基准表内置在 Scripts/api-methods.json,不依赖后端源码,CI 上也会真跑
+          python3 Scripts/check_api_methods.py --self-test
+          python3 Scripts/check_api_methods.py
+
       - name: SQL 结构
         run: python3 Scripts/lint_sql.py backend-patch/sql/V2_ios_adaptation.sql
 

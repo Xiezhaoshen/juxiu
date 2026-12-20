@@ -210,6 +210,43 @@ message/readAll          (全部已读)
 > 这一点要问后端确认 —— 如果生产环境对任意号码都返回成功,
 > 那么「验证码发送失败」这类错误永远不会在前端暴露。
 
+### 6.7 HTTP 方法:发现并修正 18 处错误
+
+后端有相当一部分接口**只接受 GET 或只接受 POST**。方法用错时返回的是
+`code:0` + 「不支持POST请求方法」——**不是错误码**,很容易被当成"接口没数据"。
+
+基准来自 Android 端实际调用(`getAsync` / `postAsync`),那是跑通的生产代码。
+
+| 接口 | 原写法 | 应为 |
+|---|---|---|
+| `cancel/cancel/list` | POST | GET |
+| `user/getCancelApplyStatus` | POST | GET |
+| `goods/goods/myDressCenter` | POST | GET |
+| `goods/goods/wearGoods` | POST | GET |
+| `goods/goods/unWearGoods` | POST | GET |
+| `goods/goods/giftList` | POST | GET |
+| `goods/goods/myKnapsackGiftList` | POST | GET |
+| `level/levelPeerage/myPeerageBuy` | POST | GET |
+| `ranking/ranking/userRankList` | POST | GET |
+| `ranking/ranking/directRankList` | POST | GET |
+| `ranking/ranking/unionRankList` | POST | GET |
+| `recharge/queryRechargeMenu` | POST | GET |
+| `dynamic/dynamicComment/list` | POST | GET |
+| `dynamic/dynamic/list` | POST | GET |
+
+共修正 **18 个调用点**(同一接口在不同文件被调用多次)。
+
+### 6.8 已固化为 CI 检查
+
+新增 `Scripts/check_api_methods.py` + 基准表 `Scripts/api-methods.json`(54 条路径)。
+它**不依赖后端源码**,所以在 CI 上会真正执行:
+
+```
+检查 64 个调用点 / 基准 54 条路径:可比对 32 个,方法不一致 0 个
+```
+
+以后再写错方法,CI 会直接报 `ERROR xxx.swift:N  路径  客户端用 POST,应为 GET`。
+
 ### 6.6 全部路径的线上实测(76 条,2026-12-20)
 
 把客户端引用的 106 条路径逐条打了一遍线上后端(跳过 30 条写入类):

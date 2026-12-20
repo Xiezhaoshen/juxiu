@@ -63,7 +63,7 @@ final class RechargeViewController: BaseViewController {
         do {
             let payload = try await APIClient.shared.request(
                 Endpoint(
-                    path: API.Recharge.menu,
+                    path: API.Recharge.menu, method: .get,
                     parameters: Endpoint.params(("type", 1), ("isPutaway", 1)),
                     requiresAuth: false
                 ),
