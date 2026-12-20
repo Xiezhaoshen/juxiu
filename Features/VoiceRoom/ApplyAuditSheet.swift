@@ -152,9 +152,15 @@ final class ApplyAuditSheet: UIView {
     }
 
     private func audit(_ applicant: SeatApplicant, approved: Bool) {
+        // 审批必须带申请记录 ID。拿不到就别发请求,否则后端无法定位这条申请。
+        guard !applicant.id.isEmpty else {
+            Log.error("上麦申请缺少记录 ID,无法审批 userId=\(applicant.userId)")
+            return
+        }
+
         // 先乐观移除,失败再放回来 —— 房主连点审批时不该等网络
-        let index = applicants.firstIndex { $0.userId == applicant.userId }
-        applicants.removeAll { $0.userId == applicant.userId }
+        let index = applicants.firstIndex { $0.id == applicant.id }
+        applicants.removeAll { $0.id == applicant.id }
         tableView.reloadData()
         emptyLabel.isHidden = !applicants.isEmpty
 

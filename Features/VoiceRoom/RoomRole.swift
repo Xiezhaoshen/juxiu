@@ -136,6 +136,11 @@ struct SeatApplicant {
 
     init(_ raw: JSONObject) { self.raw = raw }
 
+    /// 申请记录 ID。
+    ///
+    /// 后端审批接口是 `verseSeatAudit(mackId, auditStatus)` —— 这里要传的是
+    /// **申请记录的 id**,不是 userId。传成 userId 会审批到错误的人。
+    var id: String { raw.string("id", "applyId", "mackId", "wheatId") ?? "" }
     var userId: String { raw.string("userId", "user_id") ?? "" }
     var nickname: String { raw.string("nickname", "nickName") ?? "用户" }
     var avatar: String? { raw.string("userImage", "avatar", "headImg") }
