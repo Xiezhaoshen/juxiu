@@ -42,6 +42,11 @@ targets:
         CODE_SIGN_STYLE: Automatic
         DEVELOPMENT_TEAM: ""
 
+        # Xcode 15+ 默认开启脚本沙箱,会挡住 CocoaPods 的
+        # 「[CP] Embed Pods Frameworks」脚本(报 Sandbox: rsync deny file-write-create)。
+        # 装 Pod 时必然踩到,所以直接关掉。
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
+
         # ---- 业务配置(Info.plist 里的 $(...) 从这里取)----
         API_HOST: https://app.fspenghui.com/
         API_PATH_PREFIX: hzyy-app/api/v1/
