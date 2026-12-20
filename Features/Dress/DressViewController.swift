@@ -9,7 +9,9 @@ import UIKit
 /// 这里合到一个页面,用品类分段切换 —— 对用户来说这就是一件事。
 final class DressViewController: BaseViewController {
 
-    private let segmented = UISegmentedControl(items: Self.kinds.map(\.title))
+    // 注意:存储属性的初始化器里不能用 `Self`(协变类型),必须写具体类型名。
+    // 编译报错:covariant 'Self' type cannot be referenced from a stored property initializer
+    private let segmented = UISegmentedControl(items: DressViewController.kinds.map(\.title))
     private let collectionView: UICollectionView
     private let emptyLabel = UILabel()
 
