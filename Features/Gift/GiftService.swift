@@ -167,12 +167,13 @@ struct JSONArrayPayload: Decodable {
 
         // 形态 B: data 是对象,数组在某个字段里
         if let object = try? container.decode(JSONObject.self) {
-            if let rows = object.array("rows", "list", "tabList", "typeList") {
+            // 实测:榜单接口把数组放在 `data.rankList`(上期榜是 `lastRankList`)
+            if let rows = object.array("rows", "list", "rankList", "tabList", "typeList") {
                 items = rows
                 return
             }
             if let nested = object.object("data"),
-               let rows = nested.array("rows", "list", "tabList", "typeList") {
+               let rows = nested.array("rows", "list", "rankList", "tabList", "typeList") {
                 items = rows
                 return
             }

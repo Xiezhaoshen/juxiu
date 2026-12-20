@@ -15,7 +15,7 @@ final class RankingViewController: BaseViewController {
     private let refreshControl = UIRefreshControl()
     private let emptyLabel = UILabel()
 
-    private var scope: RankScope = .contribution
+    private var scope: RankScope = .wealth
     private var period: RankPeriod = .daily
     private var table: RankTable = RankTable(rawEntries: [])
     private var isLoading = false

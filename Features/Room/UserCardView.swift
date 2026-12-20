@@ -254,7 +254,7 @@ final class UserCardView: UIView {
             do {
                 let raw = try await APIClient.shared.request(
                     Endpoint(
-                        path: "user/userExtend/otherUserCenter",
+                        path: "user/userExtend/otherUserCenter", method: .get,
                         parameters: Endpoint.params(("toUserId", userId))
                     ),
                     as: JSONObject.self

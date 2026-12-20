@@ -145,7 +145,7 @@ final class WalletViewController: BaseViewController {
 
         do {
             let raw = try await APIClient.shared.request(
-                Endpoint(path: API.Account.myMoney),
+                Endpoint(path: API.Account.myMoney, method: .get),
                 as: JSONObject.self
             )
             // 后端 `getUserMoney` 的字段名待「自检」页实测确认,这里多候选兜底

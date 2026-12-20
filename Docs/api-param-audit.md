@@ -288,3 +288,80 @@ message/readAll          (全部已读)
 > 两个脚本都要读后端源码,所以**只能在有后端源码的机器上跑**。
 > 在 CI 上 `check_api_paths.py` 会打印「未读取到后端源码」并跳过,
 > 这是设计如此,不是失败。
+
+---
+
+## 七、用测试账号做的真机级验证(2026-12-20)
+
+用一个测试账号登录后,逐接口取回真实报文,发现并修正了一批**静态检查抓不到的错误**。
+
+### 7.1 已确认正确的部分
+
+| 项 | 实测 |
+|---|---|
+| 登录 `user/login(mobile,password,client,isCancel)` | `code:1`,data 为 `{token, userVo}` |
+| 鉴权头 | `TOKEN: <jwt>`,token 607 字符 |
+| 分页结构 | `data = {code, msg, rows, total}` —— 客户端 `PageResult` 读 `rows` ✓ |
+| `RoomSummary` 字段 | `id/title/image/nickname(userName)/userId/roomType/directStatus/popularityNum` 全部命中 ✓ |
+| `ProfileSnapshot` 字段 | `id/nickname/avatar/showId/sex/age/signature` 全部命中 ✓ |
+| `DynamicPost` 字段 | `id/userId/nickname/content/createTime/praiseNum/discussNum/isPraise` ✓ |
+
+### 7.2 修正:HTTP 方法(6 处)
+
+| 接口 | 原 | 正 |
+|---|---|---|
+| `union/union/unionList` | POST | GET |
+| `union/union/detail` | POST | GET |
+| `user/userExtend/myUserCenter` | POST | GET |
+| `user/userExtend/otherUserCenter` | POST | GET |
+| `user/userExtend/getUserMoney` | POST | GET |
+
+### 7.3 修正:排行榜 `type` 取值错了
+
+后端注释与实测一致:`1 财富榜 / 2 魅力榜 / 3 周星榜`。
+原代码写的是 `贡献=1 / 财富=2 / 魅力=3`,**会拿到另一张榜的数据**。
+
+- `RankScope` 改为 `wealth=1 / charm=2 / weeklyStar=3`
+- 周星榜必须补 `weekKind`(1 魅力 / 2 贡献),否则返回「周星种类有误」
+- `RankTable.Kind` 同步修正
+
+### 7.4 修正:排行榜条目字段名
+
+实测 `data.rankList[i]` 是一条**完整用户对象**:
+
+| 语义 | 真实字段 | 原代码读的 |
+|---|---|---|
+| 名次 | `userRank` | `rank` ❌ |
+| 数值 | `rankIntegralNum` | `integralNum` ❌(后者只在 `data` 顶层,表示当前用户) |
+| 用户主键 | `id` | `userId` ❌ |
+| 头像 | `avatar` | `userImage` ❌ |
+
+结果:榜单**名次全 0、分数全 0、点头像看不了人**。已全部修正。
+
+### 7.5 修正:`JSONArrayPayload` 不认 `rankList`
+
+榜单把数组放在 `data.rankList`,而它只找 `rows/list/tabList/typeList`
+→ 拿到空数组,榜单页空白。已补 `rankList`。
+
+### 7.6 修正:`userAvatar` 字段名(6 处)
+
+用全局扫描把 `userImage/avatar/headImg` 的候选列表补上 `userAvatar`。
+影响:公会成员、榜单、动态、评论、麦位、申请列表的头像。
+
+### 7.7 ⚠️ 发现后端安全问题(需后端修复)
+
+`ranking/ranking/userRankList` 返回的 `rankList` 里,**每个条目是完整的用户实体**,
+包含:
+
+```
+password: "25e5e9c4c60f18d0e43d32425315b15a"
+salt:     "IrtEPkvM"
+mobile:   "13415840380"        ← 明文手机号
+```
+
+**任何登录用户拉一次排行榜,就能拿到全站用户的手机号与密码哈希。**
+
+同理 `myUserCenter` 也返回 `password` / `salt` / `mobile`。
+
+建议:在 VO 层用 `@JsonIgnore` 或改为专门的排行 VO,只暴露
+`id / nickname / avatar / userRank / rankIntegralNum` 五个字段。

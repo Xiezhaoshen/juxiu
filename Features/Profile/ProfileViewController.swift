@@ -341,7 +341,7 @@ final class ProfileViewController: BaseViewController {
 
         do {
             let raw = try await APIClient.shared.request(
-                Endpoint(path: API.Account.userCenter),
+                Endpoint(path: API.Account.userCenter, method: .get),
                 as: JSONObject.self
             )
             let snapshot = ProfileSnapshot(raw)

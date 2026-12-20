@@ -143,7 +143,7 @@ struct SeatApplicant {
     var id: String { raw.string("id", "applyId", "mackId", "wheatId") ?? "" }
     var userId: String { raw.string("userId", "user_id") ?? "" }
     var nickname: String { raw.string("nickname", "nickName") ?? "用户" }
-    var avatar: String? { raw.string("userImage", "avatar", "headImg") }
+    var avatar: String? { raw.string("userAvatar", "userImage", "avatar", "headImg") }
     /// 申请的目标麦位,空表示由服务端分配
     var seatIndex: Int? { raw.int("barleyNum", "seatIndex") }
     /// 申请时间(展示用)

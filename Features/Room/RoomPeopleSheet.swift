@@ -211,7 +211,7 @@ final class RoomPeopleSheet: UIView {
                             path: "ranking/ranking/directRankList", method: .get,
                             parameters: Endpoint.params(
                                 ("directId", roomId),
-                                ("type", RankTable.Kind.contribution.serverType),
+                                ("type", RankTable.Kind.wealth.serverType),
                                 ("pageNum", 1),
                                 ("pageSize", 50)
                             )

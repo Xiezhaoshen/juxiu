@@ -16,7 +16,7 @@ struct DynamicPost {
     var id: String { raw.string("id", "dynamicId") ?? "" }
     var userId: String { raw.string("userId", "user_id") ?? "" }
     var nickname: String { raw.string("nickname", "nickName", "userName") ?? "用户" }
-    var avatar: String? { raw.string("userImage", "avatar", "headImg") }
+    var avatar: String? { raw.string("userAvatar", "userImage", "avatar", "headImg") }
     var content: String { raw.string("content", "text") ?? "" }
     var createTime: String { raw.string("createTime", "create_time", "time") ?? "" }
 

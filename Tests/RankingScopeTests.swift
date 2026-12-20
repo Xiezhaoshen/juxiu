@@ -19,7 +19,7 @@ final class RankingScopeTests: XCTestCase {
     }
 
     func testScopeTitles() {
-        XCTAssertEqual(RankScope.contribution.title, "贡献榜")
+        XCTAssertEqual(RankScope.wealth.title, "财富榜")
         XCTAssertEqual(RankScope.wealth.title, "财富榜")
         XCTAssertEqual(RankScope.charm.title, "魅力榜")
     }

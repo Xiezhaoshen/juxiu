@@ -22,7 +22,7 @@ struct SeatModel {
         return (value?.isEmpty ?? true) ? nil : value
     }
     var nickname: String { raw.string("nickname", "nickName", "userName") ?? "" }
-    var avatar: String? { raw.string("userImage", "avatar", "headImg") }
+    var avatar: String? { raw.string("userAvatar", "userImage", "avatar", "headImg") }
     /// 是否开摄像头
     var isCameraOn: Bool { raw.bool("isCamera", "camera") ?? false }
     /// 是否开麦

@@ -21,7 +21,7 @@ struct GuildApplication {
     var id: String { raw.string("id", "applyId", "unionUserId") ?? "" }
     var userId: String { raw.string("userId", "user_id") ?? "" }
     var nickname: String { raw.string("nickname", "nickName", "userName") ?? "用户" }
-    var avatar: String? { raw.string("userImage", "avatar", "headImg") }
+    var avatar: String? { raw.string("userAvatar", "userImage", "avatar", "headImg") }
     var showId: String? { raw.string("showId") }
     /// 申请理由
     var reason: String? { raw.string("reason", "content", "remark") }

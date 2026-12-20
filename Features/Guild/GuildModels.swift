@@ -143,7 +143,7 @@ struct GuildMember {
 
     var userId: String { raw.string("userId", "user_id") ?? "" }
     var nickname: String { raw.string("nickname", "nickName") ?? "成员" }
-    var avatar: String? { raw.string("userImage", "avatar", "headImg") }
+    var avatar: String? { raw.string("userAvatar", "userImage", "avatar", "headImg") }
     var isAnchor: Bool { raw.bool("isAnchor", "isShow") ?? false }
 
     /// 角色:会长 / 管理 / 主播 / 成员
@@ -214,7 +214,7 @@ enum GuildService {
         }
 
         let page = try await APIClient.shared.request(
-            Endpoint(path: API.Guild.list, parameters: params),
+            Endpoint(path: API.Guild.list, method: .get, parameters: params),
             as: PageResult<JSONObject>.self
         )
         return page.items.map(Guild.init)
@@ -226,7 +226,7 @@ enum GuildService {
     /// 传错的表现是接口返回成功但数据为空,很难查。
     static func fetchDetail(id: String) async throws -> Guild? {
         let raw = try await APIClient.shared.requestOptional(
-            Endpoint(path: API.Guild.detail, parameters: Endpoint.params(("unionId", id))),
+            Endpoint(path: API.Guild.detail, method: .get, parameters: Endpoint.params(("unionId", id))),
             as: JSONObject.self
         )
         guard let raw, !raw.isEmpty else { return nil }

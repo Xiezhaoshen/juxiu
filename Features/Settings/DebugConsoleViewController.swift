@@ -27,7 +27,7 @@ final class DebugConsoleViewController: BaseViewController {
         Probe(title: "账号 · 获取 userSig",
               endpoint: Endpoint(path: API.Account.obtainUserSig)),
         Probe(title: "账号 · 我的信息",
-              endpoint: Endpoint(path: API.Account.userCenter)),
+              endpoint: Endpoint(path: API.Account.userCenter, method: .get)),
         Probe(title: "直播 · 房间列表(type=1)",
               endpoint: Endpoint(path: API.Live.roomList,
                                  parameters: Endpoint.params(("pageNum", 1), ("pageSize", 10), ("type", 1)),

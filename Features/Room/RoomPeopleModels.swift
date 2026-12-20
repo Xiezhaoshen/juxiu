@@ -13,7 +13,7 @@ struct RoomViewer {
 
     var userId: String { raw.string("userId", "user_id", "id") ?? "" }
     var nickname: String { raw.string("nickname", "nickName", "userName") ?? "观众" }
-    var avatar: String? { raw.string("userImage", "avatar", "headImg") }
+    var avatar: String? { raw.string("userAvatar", "userImage", "avatar", "headImg") }
     /// 财富等级
     var wealthLevel: Int? { raw.int("wealthId", "wealthLevel", "grade") }
     /// 爵位等级
@@ -48,12 +48,19 @@ struct RankEntry {
     init(_ raw: JSONObject) { self.raw = raw }
 
     /// 名次。服务端通常不返回,按数组下标补齐(见 `RankTable.normalize`)
-    var rank: Int? { raw.int("rank", "ranking", "sort", "no") }
-    var userId: String { raw.string("userId", "user_id") ?? "" }
+    /// 名次。实测榜单条目用 `userRank`(不是 `rank`)。
+    var rank: Int? { raw.int("userRank", "rank", "ranking", "sort", "no") }
+    /// 用户主键。榜单条目里字段名是 `id`(整条记录就是用户对象)。
+    var userId: String { raw.string("userId", "user_id", "id") ?? "" }
     var nickname: String { raw.string("nickname", "nickName", "userName") ?? "用户" }
-    var avatar: String? { raw.string("userImage", "avatar", "headImg") }
+    /// 头像。实测榜单返回的字段名是 `userAvatar`(不是 `userImage`)。
+    var avatar: String? { raw.string("userAvatar", "userImage", "avatar", "headImg") }
     /// 分值(金币数或魅力值)
-    var score: Double { raw.double("integralNum", "num", "score", "count", "gold") ?? 0 }
+    /// 榜单数值。实测条目字段是 `rankIntegralNum`(不是 `integralNum`,
+    /// 后者只出现在 `data` 顶层,表示"当前用户"的数值)。
+    var score: Double {
+        raw.double("rankIntegralNum", "integralNum", "num", "score", "count", "gold") ?? 0
+    }
 
     var scoreText: String {
         if score >= 10000 {
@@ -71,16 +78,17 @@ struct RankEntry {
 struct RankTable {
 
     enum Kind: String, CaseIterable {
-        case contribution = "贡献榜"
         case wealth = "财富榜"
         case charm = "魅力榜"
+        case weeklyStar = "周星榜"
 
-        /// 后端 `type` 参数。**取值待自检页实测确认**,见 `DebugConsoleViewController`。
+        /// 后端 `type` 参数,实测为 `1 财富榜 / 2 魅力榜 / 3 周星榜`。
+        /// 房间里的「贡献榜」看的是送礼最多的人,对应财富榜(type=1)。
         var serverType: Int {
             switch self {
-            case .contribution: return 1
-            case .wealth: return 2
-            case .charm: return 3
+            case .wealth: return 1
+            case .charm: return 2
+            case .weeklyStar: return 3
             }
         }
     }
