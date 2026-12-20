@@ -493,6 +493,30 @@ jobs:
             CODE_SIGNING_REQUIRED=NO \
             build 2>&1 | tee sdk-build.log
 
+      - name: 验证 canImport 分支确实生效
+        if: steps.podsbuild.outcome == 'success'
+        run: |
+          # 只"构建成功"不能证明 SDK 代码被编译了 —— 如果 canImport 为假,
+          # 那 29 处分支会退化成空实现,照样能构建成功。
+          # 所以直接查产物里有没有引用 SDK 的符号。
+          APP=$(find build-sdk -type f -name JuxiuLive -path "*.app/*" 2>/dev/null | head -1)
+          echo "二进制: $APP" >> $GITHUB_STEP_SUMMARY
+          if [ -z "$APP" ]; then
+            echo "找不到产物二进制,无法验证" >> $GITHUB_STEP_SUMMARY
+            exit 0
+          fi
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "| SDK | 引用的符号数 | 结论 |" >> $GITHUB_STEP_SUMMARY
+          echo "|---|---|---|" >> $GITHUB_STEP_SUMMARY
+          for pair in "TRTCCloud:TRTC" "V2TIMManager:IM" "SVGAPlayer:SVGA"; do
+            sym="${pair%%:*}"
+            label="${pair##*:}"
+            n=$(nm -u "$APP" 2>/dev/null | grep -c "$sym" || true)
+            if [ "$n" -gt 0 ]; then verdict="✅ 分支已编译"; else verdict="❌ 未被引用"; fi
+            echo "| $label (\`$sym\`) | $n | $verdict |" >> $GITHUB_STEP_SUMMARY
+            echo "$label: $n 个 $sym 符号"
+          done
+
       - name: 汇总 SDK 编译错误
         if: always()
         run: |
