@@ -40,8 +40,10 @@ final class IMService: NSObject {
         config.logLevel = .LOG_INFO
 
         // 实测签名:`- (BOOL)initSDK:(int)sdkAppID config:(V2TIMSDKConfig*)config;`
-        // 它**不接成功/失败回调**,只返回一个 Bool。监听器要另外 add。
-        let ok = V2TIMManager.sharedInstance().initSDK(sdkAppID: AppConfig.tencentSDKAppID,
+        // Swift 导入时第一个参数**不带标签**(方法名 initSDK 已经吃掉它);
+        // 写成 `initSDK(sdkAppID:config:)` 会报 extraneous argument label。
+        // 它也不接成功/失败回调,只返回一个 Bool,监听器要另外 add。
+        let ok = V2TIMManager.sharedInstance().initSDK(AppConfig.tencentSDKAppID,
                                                       config: config)
         if ok {
             Log.imLog("IM initSDK 成功")
