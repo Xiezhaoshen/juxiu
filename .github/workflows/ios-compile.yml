@@ -23,6 +23,15 @@ on:
         description: "打包并上传 TestFlight(需先配好 4 个 signing secrets)"
         type: boolean
         default: false
+      macos_runner:
+        description: "macOS runner(报 configuration not supported 时换一个)"
+        type: choice
+        default: "macos-latest"
+        options:
+          - macos-latest
+          - macos-15
+          - macos-14
+          - macos-13
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -82,7 +91,7 @@ jobs:
   # ─────────────────────────────────────────────────────────────
   build-and-test:
     name: Build & Test
-    runs-on: macos-14
+    runs-on: ${{ inputs.macos_runner || 'macos-latest' }}
     needs: static
     timeout-minutes: 30
 
@@ -281,7 +290,7 @@ jobs:
   # ─────────────────────────────────────────────────────────────
   testflight:
     name: Upload to TestFlight
-    runs-on: macos-14
+    runs-on: ${{ inputs.macos_runner || 'macos-latest' }}
     needs: build-and-test
     if: github.event_name == 'workflow_dispatch' && inputs.upload_testflight == true
     timeout-minutes: 40

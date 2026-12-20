@@ -120,10 +120,15 @@ try {
 
     Write-Step "创建提交"
     $hasCommit = (& git rev-parse --verify HEAD 2>$null)
-    if ($hasCommit) {
-        & git commit -m $CommitMessage --allow-empty | Out-Null
-    } else {
+    $pending = (& git diff --cached --name-only | Measure-Object).Count
+    if (-not $hasCommit) {
         & git commit -m $CommitMessage | Out-Null
+        Write-Ok "已创建首个提交"
+    } elseif ($pending -gt 0) {
+        & git commit -m $CommitMessage | Out-Null
+        Write-Ok "已提交 $pending 个变更"
+    } else {
+        Write-Ok "工作区干净,已有提交,跳过(不会产生空提交)"
     }
     Write-Ok ((& git log -1 --pretty=format:"%h %s"))
 }
