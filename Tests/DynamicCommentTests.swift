@@ -34,10 +34,12 @@ final class DynamicCommentTests: XCTestCase {
         XCTAssertEqual(comment(["content": "   "]).displayContent, "[空评论]")
     }
 
-    func testContentIsTrimmedOnlyForDisplay() {
+    func testContentIsTrimmedForDisplay() {
+        // JSONObject.string 本身就会 trim,所以内容到手时已去首尾空格。
+        // 这里锁定这个行为 —— 评论内容首尾空格没有意义,trim 掉更合适。
         let item = comment(["content": " 好看 "])
-        XCTAssertEqual(item.content, " 好看 ", "原始值不改")
-        XCTAssertEqual(item.displayContent, " 好看 ", "但展示时只用 trim 判定空")
+        XCTAssertEqual(item.content, "好看")
+        XCTAssertEqual(item.displayContent, "好看")
     }
 
     // MARK: - 时间

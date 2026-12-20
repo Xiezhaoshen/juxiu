@@ -55,7 +55,14 @@ struct Guild {
         myRole == .president || myRole == .admin
     }
 
-    var status: Status { Status(rawValue: raw.int("status") ?? 0) ?? .none }
+    /// 审核状态。
+    ///
+    /// 注意:`status` 字段缺失时**不能默认成 0**(0 是「审核中」),
+    /// 那会把「从未申请」误判成「审核中」。必须显式判空 → `.none`。
+    var status: Status {
+        guard let value = raw.int("status") else { return .none }
+        return Status(rawValue: value) ?? .none
+    }
 
     /// 审核未通过时的原因(后端 `refusal_cause`)
     var refusalCause: String? {

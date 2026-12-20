@@ -63,8 +63,10 @@ enum PasswordValidator {
         if trimmed.count < min { return .tooShort(min: min) }
         if trimmed.count > max { return .tooLong(max: max) }
 
-        // 内部空格不合法 —— 手机端输入空格几乎都是误触
-        if new.contains(where: { $0 == " " || $0 == "\t" || $0 == "\n" }) {
+        // 内部空格不合法 —— 手机端输入空格几乎都是误触。
+        // 注意要检查 trim 之后的字符串:用户从别处复制密码时,
+        // 首尾常带空格,那种情况应当放行。
+        if trimmed.contains(where: { $0 == " " || $0 == "\t" || $0 == "\n" }) {
             return .containsWhitespace
         }
 

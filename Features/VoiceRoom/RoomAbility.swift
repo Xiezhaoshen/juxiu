@@ -51,13 +51,16 @@ struct RoomAbility: Equatable {
         case duo
     }
 
+    /// 布局推导。
+    ///
+    /// **双人房优先判断**:相亲厅(99)与结婚房(7)虽然带视频,
+    /// 但 2 个麦位的语义就是「一对一」,应当用 `.duo` 而不是 `.videoWithSeats`。
     var layout: Layout {
-        switch (hasVideo, seatCount) {
-        case (true, 0): return .videoHero
-        case (true, _): return .videoWithSeats
-        case (false, 2): return .duo
-        default: return .voiceGrid
+        if seatCount == 2 { return .duo }
+        if hasVideo {
+            return seatCount == 0 ? .videoHero : .videoWithSeats
         }
+        return .voiceGrid
     }
 
     /// 便捷:是否是纯语音房(不需要渲染视频)

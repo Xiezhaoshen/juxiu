@@ -88,6 +88,10 @@ struct WalletBill {
             if wan == wan.rounded() {
                 return "\(Int(wan))万"
             }
+            // 超过 100 万不再带小数 —— 「123.5万」读起来不如「123万」利落
+            if wan >= 100 {
+                return "\(Int(wan.rounded()))万"
+            }
             return String(format: "%.1f万", wan)
         }
 
@@ -162,10 +166,10 @@ struct BillSection {
         return order.map { BillSection(date: $0, bills: buckets[$0] ?? []) }
     }
 
-    /// 从 `"2026-12-20 11:30:00"` 取 `"2026-12-20"`;格式不认识就原样返回
+    /// 从 `"2026-12-20 11:30:00"` 取 `"2026-12-20"`;格式不认识就归到「更早」
     static func dateKey(from time: String) -> String {
         let trimmed = time.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard trimmed.count >= 10 else { return trimmed.isEmpty ? "更早" : trimmed }
+        guard trimmed.count >= 10 else { return "更早" }
         let prefix = String(trimmed.prefix(10))
         // 简单校验是不是 yyyy-MM-dd
         let pattern = #"^\d{4}-\d{2}-\d{2}$"#

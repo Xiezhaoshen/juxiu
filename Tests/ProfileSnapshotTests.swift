@@ -108,7 +108,8 @@ final class ProfileSnapshotTests: XCTestCase {
 
     func testDisplayNicknameTrimsAndFallsBack() {
         XCTAssertEqual(snapshot(["nickname": "   "]).displayNickname, "未登录")
-        XCTAssertEqual(snapshot(["nickname": " 张三 "]).displayNickname, " 张三 ")
+        // JSONObject.string 会 trim 首尾空格,昵称到手时已经是干净的
+        XCTAssertEqual(snapshot(["nickname": " 张三 "]).displayNickname, "张三")
     }
 
     // MARK: - 等级
