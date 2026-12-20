@@ -167,7 +167,52 @@ message/readAll          (全部已读)
 
 ---
 
-## 五、方法论
+## 六、真机前的实际连通性验证(2026-12-20)
+
+用 Python(OpenSSL)直接请求了线上后端 `https://app.fspenghui.com/hzyy-app/api/v1/`,
+**证明后端可用、契约基本正确**:
+
+### 6.1 环境
+
+| 项 | 结果 |
+|---|---|
+| DNS | `app.fspenghui.com` → `134.175.165.79` |
+| TCP 443 | 连通,耗时 0.02s |
+| TLS | **TLSv1.3**,证书 CN 正确,有效期至 2027-03-06 |
+| 响应信封 | `{code, data, msg, time}` —— 与客户端 `RestResult` 解析一致 |
+
+### 6.2 请求方法(重要发现)
+
+| 接口 | 实测 | 说明 |
+|---|---|---|
+| `config/queryConfig` | **只接受 GET** | 客户端原来用 POST → **已修正** |
+| `direct/directSeeding/chatList` | **只接受 POST** | 客户端用对了 |
+| 其余 8 个接口 | GET/POST 均返回 `code:2` | 鉴权先于方法校验,无法据此判断方法 |
+
+### 6.3 参数名验证
+
+| 接口 | 实测响应 | 结论 |
+|---|---|---|
+| `user/login`(mobile/password/client/isCancel) | `code:0 用户不存在` | **参数名全部正确** |
+| `sms/aliSend`(mobile/event) | `code:1 验证码发送成功` | **参数名正确** |
+| `config/queryConfig`(configGroup/configName) | `code:1`,data 为单个对象 `{configGroup,configName,configValue,title}` | 结构可被 `JSONObject` 接住 |
+
+### 6.4 鉴权语义验证
+
+所有需登录接口返回 `code: 2 "您的登录已过期,请重新登录"` ——
+**证实客户端 `tokenExpiredCode = 2` 的判断是正确的**,且该错误会触发全局登出逻辑。
+
+### 6.5 一个待确认的疑点
+
+`sms/aliSend` 用**不存在的手机号**也返回 `code:1 验证码发送成功`。
+可能是:①后端异步发送、不校验号码真实性;②配置了测试模式(`test-msg`)。
+
+> 这一点要问后端确认 —— 如果生产环境对任意号码都返回成功,
+> 那么「验证码发送失败」这类错误永远不会在前端暴露。
+
+---
+
+## 七、方法论
 
 这一轮暴露的问题比前面 24 轮加起来都严重:**路径和参数名是接口调用的地基,
 而它恰好是静态检查覆盖不到的部分**。

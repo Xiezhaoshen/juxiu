@@ -53,7 +53,10 @@ final class DebugConsoleViewController: BaseViewController {
                                  parameters: Endpoint.params(("type", 1), ("isPutaway", 1)),
                                  requiresAuth: false)),
         Probe(title: "配置 · 运营参数",
+              // 实测:此接口只接受 GET,用 POST 会返回
+              // `code:0 msg:"不支持POST请求方法，支持以下GET"`
               endpoint: Endpoint(path: API.Config.query,
+                                 method: .get,
                                  parameters: Endpoint.params(("configGroup", "version"), ("configName", "version")),
                                  requiresAuth: false))
     ]
