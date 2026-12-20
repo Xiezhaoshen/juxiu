@@ -465,6 +465,12 @@ jobs:
               t.build_configurations.each do |c|
                 c.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'
                 c.build_settings['ENABLE_BITCODE'] = 'NO'
+                # SVGAPlayer 2.5.7 自带的 protobuf 代码用了 OSAtomicCompareAndSwapPtrBarrier,
+                # 这个函数在新 Xcode 里需要显式引入头文件,否则直接编译失败。
+                # 这是 SVGAPlayer 自身的问题,不是本项目代码,所以用编译参数兜住。
+                if t.name == 'SVGAPlayer'
+                  c.build_settings['OTHER_CFLAGS'] = '$(inherited) -include libkern/OSAtomic.h'
+                end
               end
             end
           end
@@ -494,7 +500,9 @@ jobs:
             build 2>&1 | tee sdk-build.log
 
       - name: 验证 canImport 分支确实生效
-        if: steps.podsbuild.outcome == 'success'
+        # 用 always():即使编译失败也要跑,好把"到底编译到什么程度"记录清楚。
+        # 脚本内部自己判断产物在不在。
+        if: always()
         run: |
           # 只"构建成功"不能证明 SDK 代码被编译了 —— 如果 canImport 为假,
           # 那 29 处分支会退化成空实现,照样能构建成功。
@@ -521,6 +529,14 @@ jobs:
         if: always()
         run: |
           echo "" >> $GITHUB_STEP_SUMMARY
+          # 注意:本 job 设了 continue-on-error,所以「job 显示绿色」不代表编译成功。
+          # 真实的成败只能看 outcome,这里必须显式写出来,否则会误判。
+          echo "**含 SDK 编译的真实结果**:\`${{ steps.podsbuild.outcome }}\`" >> $GITHUB_STEP_SUMMARY
+          if [ "${{ steps.podsbuild.outcome }}" != "success" ]; then
+            echo "" >> $GITHUB_STEP_SUMMARY
+            echo "> ⚠️ 这个 job 设了 continue-on-error,所以整次运行仍显示绿色," >> $GITHUB_STEP_SUMMARY
+            echo "> 但 **含 SDK 的编译是失败的**。不要被绿色对勾骗了。" >> $GITHUB_STEP_SUMMARY
+          fi
           if [ -f sdk-build.log ]; then
             N=$(grep -c "error:" sdk-build.log || true)
             echo "### 含 SDK 编译:$N 条 error" >> $GITHUB_STEP_SUMMARY
