@@ -394,3 +394,136 @@ jobs:
             build/Export/*.ipa
           if-no-files-found: ignore
           retention-days: 7
+  # ─────────────────────────────────────────────────────────────
+  # 4. 装真 SDK 再编译(CocoaPods)
+  #
+  # 目的:主流程用 `#if canImport(...)` 把 TRTC / IM / SVGA 跳过了,
+  # 所以那 29 处 SDK 调用**从没被编译器检查过**。这个 job 把它们打开。
+  #
+  # 设计:
+  #   · continue-on-error:结果只作参考,不会把主流程染红
+  #   · 目标平台用 generic/platform=iOS(真机)而不是模拟器,
+  #     因为腾讯 SDK 常常缺 arm64 模拟器切片,用模拟器会报无关的链接错误
+  #   · 失败时把 error 汇总到 Summary,和主流程同样的呈现方式
+  # ─────────────────────────────────────────────────────────────
+  pods-compile:
+    name: Build with SDKs (CocoaPods)
+    runs-on: ${{ inputs.macos_runner || 'macos-latest' }}
+    needs: static
+    continue-on-error: true
+    timeout-minutes: 45
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 显示工具链
+        run: |
+          xcodebuild -version
+          swift --version
+
+      - name: 安装 XcodeGen 与 CocoaPods
+        run: |
+          if ! command -v xcodegen >/dev/null 2>&1; then brew install xcodegen; fi
+          if ! command -v pod >/dev/null 2>&1; then
+            sudo gem install cocoapods --no-document
+          fi
+          xcodegen --version
+          pod --version
+
+      - name: 生成工程
+        run: xcodegen generate
+
+      - name: 查询可用 SDK 版本(诊断)
+        run: |
+          echo "### 可用的 SDK 版本" >> $GITHUB_STEP_SUMMARY
+          echo '```' >> $GITHUB_STEP_SUMMARY
+          for p in TXLiteAVSDK_TRTC TXIMSDK_Plus_iOS SVGAPlayer; do
+            printf '%-24s ' "$p"
+            curl -s "https://trunk.cocoapods.org/api/v1/pods/$p" \
+              | python3 -c "import sys,json;d=json.load(sys.stdin);v=[x['name'] for x in d['versions']];print(len(v),'versions, latest',v[-1])" \
+              2>/dev/null || echo "查询失败"
+          done >> $GITHUB_STEP_SUMMARY
+          echo '```' >> $GITHUB_STEP_SUMMARY
+
+      - name: 写 Podfile 并安装
+        # pod install 失败也要继续跑后面一步,好把失败原因和后续日志都留全
+        continue-on-error: true
+        run: |
+          cat > Podfile <<'RUBY'
+          platform :ios, '15.0'
+          use_frameworks!
+          inhibit_all_warnings!
+
+          target 'JuxiuLive' do
+            pod 'TXLiteAVSDK_TRTC'
+            pod 'TXIMSDK_Plus_iOS'
+            pod 'SVGAPlayer'
+          end
+
+          post_install do |installer|
+            installer.pods_project.targets.each do |t|
+              t.build_configurations.each do |c|
+                c.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'
+                c.build_settings['ENABLE_BITCODE'] = 'NO'
+              end
+            end
+          end
+          RUBY
+
+          pod install 2>&1 | tee pod-install.log
+          ls -d Pods/*.xcodeproj JuxiuLive.xcworkspace 2>/dev/null || true
+
+      - name: 编译(含 SDK)
+        id: podsbuild
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          if [ ! -d JuxiuLive.xcworkspace ]; then
+            echo "JuxiuLive.xcworkspace 不存在 —— pod install 没成功"
+            echo "见同一运行的「写 Podfile 并安装」步骤日志"
+            exit 1
+          fi
+          xcodebuild \
+            -workspace JuxiuLive.xcworkspace \
+            -scheme JuxiuLive \
+            -configuration Debug \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build-sdk \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            build 2>&1 | tee sdk-build.log
+
+      - name: 汇总 SDK 编译错误
+        if: always()
+        run: |
+          echo "" >> $GITHUB_STEP_SUMMARY
+          if [ -f sdk-build.log ]; then
+            N=$(grep -c "error:" sdk-build.log || true)
+            echo "### 含 SDK 编译:$N 条 error" >> $GITHUB_STEP_SUMMARY
+            if [ "$N" -gt 0 ]; then
+              echo "" >> $GITHUB_STEP_SUMMARY
+              echo "#### 错误最集中的文件" >> $GITHUB_STEP_SUMMARY
+              echo '```' >> $GITHUB_STEP_SUMMARY
+              grep "error:" sdk-build.log | sed -E 's/:[0-9]+:[0-9]+: error:/ : error:/' \
+                | sort | uniq -c | sort -rn | head -20 >> $GITHUB_STEP_SUMMARY || true
+              echo '```' >> $GITHUB_STEP_SUMMARY
+              echo "" >> $GITHUB_STEP_SUMMARY
+              echo "#### 前 30 条原文" >> $GITHUB_STEP_SUMMARY
+              echo '```' >> $GITHUB_STEP_SUMMARY
+              grep "error:" sdk-build.log | head -30 >> $GITHUB_STEP_SUMMARY || true
+              echo '```' >> $GITHUB_STEP_SUMMARY
+            fi
+          else
+            echo "### 含 SDK 编译:未产生日志(可能 pod install 就失败了)" >> $GITHUB_STEP_SUMMARY
+          fi
+
+      - name: 上传日志
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sdk-build-artifacts
+          path: |
+            pod-install.log
+            sdk-build.log
+          if-no-files-found: ignore
+          retention-days: 14
