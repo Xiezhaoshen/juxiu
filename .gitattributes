@@ -1,0 +1,25 @@
+# 统一换行符:仓库内一律 LF,macOS/Linux 检出才不会坏
+#
+# 为什么需要:Windows 的 git 默认 core.autocrlf=true,检出时把 LF 换成 CRLF。
+# 一旦 Scripts/bootstrap.sh 带 CRLF 到 macOS,执行会报:
+#   /bin/bash^M: bad interpreter: No such file or directory
+* text=auto eol=lf
+
+# 明确锁定这几类必须 LF
+*.sh      text eol=lf
+*.py      text eol=lf
+*.swift   text eol=lf
+*.yml     text eol=lf
+*.yaml    text eol=lf
+*.md      text eol=lf
+*.sql     text eol=lf
+*.json    text eol=lf
+
+# 二进制,不要做任何转换
+*.png     binary
+*.jpg     binary
+*.jpeg    binary
+*.pdf     binary
+*.p12     binary
+*.mobileprovision binary
+*.xcuserstate     binary

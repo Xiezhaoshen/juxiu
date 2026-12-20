@@ -1,0 +1,381 @@
+name: iOS CI
+
+# 目的:给「在 Windows 上写的 2 万行 Swift」补上编译反馈。
+#
+# 两个 job:
+#   static        跑在 ubuntu 上(Python 静态检查,1 倍计费)
+#   build-and-test 跑在 macOS 上(xcodegen + 编译 + 单测,10 倍计费)
+#
+# 为什么把静态检查拆到 ubuntu:macOS runner 按 10 倍计费,
+# 免费额度实际只有 200 分钟/月。静态检查是纯 Python,没必要烧 macOS 额度。
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      skip_tests:
+        description: "跳过单元测试(只编译)"
+        type: boolean
+        default: false
+      upload_testflight:
+        description: "打包并上传 TestFlight(需先配好 4 个 signing secrets)"
+        type: boolean
+        default: false
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # ─────────────────────────────────────────────────────────────
+  # 1. 静态检查(便宜,先跑)
+  # ─────────────────────────────────────────────────────────────
+  static:
+    name: Static Checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 环境
+        run: |
+          python3 --version
+          echo "### 静态检查" >> $GITHUB_STEP_SUMMARY
+
+      - name: 检查器自检(先证明检查器本身有效)
+        run: |
+          set -e
+          for s in lint_swift lint_symbols lint_imports check_api_paths check_api_params; do
+            echo "── $s --self-test"
+            python3 "Scripts/$s.py" --self-test
+          done
+
+      - name: 结构与符号检查
+        run: |
+          set -e
+          python3 Scripts/lint_swift.py
+          python3 Scripts/lint_symbols.py
+          python3 Scripts/lint_imports.py
+
+      - name: 接口核对(无后端源码时自动跳过,不算失败)
+        run: |
+          python3 Scripts/check_api_paths.py
+          python3 Scripts/check_api_params.py
+
+      - name: SQL 结构
+        run: python3 Scripts/lint_sql.py backend-patch/sql/V2_ios_adaptation.sql
+
+      - name: 写入汇总
+        if: always()
+        run: |
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "静态检查已完成。详细输出见上方各步骤。" >> $GITHUB_STEP_SUMMARY
+
+  # ─────────────────────────────────────────────────────────────
+  # 2. 编译 + 单测(macOS)
+  # ─────────────────────────────────────────────────────────────
+  build-and-test:
+    name: Build & Test
+    runs-on: macos-14
+    needs: static
+    timeout-minutes: 30
+
+    env:
+      PROJECT: JuxiuLive.xcodeproj
+      SCHEME: JuxiuLive
+      DERIVED: build
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 显示工具链
+        run: |
+          xcodebuild -version
+          swift --version
+          echo "### 构建环境" >> $GITHUB_STEP_SUMMARY
+          echo '```' >> $GITHUB_STEP_SUMMARY
+          xcodebuild -version >> $GITHUB_STEP_SUMMARY
+          echo '```' >> $GITHUB_STEP_SUMMARY
+
+      - name: 缓存 XcodeGen
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/Library/Caches/Homebrew/downloads
+            /usr/local/bin/xcodegen
+          key: xcodegen-${{ runner.os }}-v1
+
+      - name: 安装 XcodeGen
+        run: |
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            brew install xcodegen
+          fi
+          xcodegen --version
+
+      - name: 生成工程
+        run: |
+          xcodegen generate
+          xcodebuild -list -project "$PROJECT"
+
+      # ── 编译 ──────────────────────────────────────────────
+      - name: 编译
+        id: build
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project "$PROJECT" \
+            -scheme "$SCHEME" \
+            -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$DERIVED" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            build 2>&1 | tee build.log
+
+      - name: 汇总编译错误
+        if: always()
+        run: |
+          echo "" >> $GITHUB_STEP_SUMMARY
+          if [ ! -f build.log ]; then
+            echo "没有 build.log" >> $GITHUB_STEP_SUMMARY
+            exit 0
+          fi
+
+          ERRORS=$(grep -c "error:" build.log || true)
+          echo "### 编译结果:$ERRORS 条 error" >> $GITHUB_STEP_SUMMARY
+
+          if [ "$ERRORS" -gt 0 ]; then
+            # 按文件聚合:一个类型错误常常污染几十处,先看出现在哪
+            echo "" >> $GITHUB_STEP_SUMMARY
+            echo "#### 错误最集中的文件(先修这些)" >> $GITHUB_STEP_SUMMARY
+            echo '```' >> $GITHUB_STEP_SUMMARY
+            grep "error:" build.log \
+              | sed -E 's#^.*/(juxiu-ios|Sources)/##' \
+              | sed -E 's/:[0-9]+:[0-9]+: error:/ : error:/' \
+              | sort | uniq -c | sort -rn | head -25 >> $GITHUB_STEP_SUMMARY || true
+            echo '```' >> $GITHUB_STEP_SUMMARY
+
+            echo "" >> $GITHUB_STEP_SUMMARY
+            echo "#### 前 40 条错误原文" >> $GITHUB_STEP_SUMMARY
+            echo '```' >> $GITHUB_STEP_SUMMARY
+            grep "error:" build.log | head -40 >> $GITHUB_STEP_SUMMARY || true
+            echo '```' >> $GITHUB_STEP_SUMMARY
+          fi
+
+      - name: 上传编译日志
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: |
+            build.log
+            build/Logs/Build/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: 编译失败则中止
+        if: steps.build.outcome == 'failure'
+        run: |
+          echo "编译失败,跳过测试。请查看 Step Summary 里的错误汇总。"
+          exit 1
+
+      # ── 单测 ──────────────────────────────────────────────
+      - name: 选择模拟器
+        id: sim
+        if: inputs.skip_tests != true
+        run: |
+          DEVICE=$(xcrun simctl list devices available \
+            | grep -E "iPhone (16|15|14)" | head -1 \
+            | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
+          if [ -z "$DEVICE" ]; then
+            echo "可用模拟器:"
+            xcrun simctl list devices available | head -30
+            echo "device=" >> $GITHUB_OUTPUT
+          else
+            echo "选中模拟器 $DEVICE"
+            echo "device=$DEVICE" >> $GITHUB_OUTPUT
+          fi
+
+      - name: 单元测试
+        id: test
+        if: inputs.skip_tests != true && steps.sim.outputs.device != ''
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          xcodebuild test \
+            -project "$PROJECT" \
+            -scheme "$SCHEME" \
+            -configuration Debug \
+            -destination "id=${{ steps.sim.outputs.device }}" \
+            -derivedDataPath "$DERIVED" \
+            CODE_SIGNING_ALLOWED=NO \
+            -resultBundlePath test.xcresult 2>&1 | tee test.log
+
+      - name: 汇总测试结果
+        if: always() && inputs.skip_tests != true
+        run: |
+          echo "" >> $GITHUB_STEP_SUMMARY
+          if [ -f test.log ]; then
+            PASSED=$(grep -c "Test Case .* passed" test.log || true)
+            FAILED=$(grep -c "Test Case .* failed" test.log || true)
+            echo "### 单测:通过 $PASSED / 失败 $FAILED" >> $GITHUB_STEP_SUMMARY
+            if [ "$FAILED" -gt 0 ]; then
+              echo '```' >> $GITHUB_STEP_SUMMARY
+              grep "Test Case .* failed" test.log | head -30 >> $GITHUB_STEP_SUMMARY || true
+              echo '```' >> $GITHUB_STEP_SUMMARY
+            fi
+          else
+            echo "### 单测:未运行(无可用模拟器或已跳过)" >> $GITHUB_STEP_SUMMARY
+          fi
+
+      - name: 上传测试结果
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: |
+            test.log
+            test.xcresult
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: 汇总失败项
+        if: always()
+        run: |
+          {
+            echo ""
+            echo "---"
+            echo "**构建**:${{ steps.build.outcome }}"
+            echo "**测试**:${{ steps.test.outcome }}"
+          } >> $GITHUB_STEP_SUMMARY
+
+      - name: 结果判定
+        if: steps.build.outcome == 'failure' || steps.test.outcome == 'failure'
+        run: exit 1
+
+  # ─────────────────────────────────────────────────────────────
+  # 3. 打包 + 上传 TestFlight(可选)
+  #
+  # 只有手动触发且勾选 upload_testflight 时才跑 —— 不占用日常构建额度。
+  #
+  # 需要先配好 4 个 Repository secrets:
+  #   IOS_DIST_CERT_P12_BASE64      发布证书 .p12 的 base64
+  #   IOS_DIST_CERT_PASSWORD        .p12 的密码
+  #   IOS_PROVISIONING_PROFILE_BASE64  .mobileprovision 的 base64
+  #   APPLE_TEAM_ID                 开发者账号的 Team ID
+  #
+  # 另外需要:
+  #   · App Store Connect API Key(上传用)—— 两个 secret:
+  #       ASC_KEY_ID / ASC_ISSUER_ID,以及私钥文件 ASC_KEY_P8_BASE64
+  #   · project.yml 里填好 DEVELOPMENT_TEAM
+  #
+  # ⚠️ 这一段没有实际跑过(本地无 macOS)。配置后第一次跑若报错,
+  #    把错误贴出来即可 —— 大概率是签名或 ExportOptions 的细节。
+  # ─────────────────────────────────────────────────────────────
+  testflight:
+    name: Upload to TestFlight
+    runs-on: macos-14
+    needs: build-and-test
+    if: github.event_name == 'workflow_dispatch' && inputs.upload_testflight == true
+    timeout-minutes: 40
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 安装 XcodeGen 并生成工程
+        run: |
+          if ! command -v xcodegen >/dev/null 2>&1; then brew install xcodegen; fi
+          xcodegen generate
+
+      - name: 导入签名证书与描述文件
+        env:
+          CERT_B64: ${{ secrets.IOS_DIST_CERT_P12_BASE64 }}
+          CERT_PASS: ${{ secrets.IOS_DIST_CERT_PASSWORD }}
+          PROFILE_B64: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}
+        run: |
+          set -euo pipefail
+          KEYCHAIN=build.keychain
+          security create-keychain -p "$CERT_PASS" "$KEYCHAIN"
+          security set-keychain-settings -lut 3600 "$KEYCHAIN"
+          security unlock-keychain -p "$CERT_PASS" "$KEYCHAIN"
+          security default-keychain -s "$KEYCHAIN"
+
+          echo "$CERT_B64" | base64 --decode > cert.p12
+          security import cert.p12 -k "$KEYCHAIN" -P "$CERT_PASS" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$CERT_PASS" "$KEYCHAIN"
+
+          mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
+          echo "$PROFILE_B64" | base64 --decode \
+            > ~/Library/MobileDevice/Provisioning\ Profiles/profile.mobileprovision
+
+      - name: 归档
+        run: |
+          set -o pipefail
+          xcodebuild archive \
+            -project JuxiuLive.xcodeproj \
+            -scheme JuxiuLive \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath build/JuxiuLive.xcarchive \
+            -allowProvisioningUpdates \
+            CODE_SIGN_STYLE=Manual \
+            DEVELOPMENT_TEAM="${{ secrets.APPLE_TEAM_ID }}" 2>&1 | tee archive.log
+
+      - name: 导出 IPA
+        run: |
+          mkdir -p build/Export
+          cat > build/ExportOptions.plist <<'PLIST'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>uploadSymbols</key><true/>
+            <key>signingStyle</key><string>manual</string>
+          </dict>
+          </plist>
+          PLIST
+
+          xcodebuild -exportArchive \
+            -archivePath build/JuxiuLive.xcarchive \
+            -exportPath build/Export \
+            -exportOptionsPlist build/ExportOptions.plist \
+            -allowProvisioningUpdates 2>&1 | tee export.log
+
+      - name: 上传到 App Store Connect
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8_B64: ${{ secrets.ASC_KEY_P8_B64 }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/private_keys
+          # altool 要求文件名形如 AuthKey_<KEY_ID>.p8,名字不对会找不到密钥
+          echo "$ASC_KEY_P8_B64" | base64 --decode > ~/private_keys/AuthKey_${ASC_KEY_ID}.p8
+          IPA=$(ls build/Export/*.ipa | head -1)
+          echo "上传 $IPA"
+          xcrun altool --upload-app \
+            --type ios \
+            --file "$IPA" \
+            --apiKey "$ASC_KEY_ID" \
+            --apiIssuer "$ASC_ISSUER_ID" \
+            --verbose
+
+      - name: 上传产物(归档与日志)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: testflight-artifacts
+          path: |
+            archive.log
+            export.log
+            build/Export/*.ipa
+          if-no-files-found: ignore
+          retention-days: 7

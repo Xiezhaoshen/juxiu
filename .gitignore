@@ -1,0 +1,45 @@
+# ---- Xcode ----
+build/
+DerivedData/
+*.xcuserstate
+xcuserdata/
+*.xcscmblueprint
+*.xccheckout
+*.moved-aside
+*.hmap
+*.ipa
+*.dSYM.zip
+*.dSYM
+
+# XcodeGen 生成物:项目文件由 project.yml 生成,不入库
+*.xcodeproj/
+*.xcworkspace/
+
+# ---- CocoaPods ----
+Pods/
+Podfile.lock
+
+# ---- Swift Package Manager ----
+.build/
+.swiftpm/
+Package.resolved
+
+# ---- macOS ----
+.DS_Store
+._*
+
+# ---- 编辑器 ----
+.vscode/
+.idea/
+*.swp
+
+# ---- 构建产物 ----
+*.log
+fastlane/report.xml
+fastlane/Preview.html
+fastlane/screenshots/**/*.png
+fastlane/test_output/
+
+# ---- Python 检查脚本的缓存 ----
+__pycache__/
+*.pyc

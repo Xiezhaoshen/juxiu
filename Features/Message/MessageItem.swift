@@ -1,0 +1,111 @@
+import Foundation
+
+/// 消息条目。
+///
+/// 三个来源的字段名不完全一致:
+/// - 私信会话 `message/Message/homeMsgList`
+/// - 互动消息 `message/interactMessageList`
+/// - 系统消息 `message/systemList`
+///
+/// 共同语义是「标题 + 内容 + 时间 + 是否已读」,差异用多候选 key 吸收。
+struct MessageItem {
+
+    let raw: JSONObject
+
+    init(_ raw: JSONObject) { self.raw = raw }
+
+    var id: String { raw.string("id", "messageId") ?? "" }
+    var title: String {
+        raw.string("title", "name", "messageTitle", "nickname") ?? "通知"
+    }
+    var content: String {
+        raw.string("content", "message", "desc", "text") ?? ""
+    }
+    var time: String {
+        raw.string("createTime", "sendTime", "time") ?? ""
+    }
+    /// 发送方头像(互动/私信有,系统消息没有)
+    var avatar: String? { raw.string("imgUrl", "image", "avatar", "userImage") }
+    /// 是否已读。后端用 `isRead` / `status` 两种写法。
+    var isRead: Bool {
+        if let value = raw.bool("isRead", "read") { return value }
+        if let status = raw.int("status") { return status == 1 }
+        return true    // 缺字段时不显示红点,避免满屏红点
+    }
+    /// 未读数(会话聚合时有)
+    var unreadCount: Int { raw.int("unreadNum", "noReadNum", "count") ?? (isRead ? 0 : 1) }
+
+    /// 跳转类型与资源,点进去开详情/直播间
+    var skipType: Int? { raw.int("skipType", "skip_type") }
+    var skipResourceId: String? { raw.string("skipResourceId", "skip_resource_id") }
+
+    /// 右侧时间:今天的消息只显示 `HH:mm`,更早的显示日期
+    func displayTime(now: Date = Date()) -> String {
+        guard let date = DynamicPost.parse(time) else { return "" }
+
+        let calendar = Calendar.current
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+
+        if calendar.isDateInToday(date) {
+            formatter.dateFormat = "HH:mm"
+        } else if calendar.isDateInYesterday(date) {
+            return "昨天"
+        } else {
+            formatter.dateFormat = "MM-dd"
+        }
+        return formatter.string(from: date)
+    }
+}
+
+/// 消息分类。
+///
+/// **没有「私信」这一类**:后端 App 端没有会话列表接口
+/// (`message/Message/homeMsgList` 不存在),私信会话由腾讯 IM 的会话列表提供。
+/// 等接入 TUIKit 后,私信会作为独立入口出现在消息页顶部。
+enum MessageCategory: Int, CaseIterable {
+    case interaction = 0
+    case system = 1
+
+    var title: String {
+        switch self {
+        case .interaction: return "互动"
+        case .system: return "系统"
+        }
+    }
+
+    var path: String {
+        switch self {
+        case .interaction: return API.Message.interactionList
+        case .system: return API.Message.systemList
+        }
+    }
+}
+
+/// 消息服务。
+enum MessageService {
+
+    /// 拉取某个分类的消息。
+    ///
+    /// 后端两个接口都**没有分页参数**,签名分别是:
+    /// - `systemList(msgType)` —— `msgType` 可为空,传空表示全部
+    /// - `interactMessageList()` —— 无参数
+    ///
+    /// 之前统一传 `pageNum`/`pageSize` 是错的:后端不认,会被静默忽略。
+    /// (参数检查器没报,是因为 `pageNum`/`pageSize` 在通用白名单里,
+    /// 这类「白名单掩盖的问题」只能人工对照签名。)
+    static func fetch(category: MessageCategory) async throws -> [MessageItem] {
+        let page = try await APIClient.shared.request(
+            Endpoint(path: category.path),
+            as: PageResult<JSONObject>.self
+        )
+        return page.items.map(MessageItem.init)
+    }
+
+    /// 全部标记已读。后端 `readAll()` 无参数。
+    static func markAllRead() async throws {
+        try await APIClient.shared.requestVoid(
+            Endpoint(path: API.Message.readAll)
+        )
+    }
+}

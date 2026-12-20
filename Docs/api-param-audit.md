@@ -1,0 +1,187 @@
+# 接口参数核对表
+
+> 用 `Scripts/extract_api_params.py` 从后端 Controller 签名直接提取参数名,
+> 与客户端实际传参逐条比对。
+>
+> **为什么需要这张表**:接口路径可以从 Android 的 `BaseRequestApi` 抄,
+> 但**参数名抄不到** —— 只能读后端 Controller。猜错的后果是接口 404、
+> 或返回成功但数据为空。这类错误静态检查完全不覆盖。
+
+生成方式:
+
+```bash
+python Scripts/extract_api_params.py            # 全部 448 个接口
+python Scripts/extract_api_params.py RestUnion  # 只看某个 Controller
+```
+
+---
+
+## 一、本轮修复的重大问题
+
+### 1. `live/` 前缀整组不存在
+
+客户端 `SeatService` 原来用 `live/directSeeding/*`,那是从 Android 常量表抄的。
+但**本套后端 `/api/v1/live/*` 一条都不存在**:
+
+```
+$ python Scripts/extract_api_params.py | grep '/api/v1/live/'
+(无输出)
+```
+
+后果:申请上麦、下麦、封麦、禁言、换麦、麦位申请列表 —— **6 个核心房间操作全部 404**。
+
+原因分析:Android 的 `BaseRequestApi` 里同时存在 `direct/directSeeding/*` 和
+`live/directSeeding/*` 两套常量,说明这份 Android 源码对应过多个后端部署。
+抄常量只能证明「某处曾这样调过」,**不能证明当前这套后端支持它**。
+
+已全部改为 `direct/directSeeding/*`。
+
+### 2. 参数名逐个修正
+
+| 接口 | 我原来传 | 后端实际 |
+|---|---|---|
+| `direct/directSeeding/directDetail` | `id` | **`directSeedingId`** |
+| `direct/directSeeding/heartbeat` | `directId` | **`directSeedingId`** |
+| `direct/directSeeding/viewsList` | `directId` | **`directSeedingId`** |
+| `direct/directSeeding/userSeat` | 路径 `live/...` | **`direct/...`** + `directId`/`barleyNum` ✓ |
+| `direct/directSeeding/closedSeat` | `barleyNum` | **`wheatId`**(麦位记录 ID) |
+| `direct/directSeeding/bannedDirect` | `userId` | **`outUserId`** + `duration` |
+| `direct/directSeeding/verseSeatAudit` | `id`/`status` | **`mackId`/`auditStatus`** |
+| `union/union/unionUserList` | 路径 | **`union/unionUser/unionUserList`** |
+| `union/union/detail` | `id` | **`unionId`** |
+| `union/union/unionList` | `name` | **`keyword`** + `sortType`/`sortWay` |
+
+### 3. 行为修正
+
+- **踢人不再复用「下麦」接口**。后端有独立的 `kickOutRoom(directId, outUserId)`,
+  原来复用 `initiativeSeat` 会把「踢出房间」和「下麦」混为一谈 —— 权限语义完全不同。
+- **审批上麦用 `mackId`(申请记录 ID),不是 `userId`**。传错会审批到错误的人。
+
+---
+
+## 二、已核对一致的接口
+
+| 接口 | 参数 |
+|---|---|
+| `user/login` | `mobile` / `password` / `client` / `cid` / `isCancel` |
+| `user/loginForCaptcha` | `mobile` / `captcha` / `event` |
+| `user/changePwd` | `type` / `oldPwd` / `newPwd` / `confirmNewPwd` |
+| `user/obtainUsersig` | 无参数(由 token 注入 userId) |
+| `user/cancelApply` | `cancelId` / `reason` |
+| `user/userExtend/openTeenager` | `password` |
+| `user/userExtend/otherUserCenter` | `toUserId` / `directId` |
+| `user/userFollowersFans/addAttention` | `followUserId` / `directId` |
+| `goods/goods/giveGift` | `goodsId` / `goodsNum` / `othUserIds` / `directId` / `pkId` |
+| `recharge/applePay` | `productId` / `transactionID` / `receipt` / `transactionDate` / `type` / `peerageId` / `monthNum` |
+| `recharge/queryRechargeMenu` | `type` / `isPutaway` |
+| `direct/directSeeding/barleyList` | `directId` |
+| `direct/directSeeding/userWheatList` | `directId` |
+| `direct/directSeeding/cancelUserSeat` | `directId` |
+| `direct/directSeeding/initiativeSeat` | `directId` / `type` / `othUserId` |
+| `direct/directSeeding/updateWheat` | `seatNum` / `directId` |
+| `direct/directSeeding/kickOutRoom` | `directId` / `outUserId` |
+| `union/unionUser/unionHandle` | `id` / `status` / `refusalCause` |
+| `union/unionUserExit/unionExitHandle` | `id` / `status` / `refusalCause` |
+| `union/unionUserExit/outUserList` | `unionId` / `name` |
+| `union/unionUser/joinUserList` | `unionId` / `name` |
+| `ranking/ranking/directRankList` | `type` / `kind` / `directId` |
+| `level/levelWealth/myWealthLevel` | 无参数 |
+| `message/interactMessageList` | 无参数 |
+| `cancel/cancel/list` | 无参数 |
+
+---
+
+## 三、第二轮修正(存疑项全部查清)
+
+上一版列的 10 个存疑接口,已全部从后端签名确认并修掉:
+
+| 接口 | 结论 | 处理 |
+|---|---|---|
+| `direct/directSeeding/chatList` | 签名确实只有 `directTypeId`/`directTagsId`,无分页 | 保持现状,分页参数可能由框架注入。**首页能否出数据仍是 P4 第一个要看的点** |
+| `goods/goods/giftList` | 签名 `giftList(giftType)`,**无分页** | 改为只传 `giftType`;GiftPanel 的 Tab id 转 Int 作为 giftType |
+| `goods/goods/myKnapsackGiftList` | 存在,无参数 | 背包礼物路径由 `user/userKnapsack/myGiftKnapsack` 改为它 |
+| `goods/goods/giveKnapsackGift` | 参数 `knapsackId`,不是 `goodsId` | 背包送礼改用 `knapsackId` |
+| `goods/goods/wearGoods` | 参数 `knapsackId` | 穿戴改用 `knapsackId` |
+| `goods/goods/unWearGoods` | 参数只有一个 `type` | 脱下改为按品类脱,不再传物品 ID |
+| `bill/integralBill/integralList` | 参数 `inOut` / `monthDay`,**无分页** | 账单改为按月查 |
+| `bill/integralBill/diamondTwoList` | 同上 | 同上 |
+| `userAccount/rechargeBill` | **接口不存在** | 删掉「充值」Tab 和对应常量 |
+| `message/Message/homeMsgList` | **接口不存在** | 删掉「私信」Tab 和对应常量;私信走腾讯 IM 会话列表 |
+| `dynamic/dynamic/list` | 签名 `list(toUserId, type, lon, lat, request)` | 保留分页参数(由 `request` 注入),**信息流能否出数据待验证** |
+
+### 顺带发现:后端可用的消息接口只有两个
+
+```
+message/systemList(msgType)
+message/interactMessageList
+message/systemDetails    (未读数)
+message/readAll          (全部已读)
+```
+
+没有 HTTP 会话列表 —— 这与「IM 完全依赖腾讯」的判断一致。所以 iOS 消息页现在是
+**互动 / 系统** 两个 Tab;私信等接入 TUIKit 后作为独立入口出现。
+
+### 账单页也收敛了
+
+原来三个 Tab(金币/星钻/充值),其中「充值」指向不存在的接口。
+现在两个 Tab,且按月查询而不是分页。
+
+---
+
+## 三·补:把核对变成脚本,又找出 8 条
+
+人工核对不可持续。已封装成 `Scripts/check_api_paths.py`:
+
+```
+后端 448 条路径 / 客户端 88 条路径:不匹配 0 条(允许清单 2 条)
+```
+
+第一次跑出来的 8 条不匹配,全部是**我凭空发明的接口**:
+
+| 我声明的 | 真实情况 | 处理 |
+|---|---|---|
+| `knapsack/knapsack/queryPageList` | 不存在(那是后台管理端路径) | 删除;背包用 `goods/goods/myKnapsackGiftList` |
+| `dynamic/dynamicPraise/add` | **不存在**(只有 `delete`) | 删除;**点赞交互在后端补接口前不要实现** |
+| `level/levelWealth/list` | **不存在** | 删除 |
+| `level/levelCharm/list` | **不存在** | 删除 |
+| `level/levelPeerage/list` | **不存在** | 删除 |
+| `union/union/transferUnion` | **不存在**(只有后台管理端) | 删除 |
+| `union/union/unionIncomeList` | 不存在 | 用 `union/union/unionRecordList(unionId, type, dateType)` |
+| `user/messageUserList` | 不存在 | 删除 |
+
+由此产生两个**功能层面的降级**,已在代码注释里写明:
+
+1. **等级页只有当前等级,没有档位表与进度条。**
+   后端只提供 `myWealthLevel` / `myCharmLevel`,没有全表接口。
+   不编假数据 —— 编一份档位表比显示不全更糟。
+
+2. **动态不能点赞。** 后端只有取消点赞接口,没有点赞接口。
+   这个功能要等后端补。
+
+允许清单里另有 2 条「有意新增、后端未实现」:
+
+| 路径 | 原因 |
+|---|---|
+| `user/device/register` | APNs 设备绑定(见 `backend-patch/PATCHES.md` 3.2) |
+| `config/clientConfig` | 客户端能力开关(替代 `isIosRacking`) |
+
+---
+
+## 五、方法论
+
+这一轮暴露的问题比前面 24 轮加起来都严重:**路径和参数名是接口调用的地基,
+而它恰好是静态检查覆盖不到的部分**。
+
+补的做法是:
+
+1. `Scripts/extract_api_params.py` 从后端 Controller 签名提取「路径 → 参数名」
+2. `Scripts/check_api_paths.py` 做全量路径比对,**零容忍**——客户端调用的每条路径
+   必须在后端存在,或有明确的白名单理由
+3. 本文件作为核对结果的留档
+
+**建议**:以后每接入一个新接口,先跑一次这两个脚本,再写客户端调用。
+这比事后发现 404 便宜得多。
+
+> 两个脚本都要读后端源码,所以**只能在有后端源码的机器上跑**。
+> 在 CI 上 `check_api_paths.py` 会打印「未读取到后端源码」并跳过,
+> 这是设计如此,不是失败。

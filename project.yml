@@ -1,0 +1,152 @@
+name: JuxiuLive
+
+options:
+  bundleIdPrefix: com.juxiu
+  deploymentTarget:
+    iOS: "15.0"
+  createIntermediateGroups: true
+  groupSortPosition: top
+  minimumXcodeGenVersion: "2.35.0"
+
+configs:
+  Debug: debug
+  Release: release
+
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    IPHONEOS_DEPLOYMENT_TARGET: "15.0"
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    SWIFT_TREAT_WARNINGS_AS_ERRORS: NO
+    GCC_TREAT_WARNINGS_AS_ERRORS: NO
+    CLANG_ANALYZER_LOCALIZABILITY_NONLOCALIZED: YES
+
+targets:
+  JuxiuLive:
+    type: application
+    platform: iOS
+
+    sources:
+      - path: App
+      - path: Core
+      - path: Features
+      - path: Resources
+
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.juxiu.live
+        PRODUCT_NAME: JuxiuLive
+        TARGETED_DEVICE_FAMILY: "1,2"
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        CODE_SIGN_STYLE: Automatic
+        DEVELOPMENT_TEAM: ""
+
+        # ---- 业务配置(Info.plist 里的 $(...) 从这里取)----
+        API_HOST: https://app.fspenghui.com/
+        API_PATH_PREFIX: hzyy-app/api/v1/
+        APP_ENVIRONMENT: production
+
+        # 腾讯云 TRTC / IM 的 SDKAppID。
+        # 留空 → 直播与 IM 能力自动降级为「未配置」,App 仍可编译运行。
+        TENCENT_SDK_APP_ID: ""
+
+        # 本地化
+        CFBundleDevelopmentRegion: zh_CN
+
+      configs:
+        Debug:
+          SWIFT_ACTIVE_COMPILATION_CONDITIONS: DEBUG
+          ONLY_ACTIVE_ARCH: YES
+          API_HOST: https://app.fspenghui.com/
+          APP_ENVIRONMENT: development
+        Release:
+          SWIFT_COMPILATION_MODE: wholemodule
+
+    info:
+      path: Support/Info.plist
+      properties:
+        CFBundleDisplayName: 炬秀直播
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen:
+          UIColorName: LaunchBackground
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UIUserInterfaceStyle: Dark
+        UIRequiresFullScreen: false
+
+        # ---- 运行时配置:由 target build settings 注入,源码里不出现明文密钥 ----
+        APIHost: $(API_HOST)
+        APIPathPrefix: $(API_PATH_PREFIX)
+        AppEnvironment: $(APP_ENVIRONMENT)
+        TencentSDKAppID: $(TENCENT_SDK_APP_ID)
+
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+          UISceneConfigurations:
+            UIWindowSceneSessionRoleApplication:
+              - UISceneConfigurationName: Default Configuration
+                UISceneDelegateClassName: $(PRODUCT_MODULE_NAME).SceneDelegate
+
+        # ---- 权限文案 ----
+        NSCameraUsageDescription: 开播与视频通话需要使用你的相机
+        NSMicrophoneUsageDescription: 直播、语音房与视频通话需要使用你的麦克风
+        NSPhotoLibraryUsageDescription: 上传头像、封面与动态图片需要访问相册
+        NSPhotoLibraryAddUsageDescription: 保存图片到相册
+        NSLocationWhenInUseUsageDescription: 用于展示同城直播内容
+        NSAppleMusicUsageDescription: 用于直播间背景音乐与 K 歌伴奏
+
+        # ---- ATS:强制 HTTPS ----
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: false
+          NSAllowsLocalNetworking: true
+
+        # ---- 后台音频:语音房退到后台仅保留声音(iOS 无 Android 的前台 Service)----
+        UIBackgroundModes:
+          - audio
+
+        # ---- 出口合规:本 App 使用自研/服务端加密,需声明 ----
+        ITSAppUsesNonExemptEncryption: false
+
+        # ---- 深链(微信登录 / Universal Link 需要,值待填)----
+        CFBundleURLTypes:
+          - CFBundleURLName: com.juxiu.live
+            CFBundleURLSchemes:
+              - juxiulive
+        # 上线前补充:
+        # AssociatedDomains: applinks:your-domain.com
+
+    # 依赖管理交给 CocoaPods(Podfile),这里不写 SPM 依赖,
+    # 以保证「未执行 pod install 时项目仍能生成并编译」。
+
+  JuxiuLiveTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: Tests
+    dependencies:
+      - target: JuxiuLive
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.juxiu.live.tests
+        GENERATE_INFOPLIST_FILE: YES
+
+schemes:
+  JuxiuLive:
+    build:
+      targets:
+        JuxiuLive: all
+        JuxiuLiveTests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      gatherCoverageData: true
+      targets:
+        - JuxiuLiveTests
