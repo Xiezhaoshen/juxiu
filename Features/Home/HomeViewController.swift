@@ -20,6 +20,10 @@ final class HomeViewController: BaseViewController {
     private let categoryScroll = UIScrollView()
     /// 分类条的圆角容器(安卓有这层底)
     private var categoryCard: UIView!
+    /// 首页轮播图(安卓有,用来放活动公告)。
+    /// 后端 `banner/list` 目前是空数组,所以无数据时高度归零、不占位。
+    private let bannerView = UIImageView()
+    private var bannerHeight: NSLayoutConstraint?
 
     /// 分类标签。安卓端这 6 个是**写死的**,不是后端下发,
     /// 所以这里也照抄固定值,默认选中「推荐」(index 1)。
@@ -40,6 +44,7 @@ final class HomeViewController: BaseViewController {
         setupBackground()
         setupSearchBar()
         setupCategoryBar()
+        setupBanner()
         setupGrid()
         bind()
         Task { await viewModel.reload() }
@@ -199,6 +204,44 @@ final class HomeViewController: BaseViewController {
         }
     }
 
+    private func setupBanner() {
+        bannerView.backgroundColor = UIColor(white: 1, alpha: 0.05)
+        bannerView.layer.cornerRadius = 12
+        bannerView.clipsToBounds = true
+        bannerView.contentMode = .scaleAspectFill
+        bannerView.isHidden = true
+        bannerView.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(bannerView)
+
+        let height = bannerView.heightAnchor.constraint(equalToConstant: 0)
+        height.isActive = true
+        bannerHeight = height
+
+        NSLayoutConstraint.activate([
+            bannerView.topAnchor.constraint(equalTo: categoryCard.bottomAnchor, constant: 10),
+            bannerView.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 12),
+            bannerView.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -12)
+        ])
+
+        Task {
+            do {
+                let banners = try await HomeViewModel.fetchBanners()
+                guard let first = banners.first else { return }
+                let urlString = (first["image"] as? String)
+                    ?? (first["imgUrl"] as? String)
+                    ?? (first["url"] as? String)
+                guard let urlString, let url = URL(string: urlString) else { return }
+                await MainActor.run {
+                    self.bannerView.setImage(url: url)
+                    self.bannerView.isHidden = false
+                    self.bannerHeight?.constant = 90
+                }
+            } catch {
+                Log.warn("轮播图拉取失败: \(error.localizedDescription)")
+            }
+        }
+    }
+
     private func setupGrid() {
         // 注意:UICollectionViewFlowLayout 没有 delegate 属性,
         // 尺寸由 collectionView 的 delegate(onstraints 里的 UICollectionViewDelegateFlowLayout)提供。
@@ -224,7 +267,7 @@ final class HomeViewController: BaseViewController {
         view.addSubview(emptyLabel)
 
         NSLayoutConstraint.activate([
-            collectionView.topAnchor.constraint(equalTo: categoryCard.bottomAnchor, constant: 10),
+            collectionView.topAnchor.constraint(equalTo: bannerView.bottomAnchor, constant: 10),
             collectionView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             collectionView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             collectionView.bottomAnchor.constraint(equalTo: view.bottomAnchor),

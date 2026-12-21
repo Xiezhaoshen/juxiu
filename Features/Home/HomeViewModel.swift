@@ -30,6 +30,17 @@ final class HomeViewModel {
         return []
     }
 
+    /// 首页轮播图。
+    ///
+    /// 后端 `banner/list` 目前返回空数组(运营还没配图),所以调用方要能容忍空。
+    static func fetchBanners() async throws -> [[String: Any]] {
+        let payload = try await APIClient.shared.request(
+            Endpoint(path: API.Live.banners, method: .get, requiresAuth: false),
+            as: JSONArrayPayload.self
+        )
+        return payload.items.map(\.raw)
+    }
+
     /// 首页分类标签。
     ///
     /// 后端 `direct/directTags/list` 的 `data` 是**数组**(实测 3 项),
