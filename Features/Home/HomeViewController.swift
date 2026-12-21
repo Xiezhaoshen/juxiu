@@ -79,10 +79,9 @@ final class HomeViewController: BaseViewController {
     }
 
     private func setupSearchBar() {
-        searchBar.backgroundColor = Theme.Color.androidSearchFill
-        searchBar.layer.cornerRadius = 19
-        searchBar.layer.borderWidth = 1
-        searchBar.layer.borderColor = Theme.Color.androidSearchStroke.cgColor
+        // 安卓是深绿半透明,不是亮绿实心
+        searchBar.backgroundColor = UIColor(hex: 0x2E5A47).withAlphaComponent(0.85)
+        searchBar.layer.cornerRadius = 22
         searchBar.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(searchBar)
 
@@ -103,7 +102,7 @@ final class HomeViewController: BaseViewController {
         tvButton.setImage(UIImage(systemName: "tv"), for: .normal)
         tvButton.tintColor = Theme.Color.androidBgTop
         tvButton.backgroundColor = Theme.Color.androidAccent
-        tvButton.layer.cornerRadius = 14
+        tvButton.layer.cornerRadius = 18
         tvButton.translatesAutoresizingMaskIntoConstraints = false
         tvButton.addTarget(self, action: #selector(tvTapped), for: .touchUpInside)
         searchBar.addSubview(tvButton)
@@ -116,15 +115,16 @@ final class HomeViewController: BaseViewController {
         searchBar.addSubview(closeButton)
 
         NSLayoutConstraint.activate([
-            tvButton.trailingAnchor.constraint(equalTo: searchBar.trailingAnchor, constant: -8),
+            // 圆形按钮压在搜索栏右边缘外(安卓就是这个位置)
+            tvButton.centerXAnchor.constraint(equalTo: searchBar.trailingAnchor, constant: 6),
             tvButton.centerYAnchor.constraint(equalTo: searchBar.centerYAnchor),
-            tvButton.widthAnchor.constraint(equalToConstant: 28),
-            tvButton.heightAnchor.constraint(equalToConstant: 28),
+            tvButton.widthAnchor.constraint(equalToConstant: 36),
+            tvButton.heightAnchor.constraint(equalToConstant: 36),
 
-            closeButton.trailingAnchor.constraint(equalTo: tvButton.leadingAnchor, constant: -6),
+            closeButton.trailingAnchor.constraint(equalTo: searchBar.trailingAnchor, constant: -42),
             closeButton.centerYAnchor.constraint(equalTo: searchBar.centerYAnchor),
-            closeButton.widthAnchor.constraint(equalToConstant: 20),
-            closeButton.heightAnchor.constraint(equalToConstant: 20)
+            closeButton.widthAnchor.constraint(equalToConstant: 22),
+            closeButton.heightAnchor.constraint(equalToConstant: 22)
         ])
 
         let tap = UITapGestureRecognizer(target: self, action: #selector(searchTapped))
@@ -134,7 +134,7 @@ final class HomeViewController: BaseViewController {
             searchBar.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 8),
             searchBar.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 12),
             searchBar.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -12),
-            searchBar.heightAnchor.constraint(equalToConstant: 38),
+            searchBar.heightAnchor.constraint(equalToConstant: 44),
 
             icon.leadingAnchor.constraint(equalTo: searchBar.leadingAnchor, constant: 12),
             icon.centerYAnchor.constraint(equalTo: searchBar.centerYAnchor),
@@ -143,7 +143,7 @@ final class HomeViewController: BaseViewController {
 
             placeholder.leadingAnchor.constraint(equalTo: icon.trailingAnchor, constant: 8),
             placeholder.centerYAnchor.constraint(equalTo: searchBar.centerYAnchor),
-            placeholder.trailingAnchor.constraint(lessThanOrEqualTo: searchBar.trailingAnchor, constant: -80)
+            placeholder.trailingAnchor.constraint(lessThanOrEqualTo: searchBar.trailingAnchor, constant: -64)
         ])
     }
 
@@ -151,7 +151,7 @@ final class HomeViewController: BaseViewController {
         // 安卓分类条包在一个圆角深色容器里
         let categoryCard = UIView()
         categoryCard.backgroundColor = UIColor(white: 1, alpha: 0.05)
-        categoryCard.layer.cornerRadius = 16
+        categoryCard.layer.cornerRadius = 22
         categoryCard.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(categoryCard)
         self.categoryCard = categoryCard
@@ -161,7 +161,7 @@ final class HomeViewController: BaseViewController {
         categoryCard.addSubview(categoryScroll)
 
         categoryStack.axis = .horizontal
-        categoryStack.spacing = 22
+        categoryStack.spacing = 26
         categoryStack.alignment = .center
         categoryStack.translatesAutoresizingMaskIntoConstraints = false
         categoryScroll.addSubview(categoryStack)
@@ -170,7 +170,7 @@ final class HomeViewController: BaseViewController {
             categoryCard.topAnchor.constraint(equalTo: searchBar.bottomAnchor, constant: 10),
             categoryCard.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 12),
             categoryCard.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -12),
-            categoryCard.heightAnchor.constraint(equalToConstant: 44),
+            categoryCard.heightAnchor.constraint(equalToConstant: 52),
 
             categoryScroll.topAnchor.constraint(equalTo: categoryCard.topAnchor),
             categoryScroll.leadingAnchor.constraint(equalTo: categoryCard.leadingAnchor, constant: 14),
@@ -193,8 +193,8 @@ final class HomeViewController: BaseViewController {
             let button = UIButton(type: .system)
             button.setTitle(title, for: .normal)
             button.titleLabel?.font = index == selectedCategory
-                ? UIFont.systemFont(ofSize: 17, weight: .bold)
-                : UIFont.systemFont(ofSize: 16, weight: .regular)
+                ? UIFont.systemFont(ofSize: 19, weight: .bold)
+                : UIFont.systemFont(ofSize: 18, weight: .regular)
             button.setTitleColor(index == selectedCategory
                                  ? Theme.Color.androidAccent
                                  : UIColor(white: 1, alpha: 0.75), for: .normal)
