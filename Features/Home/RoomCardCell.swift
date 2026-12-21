@@ -109,13 +109,15 @@ final class RoomCardCell: UICollectionViewCell {
     func configure(with room: RoomSummary) {
         coverView.setImage(url: room.cover.flatMap(URL.init(string:)))
 
-        // 音频房用黄绿角标，视频房用品牌色
-        let isAudio = room.roomType == 2
-        typeBadge.text = isAudio ? " 音频 " : " 视频 "
-        typeBadge.backgroundColor = isAudio ? Theme.Color.androidBadgeAudio : Theme.Color.live
+        // 安卓角标:视频直播是「直播」(黄绿),语音房是「小窝」(绿)。
+        // 原来写成「音频/视频」,和安卓文案不一致。
+        let isVoice = room.roomType != 1
+        typeBadge.text = isVoice ? " 小窝 " : " 直播 "
+        typeBadge.backgroundColor = isVoice ? UIColor(hex: 0x7EF7A5) : Theme.Color.androidBadgeAudio
 
         countBadge.text = " \(room.onlineCount)人 "
-        titleLabel.text = room.title.isEmpty ? room.id : room.title
+        // 安卓卡片左下角是**主播昵称**,不是房间标题
+        titleLabel.text = room.anchorName.isEmpty ? room.id : room.anchorName
         hotBadge.text = " 🔥\(room.onlineCount) "
     }
 

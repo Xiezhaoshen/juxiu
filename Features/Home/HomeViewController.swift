@@ -18,6 +18,8 @@ final class HomeViewController: BaseViewController {
     private let searchBar = UIView()
     private let categoryStack = UIStackView()
     private let categoryScroll = UIScrollView()
+    /// 分类条的圆角容器(安卓有这层底)
+    private var categoryCard: UIView!
 
     /// 分类标签。第一项固定「推荐」,其余来自后端 `directTags/list`。
     private var categories: [String] = ["推荐"]
@@ -56,7 +58,10 @@ final class HomeViewController: BaseViewController {
     // MARK: - UI
 
     private func setupBackground() {
-        let background = Theme.androidBackground()
+        // 安卓首页是纯黑背景(装饰元素另算),不是渐变。
+        // 之前按另一张截图取了绿渐变,和现在的安卓版不一致。
+        let background = UIView()
+        background.backgroundColor = .black
         background.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(background)
         NSLayoutConstraint.activate([
@@ -108,9 +113,17 @@ final class HomeViewController: BaseViewController {
     }
 
     private func setupCategoryBar() {
+        // 安卓分类条包在一个圆角深色容器里
+        let categoryCard = UIView()
+        categoryCard.backgroundColor = UIColor(white: 1, alpha: 0.05)
+        categoryCard.layer.cornerRadius = 16
+        categoryCard.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(categoryCard)
+        self.categoryCard = categoryCard
+
         categoryScroll.showsHorizontalScrollIndicator = false
         categoryScroll.translatesAutoresizingMaskIntoConstraints = false
-        view.addSubview(categoryScroll)
+        categoryCard.addSubview(categoryScroll)
 
         categoryStack.axis = .horizontal
         categoryStack.spacing = 22
@@ -119,10 +132,15 @@ final class HomeViewController: BaseViewController {
         categoryScroll.addSubview(categoryStack)
 
         NSLayoutConstraint.activate([
-            categoryScroll.topAnchor.constraint(equalTo: searchBar.bottomAnchor, constant: 10),
-            categoryScroll.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 12),
-            categoryScroll.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -12),
-            categoryScroll.heightAnchor.constraint(equalToConstant: 34),
+            categoryCard.topAnchor.constraint(equalTo: searchBar.bottomAnchor, constant: 10),
+            categoryCard.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 12),
+            categoryCard.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -12),
+            categoryCard.heightAnchor.constraint(equalToConstant: 44),
+
+            categoryScroll.topAnchor.constraint(equalTo: categoryCard.topAnchor),
+            categoryScroll.leadingAnchor.constraint(equalTo: categoryCard.leadingAnchor, constant: 14),
+            categoryScroll.trailingAnchor.constraint(equalTo: categoryCard.trailingAnchor, constant: -14),
+            categoryScroll.bottomAnchor.constraint(equalTo: categoryCard.bottomAnchor),
 
             categoryStack.topAnchor.constraint(equalTo: categoryScroll.contentLayoutGuide.topAnchor),
             categoryStack.leadingAnchor.constraint(equalTo: categoryScroll.contentLayoutGuide.leadingAnchor),
@@ -176,7 +194,7 @@ final class HomeViewController: BaseViewController {
         view.addSubview(emptyLabel)
 
         NSLayoutConstraint.activate([
-            collectionView.topAnchor.constraint(equalTo: categoryScroll.bottomAnchor, constant: 4),
+            collectionView.topAnchor.constraint(equalTo: categoryCard.bottomAnchor, constant: 10),
             collectionView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             collectionView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             collectionView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
