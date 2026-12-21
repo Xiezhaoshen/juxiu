@@ -495,6 +495,17 @@ final class ProfileViewController: BaseViewController {
     /// 安卓是图片徽章;后端目前只给 `wealthId` / `charmId` / `unionName` 这类
     /// 标识,没有对应的徽章图,所以先用文字胶囊代替 —— 不编造图片。
     private func makeBadgeRow() -> UIView {
+        // 没有任何徽章也没有靓号时整块不占位,避免出现一条空卡
+        let snapshot0 = self.snapshot
+        let hasBadge = [snapshot0?.wealthLevel, snapshot0?.charmLevel, snapshot0?.unionName]
+            .compactMap { $0 }.contains { !$0.isEmpty }
+        let showId0 = (snapshot0?.showId ?? snapshot0?.showIdText ?? "")
+        if !hasBadge && showId0.isEmpty {
+            let hidden = UIView()
+            hidden.isHidden = true
+            return hidden
+        }
+
         let card = UIView()
         card.backgroundColor = UIColor(hex: 0x0C2A1D)
         card.layer.cornerRadius = 12
@@ -506,7 +517,7 @@ final class ProfileViewController: BaseViewController {
         row.translatesAutoresizingMaskIntoConstraints = false
         card.addSubview(row)
 
-        let snapshot = self.snapshot
+        let snapshot = snapshot0
         if let wealth = snapshot?.wealthLevel, !wealth.isEmpty {
             row.addArrangedSubview(makeBadge("财富 " + wealth, color: UIColor(hex: 0xE0A340)))
         }
@@ -517,9 +528,9 @@ final class ProfileViewController: BaseViewController {
             row.addArrangedSubview(makeBadge(union, color: UIColor(hex: 0x39C77A)))
         }
 
-        if let showId = snapshot?.showId, !showId.isEmpty {
+        if !showId0.isEmpty {
             let label = UILabel()
-            label.text = "靓号: " + showId
+            label.text = "靓号: " + showId0
             label.font = Theme.Font.footnote
             label.textColor = UIColor(white: 1, alpha: 0.75)
             label.translatesAutoresizingMaskIntoConstraints = false
@@ -568,7 +579,8 @@ final class ProfileViewController: BaseViewController {
     }
 
     @objc private func copyShowId() {
-        guard let showId = self.snapshot?.showId, !showId.isEmpty else { return }
+        let showId = self.snapshot?.showId ?? self.snapshot?.showIdText ?? ""
+        guard !showId.isEmpty else { return }
         UIPasteboard.general.string = showId
         showToast("靓号已复制")
     }
