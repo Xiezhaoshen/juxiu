@@ -257,26 +257,6 @@ final class HomeViewController: BaseViewController {
         emptyLabel.isHidden = !visibleRooms.isEmpty
     }
 
-    /// 后端有分类接口(`directTags/list`),拿到几个就用几个。
-    /// 拿不到就只保留「推荐」,不编造假分类。
-    private func loadCategoriesIfNeeded() {
-        guard categories.count == 1 else { return }
-        Task {
-            do {
-                let tags = try await HomeViewModel.fetchTags()
-                let titles = tags.compactMap { $0["tagsTitle"] as? String }
-                    .filter { !$0.isEmpty }
-                guard !titles.isEmpty else { return }
-                await MainActor.run {
-                    self.categories = ["推荐"] + titles
-                    self.rebuildCategoryButtons()
-                }
-            } catch {
-                Log.warn("分类标签拉取失败,只显示推荐:\(error.localizedDescription)")
-            }
-        }
-    }
-
     /// 当前分类下的房间。
     private var visibleRooms: [RoomSummary] {
         guard selectedCategory >= 0, selectedCategory < categories.count else {
