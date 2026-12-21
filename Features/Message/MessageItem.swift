@@ -40,6 +40,11 @@ struct MessageItem {
     var skipResourceId: String? { raw.string("skipResourceId", "skip_resource_id") }
 
     /// 右侧时间:今天的消息只显示 `HH:mm`,更早的显示日期
+    /// 列表里的时间文案:今天显示 `HH:mm`,昨天显示「昨天」,更早显示 `MM-dd`。
+    ///
+    /// `now` 必须真的参与计算 —— 早先这里用 `calendar.isDateInToday(date)`,
+    /// 那永远是拿系统当前时间去比,传进来的 `now` 等于没用。
+    /// 后果:测试传固定 `now` 也测不出问题(当天恰好一致),换一天就全红。
     func displayTime(now: Date = Date()) -> String {
         guard let date = DynamicPost.parse(time) else { return "" }
 
@@ -47,11 +52,17 @@ struct MessageItem {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
 
-        if calendar.isDateInToday(date) {
+        // 按「日历天」算差值,不用 24 小时,避免跨时区/夏令时误判
+        let from = calendar.startOfDay(for: date)
+        let to = calendar.startOfDay(for: now)
+        let dayDiff = calendar.dateComponents([.day], from: from, to: to).day ?? 0
+
+        switch dayDiff {
+        case 0:
             formatter.dateFormat = "HH:mm"
-        } else if calendar.isDateInYesterday(date) {
+        case 1:
             return "昨天"
-        } else {
+        default:
             formatter.dateFormat = "MM-dd"
         }
         return formatter.string(from: date)
