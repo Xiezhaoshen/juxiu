@@ -10,9 +10,13 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         guard let windowScene = scene as? UIWindowScene else { return }
 
         let window = UIWindow(windowScene: windowScene)
-        window.rootViewController = RootTabBarController()
+        let tabBar = RootTabBarController()
+        window.rootViewController = tabBar
         window.makeKeyAndVisible()
         self.window = window
+
+        // CI 截图模式:按启动参数切到指定 Tab(详见 ScreenshotMode)
+        ScreenshotMode.apply(to: tabBar)
 
         AuthManager.shared.onSessionExpired = { [weak self] in
             self?.presentLogin()

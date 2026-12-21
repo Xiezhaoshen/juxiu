@@ -565,3 +565,115 @@ jobs:
             sdk-build.log
           if-no-files-found: ignore
           retention-days: 14
+  # ─────────────────────────────────────────────────────────────
+  # 5. 模拟器启动 + 截图
+  #
+  # 编译通过、单测通过，都不回答「界面长什么样」。
+  # 这个 job 真的把 App 装进模拟器跑起来，逐个 Tab 截图并上传。
+  #
+  # 页面切换靠启动参数(见 App/ScreenshotMode.swift)，不用点击 ——
+  # simctl 本身没有点击能力，靠参数控制更可靠。
+  # ─────────────────────────────────────────────────────────────
+  simulator-screens:
+    name: Simulator Screenshots
+    runs-on: ${{ inputs.macos_runner || 'macos-latest' }}
+    needs: static
+    continue-on-error: true
+    timeout-minutes: 40
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 安装 XcodeGen
+        run: |
+          if ! command -v xcodegen >/dev/null 2>&1; then brew install xcodegen; fi
+          xcodegen --version
+
+      - name: 生成工程
+        run: xcodegen generate
+
+      - name: 选择并启动模拟器
+        id: sim
+        run: |
+          UDID=$(xcrun simctl list devices available \
+            | grep -E "iPhone (17|16|15|14)" | head -1 \
+            | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
+          if [ -z "$UDID" ]; then
+            echo "没有可用 iPhone 模拟器"; xcrun simctl list devices available | head -30; exit 1
+          fi
+          echo "device=$UDID" >> $GITHUB_OUTPUT
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          echo "模拟器就绪 $UDID"
+
+      - name: 编译到模拟器
+        id: simbuild
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project JuxiuLive.xcodeproj \
+            -scheme JuxiuLive \
+            -configuration Debug \
+            -destination "id=${{ steps.sim.outputs.device }}" \
+            -derivedDataPath build-sim \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            build 2>&1 | tee sim-build.log
+
+      - name: 安装 App
+        run: |
+          APP=$(find build-sim/Build/Products -maxdepth 2 -name "JuxiuLive.app" -type d | head -1)
+          echo "app=$APP"
+          test -d "$APP" || { echo "找不到 JuxiuLive.app"; exit 1; }
+          xcrun simctl install "${{ steps.sim.outputs.device }}" "$APP"
+
+      - name: 逐个 Tab 截图
+        run: |
+          UDID="${{ steps.sim.outputs.device }}"
+          BUNDLE=com.juxiu.live
+          mkdir -p shots logs
+          for i in 0 1 2 3; do
+            echo "--- Tab $i ---"
+            # 每个 Tab 单独启动一次，避免"还没加载完就拍"
+            xcrun simctl terminate "$UDID" "$BUNDLE" >/dev/null 2>&1 || true
+            xcrun simctl launch "$UDID" "$BUNDLE" -DshScreenshotMode -DshScreenshotTab "$i" \
+              || echo "启动失败(可能是闪退),继续拍下一张"
+            sleep 5
+            xcrun simctl io "$UDID" screenshot "shots/tab$i.png" || true
+            xcrun simctl spawn "$UDID" log show --last 20s \
+              --predicate "process == \"JuxiuLive\"" --style compact > "logs/tab$i.log" 2>/dev/null || true
+          done
+          ls -la shots/
+
+      - name: 撰写摘要
+        if: always()
+        run: |
+          echo "### 模拟器截图" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          if [ -d shots ] && [ -n "$(ls -A shots 2>/dev/null)" ]; then
+            echo "已生成 $(ls shots | wc -l | tr -d ' ') 张截图（见 Artifacts 里的 simulator-screenshots）" >> $GITHUB_STEP_SUMMARY
+          else
+            echo "没有生成截图" >> $GITHUB_STEP_SUMMARY
+          fi
+          if [ -f sim-build.log ]; then
+            N=$(grep -c "error:" sim-build.log || true)
+            echo "" >> $GITHUB_STEP_SUMMARY
+            echo "**模拟器编译 error**:$N" >> $GITHUB_STEP_SUMMARY
+            if [ "$N" -gt 0 ]; then
+              echo '```' >> $GITHUB_STEP_SUMMARY
+              grep "error:" sim-build.log | head -20 >> $GITHUB_STEP_SUMMARY || true
+              echo '```' >> $GITHUB_STEP_SUMMARY
+            fi
+          fi
+
+      - name: 上传截图与日志
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: simulator-screenshots
+          path: |
+            shots/
+            logs/
+            sim-build.log
+          if-no-files-found: ignore
+          retention-days: 14
