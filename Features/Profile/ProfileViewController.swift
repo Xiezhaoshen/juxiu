@@ -315,6 +315,8 @@ final class ProfileViewController: BaseViewController {
 
         contentStack.addArrangedSubview(statStack)
         contentStack.addArrangedSubview(makeServiceGrid())
+        contentStack.addArrangedSubview(makeBadgeRow())
+        contentStack.addArrangedSubview(makeMoreServices())
     }
 
     private func makeColumn(title: String, valueLabel: UILabel) -> UIView {
@@ -484,6 +486,167 @@ final class ProfileViewController: BaseViewController {
             label.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 2),
             label.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -2),
             label.bottomAnchor.constraint(equalTo: container.bottomAnchor)
+        ])
+        return container
+    }
+
+    /// 徽章行:财富等级 / 魅力等级 / 家族 / 靓号+复制。
+    ///
+    /// 安卓是图片徽章;后端目前只给 `wealthId` / `charmId` / `unionName` 这类
+    /// 标识,没有对应的徽章图,所以先用文字胶囊代替 —— 不编造图片。
+    private func makeBadgeRow() -> UIView {
+        let card = UIView()
+        card.backgroundColor = UIColor(hex: 0x0C2A1D)
+        card.layer.cornerRadius = 12
+
+        let row = UIStackView()
+        row.axis = .horizontal
+        row.spacing = 8
+        row.alignment = .center
+        row.translatesAutoresizingMaskIntoConstraints = false
+        card.addSubview(row)
+
+        let snapshot = self.snapshot
+        if let wealth = snapshot?.wealthLevel, !wealth.isEmpty {
+            row.addArrangedSubview(makeBadge("财富 " + wealth, color: UIColor(hex: 0xE0A340)))
+        }
+        if let charm = snapshot?.charmLevel, !charm.isEmpty {
+            row.addArrangedSubview(makeBadge("魅力 " + charm, color: UIColor(hex: 0x4AA8FF)))
+        }
+        if let union = snapshot?.unionName, !union.isEmpty {
+            row.addArrangedSubview(makeBadge(union, color: UIColor(hex: 0x39C77A)))
+        }
+
+        if let showId = snapshot?.showId, !showId.isEmpty {
+            let label = UILabel()
+            label.text = "靓号: " + showId
+            label.font = Theme.Font.footnote
+            label.textColor = UIColor(white: 1, alpha: 0.75)
+            label.translatesAutoresizingMaskIntoConstraints = false
+            card.addSubview(label)
+
+            let copy = UIButton(type: .system)
+            copy.setImage(UIImage(systemName: "doc.on.doc"), for: .normal)
+            copy.tintColor = UIColor(white: 1, alpha: 0.6)
+            copy.translatesAutoresizingMaskIntoConstraints = false
+            copy.addTarget(self, action: #selector(copyShowId), for: .touchUpInside)
+            card.addSubview(copy)
+
+            NSLayoutConstraint.activate([
+                row.leadingAnchor.constraint(equalTo: card.leadingAnchor, constant: 14),
+                row.topAnchor.constraint(equalTo: card.topAnchor, constant: 12),
+
+                label.leadingAnchor.constraint(equalTo: card.leadingAnchor, constant: 14),
+                label.topAnchor.constraint(equalTo: row.bottomAnchor, constant: 10),
+                label.bottomAnchor.constraint(equalTo: card.bottomAnchor, constant: -12),
+
+                copy.leadingAnchor.constraint(equalTo: label.trailingAnchor, constant: 6),
+                copy.centerYAnchor.constraint(equalTo: label.centerYAnchor),
+                copy.widthAnchor.constraint(equalToConstant: 18),
+                copy.heightAnchor.constraint(equalToConstant: 18)
+            ])
+        } else {
+            NSLayoutConstraint.activate([
+                row.leadingAnchor.constraint(equalTo: card.leadingAnchor, constant: 14),
+                row.topAnchor.constraint(equalTo: card.topAnchor, constant: 12),
+                row.bottomAnchor.constraint(equalTo: card.bottomAnchor, constant: -12)
+            ])
+        }
+        return card
+    }
+
+    private func makeBadge(_ text: String, color: UIColor) -> UIView {
+        let label = UILabel()
+        label.text = " " + text + " "
+        label.font = Theme.Font.caption
+        label.textColor = .white
+        label.backgroundColor = color.withAlphaComponent(0.28)
+        label.layer.cornerRadius = 8
+        label.layer.masksToBounds = true
+        label.heightAnchor.constraint(equalToConstant: 20).isActive = true
+        return label
+    }
+
+    @objc private func copyShowId() {
+        guard let showId = self.snapshot?.showId, !showId.isEmpty else { return }
+        UIPasteboard.general.string = showId
+        showToast("靓号已复制")
+    }
+
+    /// 「更多服务」列表。顺序照抄安卓:认证中心 / 在线客服 / 意见反馈。
+    private func makeMoreServices() -> UIView {
+        let card = UIView()
+        card.backgroundColor = UIColor(hex: 0x0C2A1D)
+        card.layer.cornerRadius = 12
+
+        let title = UILabel()
+        title.text = "更多服务"
+        title.font = UIFont.systemFont(ofSize: 17, weight: .bold)
+        title.textColor = .white
+        title.translatesAutoresizingMaskIntoConstraints = false
+        card.addSubview(title)
+
+        let rows = UIStackView()
+        rows.axis = .vertical
+        rows.translatesAutoresizingMaskIntoConstraints = false
+        card.addSubview(rows)
+
+        let entries: [(String, String)] = [
+            ("认证中心", "checkmark.seal"),
+            ("在线客服", "headphones"),
+            ("意见反馈", "square.and.pencil")
+        ]
+        for entry in entries {
+            rows.addArrangedSubview(makeServiceRow(title: entry.0, icon: entry.1))
+        }
+
+        NSLayoutConstraint.activate([
+            title.topAnchor.constraint(equalTo: card.topAnchor, constant: 16),
+            title.leadingAnchor.constraint(equalTo: card.leadingAnchor, constant: 16),
+
+            rows.topAnchor.constraint(equalTo: title.bottomAnchor, constant: 12),
+            rows.leadingAnchor.constraint(equalTo: card.leadingAnchor),
+            rows.trailingAnchor.constraint(equalTo: card.trailingAnchor),
+            rows.bottomAnchor.constraint(equalTo: card.bottomAnchor, constant: -8)
+        ])
+        return card
+    }
+
+    private func makeServiceRow(title: String, icon: String) -> UIView {
+        let container = UIView()
+        container.heightAnchor.constraint(equalToConstant: 52).isActive = true
+
+        let iconView = UIImageView(image: UIImage(systemName: icon))
+        iconView.tintColor = UIColor(white: 1, alpha: 0.8)
+        iconView.contentMode = .scaleAspectFit
+        iconView.translatesAutoresizingMaskIntoConstraints = false
+        container.addSubview(iconView)
+
+        let label = UILabel()
+        label.text = title
+        label.font = Theme.Font.body
+        label.textColor = .white
+        label.translatesAutoresizingMaskIntoConstraints = false
+        container.addSubview(label)
+
+        let chevron = UIImageView(image: UIImage(systemName: "chevron.right"))
+        chevron.tintColor = UIColor(white: 1, alpha: 0.35)
+        chevron.translatesAutoresizingMaskIntoConstraints = false
+        container.addSubview(chevron)
+
+        NSLayoutConstraint.activate([
+            iconView.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 16),
+            iconView.centerYAnchor.constraint(equalTo: container.centerYAnchor),
+            iconView.widthAnchor.constraint(equalToConstant: 20),
+            iconView.heightAnchor.constraint(equalToConstant: 20),
+
+            label.leadingAnchor.constraint(equalTo: iconView.trailingAnchor, constant: 10),
+            label.centerYAnchor.constraint(equalTo: container.centerYAnchor),
+
+            chevron.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -16),
+            chevron.centerYAnchor.constraint(equalTo: container.centerYAnchor),
+            chevron.widthAnchor.constraint(equalToConstant: 12),
+            chevron.heightAnchor.constraint(equalToConstant: 16)
         ])
         return container
     }

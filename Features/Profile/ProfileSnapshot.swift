@@ -45,6 +45,8 @@ struct ProfileSnapshot {
     var wealthLevel: String? { extend.string("wealthId", "wealthLevel", "wealthName", "wealth") }
     var charmLevel: String? { extend.string("charmId", "charmLevel", "charmName", "charm") }
     var peerageLevel: String? { extend.string("peerageId", "peerageLevel", "peerageName") }
+    /// 所属家族/公会名。安卓在徽章行显示一个绿色家族标。
+    var unionName: String? { extend.string("unionName", "union") }
 
     /// 是否主播(后端用 `isAnchor` / `isShow` 表示,取到任一为真即可)
     var isAnchor: Bool {
