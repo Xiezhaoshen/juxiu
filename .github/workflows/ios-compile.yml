@@ -638,7 +638,8 @@ jobs:
             xcrun simctl terminate "$UDID" "$BUNDLE" >/dev/null 2>&1 || true
             xcrun simctl launch "$UDID" "$BUNDLE" -DshScreenshotMode -DshScreenshotTab "$i" \
               || echo "启动失败(可能是闪退),继续拍下一张"
-            sleep 5
+            # 等久一点:刚启动时系统会弹通知横幅,会盖住顶部 UI
+            sleep 9
             xcrun simctl io "$UDID" screenshot "shots/tab$i.png" || true
             xcrun simctl spawn "$UDID" log show --last 20s \
               --predicate "process == \"JuxiuLive\"" --style compact > "logs/tab$i.log" 2>/dev/null || true
