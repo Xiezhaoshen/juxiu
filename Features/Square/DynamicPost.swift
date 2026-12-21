@@ -116,6 +116,15 @@ struct DynamicPost {
 
     var relativeTime: String { Self.relativeTime(from: createTime) }
 
+    /// 安卓广场底部显示的是**完整时间戳**(`2026-12-04 16:05:21`),
+    /// 不是「x 分钟前」。要跟安卓一致就用这个。
+    var postedAt: String {
+        createTime.isEmpty ? "" : createTime
+    }
+
+    /// 性别:1 男 / 2 女。安卓在昵称后跟 ♂ / ♀。
+    var sex: Int { raw.int("sex") ?? 0 }
+
     static func parse(_ raw: String) -> Date? {
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return nil }

@@ -12,6 +12,9 @@ final class SquareViewController: BaseViewController {
     private let tableView = UITableView(frame: .zero, style: .plain)
     private let refreshControl = UIRefreshControl()
     private let emptyLabel = UILabel()
+    private let topBar = UIView()
+    private let squareTabs = UIStackView()
+    private var selectedTab = 1
 
     private var posts: [DynamicPost] = []
     private var pageNum = 1
@@ -21,12 +24,20 @@ final class SquareViewController: BaseViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        title = "广场"
-        navigationItem.rightBarButtonItem = UIBarButtonItem(
-            title: "发布", style: .plain, target: self, action: #selector(composeTapped)
-        )
         setupUI()
+        setupTopBar()
         Task { await reload() }
+    }
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        // 安卓广场没有系统导航栏,顶部由 关注/全部/最新 + 右侧按钮占据
+        navigationController?.setNavigationBarHidden(true, animated: animated)
+    }
+
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        navigationController?.setNavigationBarHidden(false, animated: animated)
     }
 
     @objc private func composeTapped() {
@@ -44,6 +55,10 @@ final class SquareViewController: BaseViewController {
     }
 
     private func setupUI() {
+        let background = Theme.androidBackground()
+        background.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(background)
+
         tableView.backgroundColor = .clear
         tableView.separatorStyle = .none
         tableView.rowHeight = UITableView.automaticDimension
@@ -66,14 +81,100 @@ final class SquareViewController: BaseViewController {
         view.addSubview(emptyLabel)
 
         NSLayoutConstraint.activate([
-            tableView.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+            tableView.topAnchor.constraint(equalTo: topBar.bottomAnchor),
             tableView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             tableView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             tableView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
 
             emptyLabel.centerXAnchor.constraint(equalTo: view.centerXAnchor),
-            emptyLabel.centerYAnchor.constraint(equalTo: view.centerYAnchor)
+            emptyLabel.centerYAnchor.constraint(equalTo: view.centerYAnchor),
+
+            background.topAnchor.constraint(equalTo: view.topAnchor),
+            background.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            background.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            background.bottomAnchor.constraint(equalTo: view.bottomAnchor)
         ])
+    }
+
+    /// 顶栏:左侧 关注/全部/最新,右侧搜索与发布。
+    private func setupTopBar() {
+        topBar.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(topBar)
+
+        squareTabs.axis = .horizontal
+        squareTabs.spacing = 22
+        squareTabs.alignment = .center
+        squareTabs.translatesAutoresizingMaskIntoConstraints = false
+        topBar.addSubview(squareTabs)
+
+        let search = UIButton(type: .system)
+        search.setImage(UIImage(systemName: "magnifyingglass"), for: .normal)
+        search.tintColor = .white
+        search.backgroundColor = UIColor(white: 1, alpha: 0.12)
+        search.layer.cornerRadius = 19
+        search.translatesAutoresizingMaskIntoConstraints = false
+        search.addTarget(self, action: #selector(searchTapped), for: .touchUpInside)
+        topBar.addSubview(search)
+
+        let compose = UIButton(type: .system)
+        compose.setImage(UIImage(systemName: "square.and.pencil"), for: .normal)
+        compose.tintColor = Theme.Color.androidBgTop
+        compose.backgroundColor = Theme.Color.androidAccent
+        compose.layer.cornerRadius = 19
+        compose.translatesAutoresizingMaskIntoConstraints = false
+        compose.addTarget(self, action: #selector(composeTapped), for: .touchUpInside)
+        topBar.addSubview(compose)
+
+        NSLayoutConstraint.activate([
+            topBar.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+            topBar.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            topBar.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            topBar.heightAnchor.constraint(equalToConstant: 46),
+
+            squareTabs.leadingAnchor.constraint(equalTo: topBar.leadingAnchor, constant: 16),
+            squareTabs.centerYAnchor.constraint(equalTo: topBar.centerYAnchor),
+
+            compose.trailingAnchor.constraint(equalTo: topBar.trailingAnchor, constant: -12),
+            compose.centerYAnchor.constraint(equalTo: topBar.centerYAnchor),
+            compose.widthAnchor.constraint(equalToConstant: 38),
+            compose.heightAnchor.constraint(equalToConstant: 38),
+
+            search.trailingAnchor.constraint(equalTo: compose.leadingAnchor, constant: -10),
+            search.centerYAnchor.constraint(equalTo: topBar.centerYAnchor),
+            search.widthAnchor.constraint(equalToConstant: 38),
+            search.heightAnchor.constraint(equalToConstant: 38)
+        ])
+
+        rebuildSquareTabs()
+    }
+
+    /// 三个固定 Tab(安卓:关注 / 全部 / 最新),选中项黄绿加粗。
+    private func rebuildSquareTabs() {
+        squareTabs.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        for (index, title) in ["关注", "全部", "最新"].enumerated() {
+            let button = UIButton(type: .system)
+            button.setTitle(title, for: .normal)
+            button.titleLabel?.font = index == selectedTab
+                ? UIFont.systemFont(ofSize: 18, weight: .bold)
+                : UIFont.systemFont(ofSize: 16, weight: .regular)
+            button.setTitleColor(index == selectedTab
+                                 ? Theme.Color.androidAccent
+                                 : UIColor(white: 1, alpha: 0.75), for: .normal)
+            button.tag = index
+            button.addTarget(self, action: #selector(squareTabTapped(_:)), for: .touchUpInside)
+            squareTabs.addArrangedSubview(button)
+        }
+    }
+
+    @objc private func squareTabTapped(_ sender: UIButton) {
+        guard sender.tag != selectedTab else { return }
+        selectedTab = sender.tag
+        rebuildSquareTabs()
+        Task { await reload() }
+    }
+
+    @objc private func searchTapped() {
+        showToast("搜索功能开发中")
     }
 
     // MARK: - 数据
@@ -186,14 +287,20 @@ private final class DynamicPostCell: UITableViewCell {
 
     static let reuseID = "DynamicPostCell"
 
+    private let card = UIView()
     private let avatarView = UIImageView()
     private let nameLabel = UILabel()
-    private let timeLabel = UILabel()
+    private let genderLabel = UILabel()
+    private let followButton = UIButton(type: .system)
     private let contentLabel = UILabel()
     private let imagesStack = UIStackView()
-    private let metaLabel = UILabel()
-    /// 图片区高度。无图时改成 0,而不是再叠一条约束 ——
-    /// 两条同轴约束会冲突,轻则布局乱,重则控制台刷警告。
+    private let timeLabel = UILabel()
+    private let likeIcon = UIImageView()
+    private let likeLabel = UILabel()
+    private let commentIcon = UIImageView()
+    private let commentLabel = UILabel()
+
+    /// 图片区高度。无图时归零,避免残留空白。
     private var imagesHeightConstraint: NSLayoutConstraint?
 
     override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
@@ -208,102 +315,159 @@ private final class DynamicPostCell: UITableViewCell {
     private func setup() {
         backgroundColor = .clear
         selectionStyle = .none
-        contentView.backgroundColor = Theme.Color.surface
-        contentView.layer.cornerRadius = Theme.Metric.cornerLarge
-        contentView.clipsToBounds = true
+
+        // 安卓的卡片是比背景略亮一档的深绿,不是纯黑
+        card.backgroundColor = UIColor(hex: 0x0C2A1D)
+        card.layer.cornerRadius = 12
+        card.clipsToBounds = true
+        card.translatesAutoresizingMaskIntoConstraints = false
+        contentView.addSubview(card)
 
         avatarView.contentMode = .scaleAspectFill
         avatarView.clipsToBounds = true
-        avatarView.layer.cornerRadius = 18
-        avatarView.backgroundColor = Theme.Color.surfaceElevated
+        avatarView.layer.cornerRadius = 22
+        avatarView.backgroundColor = UIColor(white: 1, alpha: 0.08)
         avatarView.translatesAutoresizingMaskIntoConstraints = false
-        contentView.addSubview(avatarView)
+        card.addSubview(avatarView)
 
-        nameLabel.font = Theme.Font.bodyMedium
-        nameLabel.textColor = Theme.Color.textPrimary
+        nameLabel.font = UIFont.systemFont(ofSize: 17, weight: .semibold)
+        nameLabel.textColor = .white
         nameLabel.translatesAutoresizingMaskIntoConstraints = false
-        contentView.addSubview(nameLabel)
+        card.addSubview(nameLabel)
 
-        timeLabel.font = Theme.Font.caption
-        timeLabel.textColor = Theme.Color.textTertiary
-        timeLabel.translatesAutoresizingMaskIntoConstraints = false
-        contentView.addSubview(timeLabel)
+        // 安卓在昵称后跟一个性别符号(蓝 ♂ / 粉 ♀)
+        genderLabel.font = UIFont.systemFont(ofSize: 15, weight: .bold)
+        genderLabel.translatesAutoresizingMaskIntoConstraints = false
+        card.addSubview(genderLabel)
 
-        contentLabel.font = Theme.Font.body
-        contentLabel.textColor = Theme.Color.textPrimary
+        followButton.setTitle("已关注", for: .normal)
+        followButton.titleLabel?.font = Theme.Font.footnote
+        followButton.setTitleColor(UIColor(white: 1, alpha: 0.85), for: .normal)
+        followButton.backgroundColor = UIColor(white: 1, alpha: 0.12)
+        followButton.layer.cornerRadius = 15
+        followButton.translatesAutoresizingMaskIntoConstraints = false
+        card.addSubview(followButton)
+
+        contentLabel.font = UIFont.systemFont(ofSize: 17, weight: .regular)
+        contentLabel.textColor = .white
         contentLabel.numberOfLines = 0
         contentLabel.translatesAutoresizingMaskIntoConstraints = false
-        contentView.addSubview(contentLabel)
+        card.addSubview(contentLabel)
 
         imagesStack.axis = .horizontal
-        imagesStack.spacing = 4
-        imagesStack.distribution = .fillEqually
+        imagesStack.spacing = 6
+        imagesStack.alignment = .top
         imagesStack.translatesAutoresizingMaskIntoConstraints = false
-        contentView.addSubview(imagesStack)
+        card.addSubview(imagesStack)
 
-        metaLabel.font = Theme.Font.caption
-        metaLabel.textColor = Theme.Color.textTertiary
-        metaLabel.translatesAutoresizingMaskIntoConstraints = false
-        contentView.addSubview(metaLabel)
+        timeLabel.font = Theme.Font.footnote
+        timeLabel.textColor = UIColor(white: 1, alpha: 0.45)
+        timeLabel.translatesAutoresizingMaskIntoConstraints = false
+        card.addSubview(timeLabel)
+
+        for (icon, symbol) in [(likeIcon, "heart"), (commentIcon, "bubble.left")] {
+            icon.image = UIImage(systemName: symbol)
+            icon.tintColor = UIColor(white: 1, alpha: 0.45)
+            icon.contentMode = .scaleAspectFit
+            icon.translatesAutoresizingMaskIntoConstraints = false
+            card.addSubview(icon)
+            icon.widthAnchor.constraint(equalToConstant: 16).isActive = true
+            icon.heightAnchor.constraint(equalToConstant: 16).isActive = true
+        }
+
+        for label in [likeLabel, commentLabel] {
+            label.font = Theme.Font.footnote
+            label.textColor = UIColor(white: 1, alpha: 0.45)
+            label.translatesAutoresizingMaskIntoConstraints = false
+            card.addSubview(label)
+        }
 
         NSLayoutConstraint.activate([
-            avatarView.topAnchor.constraint(equalTo: contentView.topAnchor, constant: 14),
-            avatarView.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 14),
-            avatarView.widthAnchor.constraint(equalToConstant: 36),
-            avatarView.heightAnchor.constraint(equalToConstant: 36),
+            card.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 12),
+            card.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -12),
+            card.topAnchor.constraint(equalTo: contentView.topAnchor, constant: 5),
+            card.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -5),
 
-            nameLabel.topAnchor.constraint(equalTo: avatarView.topAnchor, constant: 1),
+            avatarView.topAnchor.constraint(equalTo: card.topAnchor, constant: 14),
+            avatarView.leadingAnchor.constraint(equalTo: card.leadingAnchor, constant: 14),
+            avatarView.widthAnchor.constraint(equalToConstant: 44),
+            avatarView.heightAnchor.constraint(equalToConstant: 44),
+
+            nameLabel.centerYAnchor.constraint(equalTo: avatarView.centerYAnchor),
             nameLabel.leadingAnchor.constraint(equalTo: avatarView.trailingAnchor, constant: 10),
-            nameLabel.trailingAnchor.constraint(lessThanOrEqualTo: contentView.trailingAnchor, constant: -14),
 
-            timeLabel.topAnchor.constraint(equalTo: nameLabel.bottomAnchor, constant: 2),
-            timeLabel.leadingAnchor.constraint(equalTo: nameLabel.leadingAnchor),
+            genderLabel.centerYAnchor.constraint(equalTo: nameLabel.centerYAnchor),
+            genderLabel.leadingAnchor.constraint(equalTo: nameLabel.trailingAnchor, constant: 5),
 
-            contentLabel.topAnchor.constraint(equalTo: avatarView.bottomAnchor, constant: 10),
-            contentLabel.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 14),
-            contentLabel.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -14),
+            followButton.centerYAnchor.constraint(equalTo: avatarView.centerYAnchor),
+            followButton.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -14),
+            followButton.heightAnchor.constraint(equalToConstant: 30),
+            followButton.widthAnchor.constraint(equalToConstant: 76),
 
-            imagesStack.topAnchor.constraint(equalTo: contentLabel.bottomAnchor, constant: 8),
+            contentLabel.topAnchor.constraint(equalTo: avatarView.bottomAnchor, constant: 12),
+            contentLabel.leadingAnchor.constraint(equalTo: card.leadingAnchor, constant: 14),
+            contentLabel.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -14),
+
+            imagesStack.topAnchor.constraint(equalTo: contentLabel.bottomAnchor, constant: 10),
             imagesStack.leadingAnchor.constraint(equalTo: contentLabel.leadingAnchor),
-            imagesStack.trailingAnchor.constraint(equalTo: contentLabel.trailingAnchor),
+            imagesStack.trailingAnchor.constraint(lessThanOrEqualTo: contentLabel.trailingAnchor),
 
-            metaLabel.topAnchor.constraint(equalTo: imagesStack.bottomAnchor, constant: 10),
-            metaLabel.leadingAnchor.constraint(equalTo: contentLabel.leadingAnchor),
-            metaLabel.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -14)
+            timeLabel.topAnchor.constraint(equalTo: imagesStack.bottomAnchor, constant: 12),
+            timeLabel.leadingAnchor.constraint(equalTo: contentLabel.leadingAnchor),
+
+            commentLabel.centerYAnchor.constraint(equalTo: timeLabel.centerYAnchor),
+            commentLabel.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -14),
+            commentIcon.centerYAnchor.constraint(equalTo: timeLabel.centerYAnchor),
+            commentIcon.trailingAnchor.constraint(equalTo: commentLabel.leadingAnchor, constant: -4),
+
+            likeLabel.centerYAnchor.constraint(equalTo: timeLabel.centerYAnchor),
+            likeLabel.trailingAnchor.constraint(equalTo: commentIcon.leadingAnchor, constant: -29),
+            likeIcon.centerYAnchor.constraint(equalTo: timeLabel.centerYAnchor),
+            likeIcon.trailingAnchor.constraint(equalTo: likeLabel.leadingAnchor, constant: -4),
+
+            timeLabel.bottomAnchor.constraint(equalTo: card.bottomAnchor, constant: -14)
         ])
 
-        let height = imagesStack.heightAnchor.constraint(equalToConstant: 96)
+        let height = imagesStack.heightAnchor.constraint(equalToConstant: 110)
         height.isActive = true
         imagesHeightConstraint = height
-
-        contentView.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 12).isActive = true
-        contentView.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -12).isActive = true
-        contentView.topAnchor.constraint(equalTo: topAnchor, constant: 5).isActive = true
-        contentView.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -5).isActive = true
     }
 
     func configure(with post: DynamicPost) {
         nameLabel.text = post.nickname
-        timeLabel.text = post.relativeTime
         contentLabel.text = post.content
+        timeLabel.text = post.postedAt
         avatarView.setImage(url: post.avatar.flatMap(URL.init(string:)))
+        likeLabel.text = "\(post.likeCount)"
+        commentLabel.text = "\(post.commentCount)"
 
-        metaLabel.text = "\(post.likeCount) 赞 · \(post.commentCount) 评论"
+        // 安卓沿用 ♂ / ♀ 字符
+        switch post.sex {
+        case 1:
+            genderLabel.text = "♂"
+            genderLabel.textColor = UIColor(hex: 0x3D9BFF)
+        case 2:
+            genderLabel.text = "♀"
+            genderLabel.textColor = UIColor(hex: 0xFF6FA5)
+        default:
+            genderLabel.text = nil
+        }
 
-        // 最多展示 3 张,超出用「+N」占位 —— 一行高度有限,铺满反而看不清
+        // 安卓是固定尺寸缩略图,不是铺满整行
         imagesStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
-
         let images = Array(post.images.prefix(3))
         imagesStack.isHidden = images.isEmpty
-        imagesHeightConstraint?.constant = images.isEmpty ? 0 : 96
+        imagesHeightConstraint?.constant = images.isEmpty ? 0 : 110
 
         for urlString in images {
             let view = UIImageView()
             view.contentMode = .scaleAspectFill
             view.clipsToBounds = true
-            view.layer.cornerRadius = Theme.Metric.cornerSmall
-            view.backgroundColor = Theme.Color.surfaceElevated
+            view.layer.cornerRadius = 8
+            view.backgroundColor = UIColor(white: 1, alpha: 0.06)
             view.setImage(url: URL(string: urlString))
+            view.widthAnchor.constraint(equalToConstant: 110).isActive = true
+            view.heightAnchor.constraint(equalToConstant: 110).isActive = true
             imagesStack.addArrangedSubview(view)
         }
     }
@@ -312,6 +476,6 @@ private final class DynamicPostCell: UITableViewCell {
         super.prepareForReuse()
         imagesStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
         imagesStack.isHidden = false
-        imagesHeightConstraint?.constant = 96
+        imagesHeightConstraint?.constant = 110
     }
 }
