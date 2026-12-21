@@ -61,8 +61,8 @@ final class AmbienceView: UIView {
         context.saveGState()
         context.scaleBy(x: scaleX, y: scaleY)
 
-        draw(points: outerArc, color: UIColor(hex: 0x57D975, alpha: 0.30), width: 1.2, in: context)
-        draw(points: innerArc, color: UIColor(hex: 0x7FDF87, alpha: 0.45), width: 1.4, in: context)
+        draw(points: outerArc, color: UIColor(hex: 0x57D975, alpha: 0.45), width: 1.2, in: context)
+        draw(points: innerArc, color: UIColor(hex: 0x7FDF87, alpha: 0.65), width: 1.4, in: context)
 
         context.restoreGState()
     }

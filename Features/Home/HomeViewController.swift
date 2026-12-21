@@ -86,10 +86,9 @@ final class HomeViewController: BaseViewController {
     }
 
     private func setupBackground() {
-        // 安卓首页是纯黑背景(装饰元素另算),不是渐变。
-        // 之前按另一张截图取了绿渐变,和现在的安卓版不一致。
-        let background = UIView()
-        background.backgroundColor = .black
+        // 安卓首页背景是**深绿渐变**(#124C31 → #051811),不是纯黑。
+        // 之前按一张偏暗的截图判断成纯黑,导致移植过来的星轨完全看不见。
+        let background = Theme.androidBackground()
         background.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(background)
         NSLayoutConstraint.activate([
