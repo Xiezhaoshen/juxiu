@@ -112,6 +112,9 @@ final class MessageViewController: BaseViewController {
 
     private func makeEntryCard() -> UIView {
         let card = UIView()
+        // 关键:手动约束的视图必须关掉 autoresizing 掩码,
+        // 否则系统会额外生成一套约束把我的约束顶掉,结果尺寸塌成 0(整块不显示)。
+        card.translatesAutoresizingMaskIntoConstraints = false
         card.backgroundColor = UIColor(hex: 0x0C2A1D)
         card.layer.cornerRadius = 12
 
