@@ -123,11 +123,15 @@ final class ProfileViewController: BaseViewController {
     private func buildHeader() {
         headerCard.backgroundColor = UIColor(hex: 0x0C2A1D)
         headerCard.layer.cornerRadius = Theme.Metric.cornerLarge
+        // 不裁剪子视图:安卓的头像是压在卡片上边缘上的,裁剪了就看不到外溢部分
+        headerCard.clipsToBounds = false
 
         avatarView.contentMode = .scaleAspectFill
         avatarView.clipsToBounds = true
-        avatarView.layer.cornerRadius = 32
+        avatarView.layer.cornerRadius = 38
         avatarView.backgroundColor = UIColor(hex: 0x143526)
+        avatarView.layer.borderWidth = 3
+        avatarView.layer.borderColor = UIColor.white.cgColor
         avatarView.translatesAutoresizingMaskIntoConstraints = false
         headerCard.addSubview(avatarView)
 
@@ -167,12 +171,13 @@ final class ProfileViewController: BaseViewController {
         headerCard.addSubview(loginButton)
 
         NSLayoutConstraint.activate([
-            avatarView.topAnchor.constraint(equalTo: headerCard.topAnchor, constant: 20),
+            // 骑在卡片上边缘:安卓就是这种"头像压边"的写法
+            avatarView.centerYAnchor.constraint(equalTo: headerCard.topAnchor),
             avatarView.leadingAnchor.constraint(equalTo: headerCard.leadingAnchor, constant: 20),
-            avatarView.widthAnchor.constraint(equalToConstant: 64),
-            avatarView.heightAnchor.constraint(equalToConstant: 64),
+            avatarView.widthAnchor.constraint(equalToConstant: 76),
+            avatarView.heightAnchor.constraint(equalToConstant: 76),
 
-            nameLabel.topAnchor.constraint(equalTo: avatarView.topAnchor, constant: 4),
+            nameLabel.topAnchor.constraint(equalTo: headerCard.topAnchor, constant: 20),
             nameLabel.leadingAnchor.constraint(equalTo: avatarView.trailingAnchor, constant: 14),
             nameLabel.trailingAnchor.constraint(lessThanOrEqualTo: loginButton.leadingAnchor, constant: -8),
 
