@@ -198,19 +198,107 @@ final class ProfileViewController: BaseViewController {
         contentStack.addArrangedSubview(headerCard)
     }
 
+    /// 两张货币卡。
+    ///
+    /// 安卓是「星币(可充值) / 星钻(可兑换)」并排,各带一个胶囊按钮。
+    /// 原来这里是三列纯数字(金币/钻石/积分),既没有按钮,名字也不对。
+    ///
+    /// 字段对应(待真机数值核对):
+    ///   星币 = `integralNum`  —— 充值获得,送礼消耗
+    ///   星钻 = `diamondNum`   —— 收礼所得,可兑换提现
     private func buildBalance() {
         balanceStack.axis = .horizontal
         balanceStack.distribution = .fillEqually
-        balanceStack.backgroundColor = UIColor(hex: 0x0C2A1D)
-        balanceStack.layer.cornerRadius = Theme.Metric.cornerLarge
-        balanceStack.isLayoutMarginsRelativeArrangement = true
-        balanceStack.layoutMargins = UIEdgeInsets(top: 14, left: 0, bottom: 14, right: 0)
+        balanceStack.spacing = 10
+        balanceStack.backgroundColor = .clear
 
-        balanceStack.addArrangedSubview(makeColumn(title: "金币", valueLabel: coinLabel))
-        balanceStack.addArrangedSubview(makeColumn(title: "钻石", valueLabel: diamondLabel))
-        balanceStack.addArrangedSubview(makeColumn(title: "积分", valueLabel: pointLabel))
+        balanceStack.addArrangedSubview(
+            makeCurrencyCard(title: "星币",
+                             icon: "circle.fill",
+                             iconColor: UIColor(hex: 0xF5B93A),
+                             valueLabel: coinLabel,
+                             actionTitle: "充值",
+                             action: #selector(rechargeTapped))
+        )
+        balanceStack.addArrangedSubview(
+            makeCurrencyCard(title: "星钻",
+                             icon: "diamond.fill",
+                             iconColor: UIColor(hex: 0xFF7A45),
+                             valueLabel: diamondLabel,
+                             actionTitle: "兑换",
+                             action: #selector(exchangeTapped))
+        )
 
         contentStack.addArrangedSubview(balanceStack)
+    }
+
+    private func makeCurrencyCard(title: String,
+                                  icon: String,
+                                  iconColor: UIColor,
+                                  valueLabel: UILabel,
+                                  actionTitle: String,
+                                  action: Selector) -> UIView {
+        let card = UIView()
+        card.backgroundColor = UIColor(hex: 0x0C2A1D)
+        card.layer.cornerRadius = 12
+
+        let iconView = UIImageView(image: UIImage(systemName: icon))
+        iconView.tintColor = iconColor
+        iconView.contentMode = .scaleAspectFit
+        iconView.translatesAutoresizingMaskIntoConstraints = false
+        card.addSubview(iconView)
+
+        let nameLabel = UILabel()
+        nameLabel.text = title
+        nameLabel.font = Theme.Font.body
+        nameLabel.textColor = UIColor(white: 1, alpha: 0.8)
+        nameLabel.translatesAutoresizingMaskIntoConstraints = false
+        card.addSubview(nameLabel)
+
+        let button = UIButton(type: .system)
+        button.setTitle(actionTitle, for: .normal)
+        button.titleLabel?.font = Theme.Font.footnote
+        button.setTitleColor(Theme.Color.androidAccent, for: .normal)
+        button.backgroundColor = UIColor(white: 1, alpha: 0.08)
+        button.layer.cornerRadius = 12
+        button.addTarget(self, action: action, for: .touchUpInside)
+        button.translatesAutoresizingMaskIntoConstraints = false
+        card.addSubview(button)
+
+        valueLabel.font = UIFont.systemFont(ofSize: 24, weight: .bold)
+        valueLabel.textColor = .white
+        valueLabel.translatesAutoresizingMaskIntoConstraints = false
+        card.addSubview(valueLabel)
+
+        NSLayoutConstraint.activate([
+            card.heightAnchor.constraint(equalToConstant: 96),
+
+            iconView.topAnchor.constraint(equalTo: card.topAnchor, constant: 14),
+            iconView.leadingAnchor.constraint(equalTo: card.leadingAnchor, constant: 14),
+            iconView.widthAnchor.constraint(equalToConstant: 20),
+            iconView.heightAnchor.constraint(equalToConstant: 20),
+
+            nameLabel.centerYAnchor.constraint(equalTo: iconView.centerYAnchor),
+            nameLabel.leadingAnchor.constraint(equalTo: iconView.trailingAnchor, constant: 6),
+
+            button.centerYAnchor.constraint(equalTo: iconView.centerYAnchor),
+            button.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -12),
+            button.widthAnchor.constraint(equalToConstant: 52),
+            button.heightAnchor.constraint(equalToConstant: 24),
+
+            valueLabel.topAnchor.constraint(equalTo: iconView.bottomAnchor, constant: 12),
+            valueLabel.leadingAnchor.constraint(equalTo: card.leadingAnchor, constant: 14),
+            valueLabel.trailingAnchor.constraint(lessThanOrEqualTo: card.trailingAnchor, constant: -12)
+        ])
+        return card
+    }
+
+    @objc private func rechargeTapped() {
+        showToast("充值页开发中")
+    }
+
+    @objc private func exchangeTapped() {
+        showToast("兑换页开发中")
     }
 
     private func buildStats() {
