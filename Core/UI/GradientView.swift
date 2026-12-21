@@ -21,6 +21,16 @@ final class GradientView: UIView {
         isUserInteractionEnabled = false
     }
 
+    /// 任意方向、任意色标。
+    /// 安卓的 drawable 里很常见 `angle=0` 的三段渐变,所以要支持多色 + 横向。
+    init(colors: [UIColor], start: CGPoint, end: CGPoint) {
+        super.init(frame: .zero)
+        gradientLayer.colors = colors.map(\.cgColor)
+        gradientLayer.startPoint = start
+        gradientLayer.endPoint = end
+        isUserInteractionEnabled = false
+    }
+
     @available(*, unavailable)
     required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")

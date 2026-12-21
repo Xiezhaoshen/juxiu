@@ -15,7 +15,15 @@ final class HomeViewController: BaseViewController {
     private var collectionView: UICollectionView!
     private let refreshControl = UIRefreshControl()
     private let emptyLabel = UILabel()
-    private let searchBar = UIView()
+    /// 搜索栏。按安卓 `bg_home_search.xml` 还原:
+    /// 横向三段渐变(#0A2119→#081B14→#05140F,82% 不透明)+ 0.7dp 描边 #5ECFB5(40%)
+    private let searchBar = GradientView(
+        colors: [UIColor(hex: 0x0A2119, alpha: 0.82),
+                 UIColor(hex: 0x081B14, alpha: 0.82),
+                 UIColor(hex: 0x05140F, alpha: 0.82)],
+        start: CGPoint(x: 0, y: 0.5),
+        end: CGPoint(x: 1, y: 0.5)
+    )
     private let categoryStack = UIStackView()
     private let categoryScroll = UIScrollView()
     /// 分类条的圆角容器(安卓有这层底)
@@ -79,9 +87,10 @@ final class HomeViewController: BaseViewController {
     }
 
     private func setupSearchBar() {
-        // 安卓是深绿半透明,不是亮绿实心
-        searchBar.backgroundColor = UIColor(hex: 0x2E5A47).withAlphaComponent(0.85)
-        searchBar.layer.cornerRadius = 22
+        searchBar.layer.cornerRadius = 24
+        searchBar.layer.borderWidth = 0.7
+        searchBar.layer.borderColor = UIColor(hex: 0x5ECFB5, alpha: 0.4).cgColor
+        searchBar.clipsToBounds = true
         searchBar.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(searchBar)
 
@@ -131,7 +140,19 @@ final class HomeViewController: BaseViewController {
         let tap = UITapGestureRecognizer(target: self, action: #selector(searchTapped))
         searchBar.addGestureRecognizer(tap)
 
+        // 右上角绿色品牌块(安卓 ui_brand_mark.png,已从源码提取)
+        let brand = UIImageView(image: UIImage(named: "ui_brand_mark"))
+        brand.contentMode = .scaleAspectFit
+        brand.tintColor = Theme.Color.androidAccent
+        brand.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(brand)
+
         NSLayoutConstraint.activate([
+            brand.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: -6),
+            brand.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: 12),
+            brand.widthAnchor.constraint(equalToConstant: 120),
+            brand.heightAnchor.constraint(equalToConstant: 60),
+
             searchBar.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 8),
             searchBar.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 12),
             searchBar.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -12),
