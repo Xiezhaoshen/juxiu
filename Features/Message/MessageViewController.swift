@@ -19,7 +19,7 @@ final class MessageViewController: BaseViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        title = "消息"
+        title = "消息中心"
         navigationItem.rightBarButtonItem = UIBarButtonItem(
             title: "全部已读", style: .plain, target: self, action: #selector(markAllReadTapped)
         )
@@ -58,6 +58,17 @@ final class MessageViewController: BaseViewController {
     }
 
     private func setupUI() {
+        // 安卓「消息中心」是深绿渐变背景
+        let background = Theme.androidBackground()
+        background.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(background)
+        NSLayoutConstraint.activate([
+            background.topAnchor.constraint(equalTo: view.topAnchor),
+            background.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            background.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            background.bottomAnchor.constraint(equalTo: view.bottomAnchor)
+        ])
+
         segmented.selectedSegmentIndex = 0
         segmented.selectedSegmentTintColor = Theme.Color.brand
         segmented.setTitleTextAttributes([.foregroundColor: UIColor.white], for: .selected)
