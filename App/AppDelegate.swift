@@ -11,6 +11,11 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
 
     func application(_ application: UIApplication,
                      didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+        // 必须排在最前面:先注入登录态,再 bootstrap。
+        // 反过来做的话 AppEnvironment 里已经读过一次 token(拿到空),
+        // 后面的界面会按未登录渲染。
+        ScreenshotMode.applyAuthOverride()
+
         AppEnvironment.bootstrap()
 
         // APNs 用静默授权(`.provisional`),启动时不弹权限框。

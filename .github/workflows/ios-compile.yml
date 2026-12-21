@@ -627,7 +627,43 @@ jobs:
           test -d "$APP" || { echo "找不到 JuxiuLive.app"; exit 1; }
           xcrun simctl install "${{ steps.sim.outputs.device }}" "$APP"
 
+      - name: 获取测试账号登录态(未配置 secret 则按未登录截图)
+        id: auth
+        env:
+          SHOT_MOBILE: ${{ secrets.SCREENSHOT_MOBILE }}
+          SHOT_PASSWORD: ${{ secrets.SCREENSHOT_PASSWORD }}
+        run: |
+          # 没配 secret 不算失败:降级成未登录截图,仍能验证页面骨架
+          if [ -z "$SHOT_MOBILE" ] || [ -z "$SHOT_PASSWORD" ]; then
+            echo "未配置 SCREENSHOT_MOBILE / SCREENSHOT_PASSWORD,按未登录截图"
+            echo "token=" >> $GITHUB_OUTPUT
+            exit 0
+          fi
+
+          RESP=$(curl -sS -X POST "https://app.fspenghui.com/hzyy-app/api/v1/user/login" \
+            -H "Content-Type: application/x-www-form-urlencoded" \
+            --data-urlencode "mobile=$SHOT_MOBILE" \
+            --data-urlencode "password=$SHOT_PASSWORD" \
+            --data "client=2&isCancel=0")
+
+          TOKEN=$(printf '%s' "$RESP" | python3 -c "import sys,json;d=json.load(sys.stdin);print((d.get('data') or {}).get('token',''))" 2>/dev/null || true)
+          UID_VALUE=$(printf '%s' "$RESP" | python3 -c "import sys,json;d=json.load(sys.stdin);print(((d.get('data') or {}).get('userVo') or {}).get('id',''))" 2>/dev/null || true)
+
+          if [ -z "$TOKEN" ]; then
+            echo "登录失败,按未登录截图"
+            echo "token=" >> $GITHUB_OUTPUT
+            exit 0
+          fi
+
+          echo "::add-mask::$TOKEN"
+          echo "登录成功,token 长度 ${#TOKEN}"
+          echo "token=$TOKEN" >> $GITHUB_OUTPUT
+          echo "uid=$UID_VALUE" >> $GITHUB_OUTPUT
+
       - name: 逐个 Tab 截图
+        env:
+          TOKEN: ${{ steps.auth.outputs.token }}
+          UID_VALUE: ${{ steps.auth.outputs.uid }}
         run: |
           UDID="${{ steps.sim.outputs.device }}"
           BUNDLE=com.juxiu.live
@@ -636,7 +672,12 @@ jobs:
             echo "--- Tab $i ---"
             # 每个 Tab 单独启动一次，避免"还没加载完就拍"
             xcrun simctl terminate "$UDID" "$BUNDLE" >/dev/null 2>&1 || true
-            xcrun simctl launch "$UDID" "$BUNDLE" -DshScreenshotMode -DshScreenshotTab "$i" \
+            # 有 token 就注入登录态,否则按未登录截图
+            EXTRA=""
+            if [ -n "$TOKEN" ]; then
+              EXTRA="-DshAuthToken $TOKEN -DshAuthUserId $UID_VALUE"
+            fi
+            xcrun simctl launch "$UDID" "$BUNDLE" -DshScreenshotMode -DshScreenshotTab "$i" $EXTRA \
               || echo "启动失败(可能是闪退),继续拍下一张"
             # 等久一点:刚启动时系统会弹通知横幅,会盖住顶部 UI
             sleep 9

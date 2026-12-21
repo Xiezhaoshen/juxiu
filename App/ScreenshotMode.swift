@@ -47,4 +47,33 @@ enum ScreenshotMode {
         tabBar.selectedIndex = index
         Log.debug("截图模式:切换到 Tab \(index)")
     }
+
+    /// 从启动参数注入登录态。
+    ///
+    /// 模拟器构建没有签名 entitlement，Keychain 读写全是 -34018，
+    /// 不注入的话所有页面都按「未登录」渲染，截出来只能看到空态。
+    ///
+    /// 参数形如：
+    /// ```
+    /// -DshAuthToken <jwt> -DshAuthUserId <id>
+    /// ```
+    /// 只在 Debug 构建 + 截图模式下生效。
+    static func applyAuthOverride() {
+        guard isEnabled else { return }
+
+        let args = ProcessInfo.processInfo.arguments
+        func value(after flag: String) -> String? {
+            guard let index = args.firstIndex(of: flag), index + 1 < args.count else {
+                return nil
+            }
+            let raw = args[index + 1]
+            return raw.isEmpty ? nil : raw
+        }
+
+        let token = value(after: "-DshAuthToken")
+        let userId = value(after: "-DshAuthUserId")
+        guard token != nil || userId != nil else { return }
+
+        TokenStore.applyDebugOverride(token: token, userId: userId)
+    }
 }

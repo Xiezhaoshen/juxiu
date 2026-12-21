@@ -98,7 +98,33 @@ final class TokenStore {
         ]
     }
 
+    // MARK: - 调试覆盖
+
+    /// 截图/调试模式下用内存值顶替 Keychain。
+    ///
+    /// 为什么需要:CI 里为了免配置签名,构建时 CODE_SIGNING_ALLOWED=NO,
+    /// 模拟器没有 entitlement,Keychain 读写一律返回 -34018,
+    /// 于是 App 永远处于「未登录」,截出来全是空态。
+    /// 通过启动参数注入 token,才能截到登录后的真实界面。
+    private static var debugOverrides: [String: String] = [:]
+
+    static func applyDebugOverride(token: String?, userId: String?) {
+        let store = shared
+        if let token, !token.isEmpty {
+            debugOverrides[store.tokenKey] = token
+        }
+        if let userId, !userId.isEmpty {
+            debugOverrides[store.userIdKey] = userId
+        }
+        if !debugOverrides.isEmpty {
+            Log.debug("TokenStore 已应用调试覆盖")
+        }
+    }
+
     private func read(_ key: String) -> String? {
+        if let override = Self.debugOverrides[key] {
+            return override
+        }
         var query = baseQuery(for: key)
         query[kSecReturnData as String] = true
         query[kSecMatchLimit as String] = kSecMatchLimitOne
