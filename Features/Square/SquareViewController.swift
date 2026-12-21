@@ -59,6 +59,12 @@ final class SquareViewController: BaseViewController {
         background.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(background)
 
+        // topBar 必须先进入视图层级:下面 tableView 的约束引用了它,
+        // 若此时它还没被 addSubview,激活约束会抛
+        // 「Unable to activate constraint ... no common ancestor」并崩溃。
+        topBar.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(topBar)
+
         tableView.backgroundColor = .clear
         tableView.separatorStyle = .none
         tableView.rowHeight = UITableView.automaticDimension
@@ -98,9 +104,7 @@ final class SquareViewController: BaseViewController {
 
     /// 顶栏:左侧 关注/全部/最新,右侧搜索与发布。
     private func setupTopBar() {
-        topBar.translatesAutoresizingMaskIntoConstraints = false
-        view.addSubview(topBar)
-
+        // topBar 已在 setupUI 里挂好,这里只填内容
         squareTabs.axis = .horizontal
         squareTabs.spacing = 22
         squareTabs.alignment = .center
