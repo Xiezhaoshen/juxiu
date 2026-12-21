@@ -21,9 +21,10 @@ final class HomeViewController: BaseViewController {
     /// 分类条的圆角容器(安卓有这层底)
     private var categoryCard: UIView!
 
-    /// 分类标签。第一项固定「推荐」,其余来自后端 `directTags/list`。
-    private var categories: [String] = ["推荐"]
-    private var selectedCategory = 0
+    /// 分类标签。安卓端这 6 个是**写死的**,不是后端下发,
+    /// 所以这里也照抄固定值,默认选中「推荐」(index 1)。
+    private let categories = ["关注", "推荐", "派对", "聊天", "颜值", "跳舞"]
+    private var selectedCategory = 1
 
     /// 网格:2 列,间距 8,卡片高宽比对齐安卓(约 1.12)
     private lazy var gridLayout: UICollectionViewFlowLayout = {
@@ -92,6 +93,35 @@ final class HomeViewController: BaseViewController {
         placeholder.translatesAutoresizingMaskIntoConstraints = false
         searchBar.addSubview(placeholder)
 
+        // 安卓搜索栏右端还有两个按钮:电视图标(快捷进直播)与关闭 X
+        let tvButton = UIButton(type: .system)
+        tvButton.setImage(UIImage(systemName: "tv"), for: .normal)
+        tvButton.tintColor = Theme.Color.androidBgTop
+        tvButton.backgroundColor = Theme.Color.androidAccent
+        tvButton.layer.cornerRadius = 14
+        tvButton.translatesAutoresizingMaskIntoConstraints = false
+        tvButton.addTarget(self, action: #selector(tvTapped), for: .touchUpInside)
+        searchBar.addSubview(tvButton)
+
+        let closeButton = UIButton(type: .system)
+        closeButton.setImage(UIImage(systemName: "xmark"), for: .normal)
+        closeButton.tintColor = UIColor(white: 1, alpha: 0.7)
+        closeButton.translatesAutoresizingMaskIntoConstraints = false
+        closeButton.addTarget(self, action: #selector(closeTapped), for: .touchUpInside)
+        searchBar.addSubview(closeButton)
+
+        NSLayoutConstraint.activate([
+            tvButton.trailingAnchor.constraint(equalTo: searchBar.trailingAnchor, constant: -8),
+            tvButton.centerYAnchor.constraint(equalTo: searchBar.centerYAnchor),
+            tvButton.widthAnchor.constraint(equalToConstant: 28),
+            tvButton.heightAnchor.constraint(equalToConstant: 28),
+
+            closeButton.trailingAnchor.constraint(equalTo: tvButton.leadingAnchor, constant: -6),
+            closeButton.centerYAnchor.constraint(equalTo: searchBar.centerYAnchor),
+            closeButton.widthAnchor.constraint(equalToConstant: 20),
+            closeButton.heightAnchor.constraint(equalToConstant: 20)
+        ])
+
         let tap = UITapGestureRecognizer(target: self, action: #selector(searchTapped))
         searchBar.addGestureRecognizer(tap)
 
@@ -108,7 +138,7 @@ final class HomeViewController: BaseViewController {
 
             placeholder.leadingAnchor.constraint(equalTo: icon.trailingAnchor, constant: 8),
             placeholder.centerYAnchor.constraint(equalTo: searchBar.centerYAnchor),
-            placeholder.trailingAnchor.constraint(lessThanOrEqualTo: searchBar.trailingAnchor, constant: -12)
+            placeholder.trailingAnchor.constraint(lessThanOrEqualTo: searchBar.trailingAnchor, constant: -80)
         ])
     }
 
@@ -215,7 +245,6 @@ final class HomeViewController: BaseViewController {
             case .loaded:
                 self.collectionView.reloadData()
                 self.updateEmptyState()
-                self.loadCategoriesIfNeeded()
             case let .failed(message):
                 self.showToast(message)
                 self.updateEmptyState()
@@ -250,11 +279,14 @@ final class HomeViewController: BaseViewController {
 
     /// 当前分类下的房间。
     private var visibleRooms: [RoomSummary] {
-        guard selectedCategory > 0, selectedCategory < categories.count else {
+        guard selectedCategory >= 0, selectedCategory < categories.count else {
             return viewModel.rooms
         }
         let title = categories[selectedCategory]
-        return viewModel.rooms.filter { $0.tagName == title }
+        // 安卓这 6 个分类和后端 tag 不是一一对应;
+        // 对不上时先显示全部,避免点一下就空白(等确认标签映射后再收紧)。
+        let matched = viewModel.rooms.filter { $0.tagName == title }
+        return matched.isEmpty ? viewModel.rooms : matched
     }
 
     // MARK: - Actions
@@ -265,6 +297,14 @@ final class HomeViewController: BaseViewController {
         rebuildCategoryButtons()
         collectionView.reloadData()
         updateEmptyState()
+    }
+
+    @objc private func tvTapped() {
+        showToast("直播列表开发中")
+    }
+
+    @objc private func closeTapped() {
+        searchBar.isHidden = true
     }
 
     @objc private func searchTapped() {
