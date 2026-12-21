@@ -358,7 +358,10 @@ final class HomeViewController: BaseViewController {
     }
 
     @objc private func tvTapped() {
-        showToast("直播列表开发中")
+        // 安卓这里是开播入口(右上角电视图标)
+        let setup = BroadcastSetupViewController()
+        setup.hidesBottomBarWhenPushed = true
+        navigationController?.pushViewController(setup, animated: true)
     }
 
     @objc private func closeTapped() {

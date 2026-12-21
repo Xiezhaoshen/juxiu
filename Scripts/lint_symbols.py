@@ -505,6 +505,7 @@ def collect_from_sources(sources: dict[Path, str]) -> tuple[list[Problem], list[
         "RankingService.fetchRoom",      # 房间榜,等房间内榜单页
         "RankingService.fetchGuilds",    # 公会榜,等排行榜加 Tab
         "SeatService.switchSeat",        # 换麦,等麦位拖拽交互
+        "LivePublishService.reopen",     # 重开上次房间,等开播流程完善后接
     }
 
     for t in all_types:
