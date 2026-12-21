@@ -121,7 +121,12 @@ final class MessageViewController: BaseViewController {
 
     private func load(category: MessageCategory) async {
         guard AuthManager.shared.isLoggedIn else {
-            await MainActor.run { refreshControl.endRefreshing() }
+            await MainActor.run {
+                refreshControl.endRefreshing()
+                // 未登录时也要给出提示。原来这里直接 return，
+                // 结果是整页空白 —— 用户以为坏了，其实只是没登录。
+                updateEmptyState()
+            }
             return
         }
 
@@ -147,7 +152,14 @@ final class MessageViewController: BaseViewController {
 
     private func updateEmptyState() {
         let count = cache[current]?.count ?? 0
-        emptyLabel.isHidden = count > 0
+        if count > 0 {
+            emptyLabel.isHidden = true
+            return
+        }
+        // 「没有消息」和「没登录」是两件事，文案要分开，
+        // 否则用户会以为消息被清空了。
+        emptyLabel.text = AuthManager.shared.isLoggedIn ? "暂无消息" : "登录后查看消息"
+        emptyLabel.isHidden = false
     }
 }
 

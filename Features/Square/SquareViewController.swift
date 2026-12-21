@@ -124,15 +124,28 @@ final class SquareViewController: BaseViewController {
                 }
                 tableView.reloadData()
                 refreshControl.endRefreshing()
-                emptyLabel.isHidden = !posts.isEmpty
+                updateEmptyState()
             }
         } catch {
             await MainActor.run {
                 if !reset { pageNum = max(1, pageNum - 1) }
                 refreshControl.endRefreshing()
-                emptyLabel.isHidden = !posts.isEmpty
+                updateEmptyState()
                 showError(error)
             }
+        }
+    }
+
+    /// 空态文案。
+    ///
+    /// `dynamic/dynamic/list` 需要登录：未登录时返回 code 2，列表必然为空。
+    /// 原来一律显示「还没有动态」，会让人以为社区没内容，实际只是没登录。
+    private func updateEmptyState() {
+        if posts.isEmpty {
+            emptyLabel.text = AuthManager.shared.isLoggedIn ? "还没有动态" : "登录后查看动态"
+            emptyLabel.isHidden = false
+        } else {
+            emptyLabel.isHidden = true
         }
     }
 }
