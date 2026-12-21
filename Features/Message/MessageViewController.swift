@@ -9,7 +9,9 @@ import UIKit
 /// 并提供手动下拉刷新 —— 消息页的流量很小,没必要每次切换都打一次接口。
 final class MessageViewController: BaseViewController {
 
-    private let segmented = UISegmentedControl(items: MessageCategory.allCases.map(\.title))
+    /// 安卓顶部的三宫格入口(系统消息 / 互动消息 / 平台客服)。
+    /// 取代原来的分段控件 —— 安卓没有分段控件。
+    private lazy var entryCard = makeEntryCard()
     private let tableView = UITableView(frame: .zero, style: .plain)
     private let refreshControl = UIRefreshControl()
     private let emptyLabel = UILabel()
@@ -69,13 +71,7 @@ final class MessageViewController: BaseViewController {
             background.bottomAnchor.constraint(equalTo: view.bottomAnchor)
         ])
 
-        segmented.selectedSegmentIndex = 0
-        segmented.selectedSegmentTintColor = Theme.Color.brand
-        segmented.setTitleTextAttributes([.foregroundColor: UIColor.white], for: .selected)
-        segmented.setTitleTextAttributes([.foregroundColor: Theme.Color.textSecondary], for: .normal)
-        segmented.addTarget(self, action: #selector(categoryChanged), for: .valueChanged)
-        segmented.translatesAutoresizingMaskIntoConstraints = false
-        view.addSubview(segmented)
+        view.addSubview(entryCard)
 
         tableView.backgroundColor = .clear
         tableView.separatorStyle = .none
@@ -97,12 +93,12 @@ final class MessageViewController: BaseViewController {
         view.addSubview(emptyLabel)
 
         NSLayoutConstraint.activate([
-            segmented.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 12),
-            segmented.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 16),
-            segmented.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -16),
-            segmented.heightAnchor.constraint(equalToConstant: 32),
+            entryCard.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 8),
+            entryCard.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 12),
+            entryCard.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -12),
+            entryCard.heightAnchor.constraint(equalToConstant: 118),
 
-            tableView.topAnchor.constraint(equalTo: segmented.bottomAnchor, constant: 12),
+            tableView.topAnchor.constraint(equalTo: entryCard.bottomAnchor, constant: 8),
             tableView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             tableView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             tableView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
@@ -112,23 +108,108 @@ final class MessageViewController: BaseViewController {
         ])
     }
 
+    // MARK: - 三宫格
+
+    private func makeEntryCard() -> UIView {
+        let card = UIView()
+        card.backgroundColor = UIColor(hex: 0x0C2A1D)
+        card.layer.cornerRadius = 12
+
+        let entries: [(String, String, UInt32, Selector)] = [
+            ("系统消息", "bell.fill", 0x7FE8C0, #selector(openSystem)),
+            ("互动消息", "bubble.left.fill", 0xFF9FB2, #selector(openInteraction)),
+            ("平台客服", "headphones", 0x8FB8FF, #selector(openCustomerService))
+        ]
+
+        let row = UIStackView()
+        row.axis = .horizontal
+        row.distribution = .fillEqually
+        row.translatesAutoresizingMaskIntoConstraints = false
+        card.addSubview(row)
+
+        for (title, icon, color, action) in entries {
+            let item = UIButton(type: .custom)
+            item.addTarget(self, action: action, for: .touchUpInside)
+
+            let circle = UIView()
+            circle.backgroundColor = UIColor(hex: color)
+            circle.layer.cornerRadius = 26
+            circle.isUserInteractionEnabled = false
+            circle.translatesAutoresizingMaskIntoConstraints = false
+            item.addSubview(circle)
+
+            let iconView = UIImageView(image: UIImage(systemName: icon))
+            iconView.tintColor = .white
+            iconView.contentMode = .scaleAspectFit
+            iconView.translatesAutoresizingMaskIntoConstraints = false
+            circle.addSubview(iconView)
+
+            let label = UILabel()
+            label.text = title
+            label.font = Theme.Font.body
+            label.textColor = .white
+            label.textAlignment = .center
+            label.isUserInteractionEnabled = false
+            label.translatesAutoresizingMaskIntoConstraints = false
+            item.addSubview(label)
+
+            NSLayoutConstraint.activate([
+                circle.topAnchor.constraint(equalTo: item.topAnchor, constant: 18),
+                circle.centerXAnchor.constraint(equalTo: item.centerXAnchor),
+                circle.widthAnchor.constraint(equalToConstant: 52),
+                circle.heightAnchor.constraint(equalToConstant: 52),
+
+                iconView.centerXAnchor.constraint(equalTo: circle.centerXAnchor),
+                iconView.centerYAnchor.constraint(equalTo: circle.centerYAnchor),
+                iconView.widthAnchor.constraint(equalToConstant: 24),
+                iconView.heightAnchor.constraint(equalToConstant: 24),
+
+                label.topAnchor.constraint(equalTo: circle.bottomAnchor, constant: 8),
+                label.leadingAnchor.constraint(equalTo: item.leadingAnchor),
+                label.trailingAnchor.constraint(equalTo: item.trailingAnchor)
+            ])
+            row.addArrangedSubview(item)
+        }
+
+        NSLayoutConstraint.activate([
+            row.topAnchor.constraint(equalTo: card.topAnchor),
+            row.leadingAnchor.constraint(equalTo: card.leadingAnchor),
+            row.trailingAnchor.constraint(equalTo: card.trailingAnchor),
+            row.bottomAnchor.constraint(equalTo: card.bottomAnchor)
+        ])
+        return card
+    }
+
+    @objc private func openSystem() {
+        switchCategory(.system)
+    }
+
+    @objc private func openInteraction() {
+        switchCategory(.interaction)
+    }
+
+    private func switchCategory(_ category: MessageCategory) {
+        guard category != current else {
+            tableView.reloadData()
+            updateEmptyState()
+            return
+        }
+        current = category
+        tableView.reloadData()
+        updateEmptyState()
+        Task { await load(category: category) }
+    }
+
+    @objc private func openCustomerService() {
+        showToast("平台客服开发中")
+    }
+
     // MARK: - 数据
 
     @objc private func pullToRefresh() {
         Task { await load(category: current) }
     }
 
-    @objc private func categoryChanged() {
-        guard let category = MessageCategory(rawValue: segmented.selectedSegmentIndex) else { return }
-        current = category
-        tableView.reloadData()
-        updateEmptyState()
-
-        // 已加载过的 Tab 直接用缓存,不必再打接口
-        if cache[category] == nil {
-            Task { await load(category: category) }
-        }
-    }
 
     private func load(category: MessageCategory) async {
         guard AuthManager.shared.isLoggedIn else {
