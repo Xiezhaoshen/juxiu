@@ -35,6 +35,10 @@ struct ProfileSnapshot {
     var age: Int? { user.int("age") }
     var signature: String? { user.string("signature", "sign", "intro") }
 
+    /// 访客数。`myUserCenter` 实测有 `visitorNum`。
+    /// 安卓「我的」第二个数字组是 关注 / 粉丝 / **访客**,不是「好友」。
+    var visitorCount: Int { user.int("visitorNum", "visitorCount") ?? 0 }
+
     // MARK: - 等级
 
     /// 财富等级(数字或名称都可能)

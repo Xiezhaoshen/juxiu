@@ -76,6 +76,17 @@ final class ProfileViewController: BaseViewController {
     // MARK: - 构建
 
     private func setupUI() {
+        // 安卓「我的」页是绿金渐变背景 + 深绿卡片
+        let background = Theme.androidBackground()
+        background.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(background)
+        NSLayoutConstraint.activate([
+            background.topAnchor.constraint(equalTo: view.topAnchor),
+            background.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            background.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            background.bottomAnchor.constraint(equalTo: view.bottomAnchor)
+        ])
+
         scrollView.refreshControl = refreshControl
         refreshControl.tintColor = Theme.Color.textSecondary
         refreshControl.addTarget(self, action: #selector(pullToRefresh), for: .valueChanged)
@@ -110,13 +121,13 @@ final class ProfileViewController: BaseViewController {
     }
 
     private func buildHeader() {
-        headerCard.backgroundColor = Theme.Color.surface
+        headerCard.backgroundColor = UIColor(hex: 0x0C2A1D)
         headerCard.layer.cornerRadius = Theme.Metric.cornerLarge
 
         avatarView.contentMode = .scaleAspectFill
         avatarView.clipsToBounds = true
         avatarView.layer.cornerRadius = 32
-        avatarView.backgroundColor = Theme.Color.surfaceElevated
+        avatarView.backgroundColor = UIColor(hex: 0x0C2A1D)Elevated
         avatarView.translatesAutoresizingMaskIntoConstraints = false
         headerCard.addSubview(avatarView)
 
@@ -190,7 +201,7 @@ final class ProfileViewController: BaseViewController {
     private func buildBalance() {
         balanceStack.axis = .horizontal
         balanceStack.distribution = .fillEqually
-        balanceStack.backgroundColor = Theme.Color.surface
+        balanceStack.backgroundColor = UIColor(hex: 0x0C2A1D)
         balanceStack.layer.cornerRadius = Theme.Metric.cornerLarge
         balanceStack.isLayoutMarginsRelativeArrangement = true
         balanceStack.layoutMargins = UIEdgeInsets(top: 14, left: 0, bottom: 14, right: 0)
@@ -205,16 +216,17 @@ final class ProfileViewController: BaseViewController {
     private func buildStats() {
         statStack.axis = .horizontal
         statStack.distribution = .fillEqually
-        statStack.backgroundColor = Theme.Color.surface
+        statStack.backgroundColor = UIColor(hex: 0x0C2A1D)
         statStack.layer.cornerRadius = Theme.Metric.cornerLarge
         statStack.isLayoutMarginsRelativeArrangement = true
         statStack.layoutMargins = UIEdgeInsets(top: 14, left: 0, bottom: 14, right: 0)
 
         statStack.addArrangedSubview(makeColumn(title: "关注", valueLabel: followingLabel))
         statStack.addArrangedSubview(makeColumn(title: "粉丝", valueLabel: followerLabel))
-        statStack.addArrangedSubview(makeColumn(title: "好友", valueLabel: friendLabel))
+        statStack.addArrangedSubview(makeColumn(title: "访客", valueLabel: friendLabel))
 
         contentStack.addArrangedSubview(statStack)
+        contentStack.addArrangedSubview(makeServiceGrid())
     }
 
     private func makeColumn(title: String, valueLabel: UILabel) -> UIView {
@@ -248,7 +260,7 @@ final class ProfileViewController: BaseViewController {
 
     private func buildMenu() {
         let menuCard = UIView()
-        menuCard.backgroundColor = Theme.Color.surface
+        menuCard.backgroundColor = UIColor(hex: 0x0C2A1D)
         menuCard.layer.cornerRadius = Theme.Metric.cornerLarge
 
         let stack = UIStackView()
@@ -286,6 +298,106 @@ final class ProfileViewController: BaseViewController {
         }
 
         contentStack.addArrangedSubview(menuCard)
+    }
+
+    /// 「我的服务」八宫格。
+    ///
+    /// 安卓是 2 行 × 4 列,圆形彩色图标 + 下方文字。
+    /// 入口顺序照抄安卓:我的房间 / 开播记录 / 我的等级 / 贵族爵位 /
+    ///                   公会广场 / 我的装扮 / 我的推广 / 我的动态
+    private func makeServiceGrid() -> UIView {
+        let card = UIView()
+        card.backgroundColor = UIColor(hex: 0x0C2A1D)
+        card.layer.cornerRadius = 12
+
+        let title = UILabel()
+        title.text = "我的服务"
+        title.font = UIFont.systemFont(ofSize: 17, weight: .bold)
+        title.textColor = .white
+        title.translatesAutoresizingMaskIntoConstraints = false
+        card.addSubview(title)
+
+        let entries: [(String, String, UInt32)] = [
+            ("我的房间", "house.fill", 0x8A5A22),
+            ("开播记录", "list.bullet.rectangle", 0x1F6B4A),
+            ("我的等级", "crown.fill", 0x3B3F8F),
+            ("贵族爵位", "crown", 0x8F2B4A),
+            ("公会广场", "person.2.fill", 0x2B3F8F),
+            ("我的装扮", "sparkles", 0x8F2B3A),
+            ("我的推广", "megaphone.fill", 0x1F5B4A),
+            ("我的动态", "star.fill", 0x8A6A22)
+        ]
+
+        var rows: [UIStackView] = []
+        for rowStart in stride(from: 0, to: entries.count, by: 4) {
+            let rowStack = UIStackView()
+            rowStack.axis = .horizontal
+            rowStack.distribution = .fillEqually
+            rowStack.alignment = .top
+            for index in rowStart..<min(rowStart + 4, entries.count) {
+                rowStack.addArrangedSubview(makeServiceItem(entries[index]))
+            }
+            rows.append(rowStack)
+        }
+
+        let column = UIStackView(arrangedSubviews: rows)
+        column.axis = .vertical
+        column.spacing = 16
+        column.translatesAutoresizingMaskIntoConstraints = false
+        card.addSubview(column)
+
+        NSLayoutConstraint.activate([
+            title.topAnchor.constraint(equalTo: card.topAnchor, constant: 16),
+            title.leadingAnchor.constraint(equalTo: card.leadingAnchor, constant: 16),
+
+            column.topAnchor.constraint(equalTo: title.bottomAnchor, constant: 16),
+            column.leadingAnchor.constraint(equalTo: card.leadingAnchor, constant: 8),
+            column.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -8),
+            column.bottomAnchor.constraint(equalTo: card.bottomAnchor, constant: -18)
+        ])
+        return card
+    }
+
+    private func makeServiceItem(_ entry: (String, String, UInt32)) -> UIView {
+        let container = UIView()
+
+        let circle = UIView()
+        circle.backgroundColor = UIColor(hex: entry.2)
+        circle.layer.cornerRadius = 22
+        circle.translatesAutoresizingMaskIntoConstraints = false
+        container.addSubview(circle)
+
+        let icon = UIImageView(image: UIImage(systemName: entry.1))
+        icon.tintColor = .white
+        icon.contentMode = .scaleAspectFit
+        icon.translatesAutoresizingMaskIntoConstraints = false
+        circle.addSubview(icon)
+
+        let label = UILabel()
+        label.text = entry.0
+        label.font = Theme.Font.footnote
+        label.textColor = UIColor(white: 1, alpha: 0.85)
+        label.textAlignment = .center
+        label.translatesAutoresizingMaskIntoConstraints = false
+        container.addSubview(label)
+
+        NSLayoutConstraint.activate([
+            circle.topAnchor.constraint(equalTo: container.topAnchor),
+            circle.centerXAnchor.constraint(equalTo: container.centerXAnchor),
+            circle.widthAnchor.constraint(equalToConstant: 44),
+            circle.heightAnchor.constraint(equalToConstant: 44),
+
+            icon.centerXAnchor.constraint(equalTo: circle.centerXAnchor),
+            icon.centerYAnchor.constraint(equalTo: circle.centerYAnchor),
+            icon.widthAnchor.constraint(equalToConstant: 22),
+            icon.heightAnchor.constraint(equalToConstant: 22),
+
+            label.topAnchor.constraint(equalTo: circle.bottomAnchor, constant: 6),
+            label.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 2),
+            label.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -2),
+            label.bottomAnchor.constraint(equalTo: container.bottomAnchor)
+        ])
+        return container
     }
 
     private func makeMenuRow(_ item: MenuItem) -> UIButton {
@@ -392,7 +504,7 @@ final class ProfileViewController: BaseViewController {
 
         followingLabel.text = ProfileSnapshot.formatCount(snapshot.followingCount)
         followerLabel.text = ProfileSnapshot.formatCount(snapshot.followerCount)
-        friendLabel.text = ProfileSnapshot.formatCount(snapshot.friendCount)
+        friendLabel.text = ProfileSnapshot.formatCount(snapshot.visitorCount)
     }
 
     // MARK: - Actions
