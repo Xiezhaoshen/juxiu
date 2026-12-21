@@ -21,7 +21,9 @@ final class MessageViewController: BaseViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        title = "消息中心"
+        // 只改导航栏标题,不要动 self.title ——
+        // self.title 会同时覆盖 TabBarItem 的文字,把底部「消息」变成「消息中心」。
+        navigationItem.title = "消息中心"
         navigationItem.rightBarButtonItem = UIBarButtonItem(
             title: "全部已读", style: .plain, target: self, action: #selector(markAllReadTapped)
         )
