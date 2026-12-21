@@ -27,6 +27,31 @@ enum Theme {
         static let gold = UIColor(hex: 0xFFC53D)
         static let success = UIColor(hex: 0x33C48D)
 
+        // MARK: - 安卓端绿金主题
+        //
+        // 取色自 `ui-home-current.png`(安卓实机截图)，用来对齐「界面一模一样」。
+        // 注意：安卓的 `colors.xml` 里那套红/蓝是旧皮肤，实际生效的是绿色主题，
+        // 所以以截图取色为准，不以 colors.xml 为准。
+
+        /// 背景渐变：顶部深绿
+        static let androidBgTop = UIColor(hex: 0x124C31)
+        /// 背景渐变：底部近黑
+        static let androidBgBottom = UIColor(hex: 0x051811)
+        /// 强调色（选中 Tab、下划线、关键数字）黄绿
+        static let androidAccent = UIColor(hex: 0xD7FF4D)
+        /// 未选中的 Tab 文字/图标
+        static let androidInactive = UIColor(hex: 0x7C8B83)
+        /// 搜索框填充
+        static let androidSearchFill = UIColor(hex: 0x3C6A55)
+        /// 搜索框描边
+        static let androidSearchStroke = UIColor(hex: 0x4F7263)
+        /// 底部 TabBar 背景
+        static let androidBar = UIColor(hex: 0x05120C)
+        /// 「音频」角标底色
+        static let androidBadgeAudio = UIColor(hex: 0xD4F54A)
+        /// 角标上压的深色（人数胶囊、房间号阴影）
+        static let androidScrim = UIColor(white: 0, alpha: 0.45)
+
         static func scrim(_ alpha: CGFloat = 0.55) -> UIColor {
             UIColor.black.withAlphaComponent(alpha)
         }

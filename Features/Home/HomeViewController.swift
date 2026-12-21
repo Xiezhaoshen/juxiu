@@ -1,64 +1,185 @@
 import UIKit
 
-/// 首页:直播房间列表。
+/// 首页:直播房间网格。
 ///
-/// P0 目标:验证 `direct/directSeeding/chatList` 能通、能渲染、能点进直播间。
-/// 列表预览播放器(Android 的 `TXLivePlayer` 静音预览)放到 P1,
-/// 因为 iOS 侧需要「播放器实例池 + 可见性驱动」,不能像 Android 那样每个 cell 都 new 一个。
+/// **样式对齐安卓**(`ui-home-current.png`):
+/// 深绿渐变背景 + 顶部搜索框 + 分类标签 + 2 列卡片网格。
+///
+/// 与旧版的区别:旧版是「左图右文」的列表行 + 系统导航栏标题;
+/// 安卓是卡片铺满封面 + 叠层徽章,且**没有导航栏**,
+/// 顶部由搜索框和分类标签占据。所以这里隐藏了导航栏。
 final class HomeViewController: BaseViewController {
 
     private let viewModel = HomeViewModel()
-    private let tableView = UITableView(frame: .zero, style: .plain)
+
+    private var collectionView: UICollectionView!
     private let refreshControl = UIRefreshControl()
     private let emptyLabel = UILabel()
+    private let searchBar = UIView()
+    private let categoryStack = UIStackView()
+    private let categoryScroll = UIScrollView()
+
+    /// 分类标签。第一项固定「推荐」,其余来自后端 `directTags/list`。
+    private var categories: [String] = ["推荐"]
+    private var selectedCategory = 0
+
+    /// 网格:2 列,间距 8,卡片高宽比对齐安卓(约 1.12)
+    private lazy var gridLayout: UICollectionViewFlowLayout = {
+        let layout = UICollectionViewFlowLayout()
+        layout.minimumInteritemSpacing = 8
+        layout.minimumLineSpacing = 10
+        layout.sectionInset = UIEdgeInsets(top: 10, left: 12, bottom: 24, right: 12)
+        return layout
+    }()
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        title = "首页"
-        setupUI()
+        setupBackground()
+        setupSearchBar()
+        setupCategoryBar()
+        setupGrid()
         bind()
         Task { await viewModel.reload() }
     }
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
-        if !AuthManager.shared.isLoggedIn {
-            navigationItem.rightBarButtonItem = UIBarButtonItem(
-                title: "登录", style: .plain, target: self, action: #selector(loginTapped)
-            )
-        } else {
-            navigationItem.rightBarButtonItem = nil
-        }
+        // 安卓首页没有导航栏,顶部由搜索框占据
+        navigationController?.setNavigationBarHidden(true, animated: animated)
+    }
+
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        navigationController?.setNavigationBarHidden(false, animated: animated)
     }
 
     // MARK: - UI
 
-    private func setupUI() {
-        tableView.backgroundColor = .clear
-        tableView.separatorStyle = .none
-        tableView.rowHeight = 96
-        tableView.dataSource = self
-        tableView.delegate = self
-        tableView.register(RoomSummaryCell.self, forCellReuseIdentifier: RoomSummaryCell.reuseID)
-        tableView.translatesAutoresizingMaskIntoConstraints = false
-        tableView.refreshControl = refreshControl
-        refreshControl.tintColor = Theme.Color.textSecondary
-        refreshControl.addTarget(self, action: #selector(pullToRefresh), for: .valueChanged)
-        view.addSubview(tableView)
+    private func setupBackground() {
+        let background = Theme.androidBackground()
+        background.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(background)
+        NSLayoutConstraint.activate([
+            background.topAnchor.constraint(equalTo: view.topAnchor),
+            background.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            background.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            background.bottomAnchor.constraint(equalTo: view.bottomAnchor)
+        ])
+    }
 
-        emptyLabel.text = "还没有直播,稍后再来看看"
+    private func setupSearchBar() {
+        searchBar.backgroundColor = Theme.Color.androidSearchFill
+        searchBar.layer.cornerRadius = 19
+        searchBar.layer.borderWidth = 1
+        searchBar.layer.borderColor = Theme.Color.androidSearchStroke.cgColor
+        searchBar.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(searchBar)
+
+        let icon = UIImageView(image: UIImage(systemName: "magnifyingglass"))
+        icon.tintColor = .white
+        icon.translatesAutoresizingMaskIntoConstraints = false
+        searchBar.addSubview(icon)
+
+        let placeholder = UILabel()
+        placeholder.text = "搜索房间号/好友"
+        placeholder.textColor = UIColor(white: 1, alpha: 0.85)
+        placeholder.font = Theme.Font.body
+        placeholder.translatesAutoresizingMaskIntoConstraints = false
+        searchBar.addSubview(placeholder)
+
+        let tap = UITapGestureRecognizer(target: self, action: #selector(searchTapped))
+        searchBar.addGestureRecognizer(tap)
+
+        NSLayoutConstraint.activate([
+            searchBar.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 8),
+            searchBar.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 12),
+            searchBar.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -12),
+            searchBar.heightAnchor.constraint(equalToConstant: 38),
+
+            icon.leadingAnchor.constraint(equalTo: searchBar.leadingAnchor, constant: 12),
+            icon.centerYAnchor.constraint(equalTo: searchBar.centerYAnchor),
+            icon.widthAnchor.constraint(equalToConstant: 18),
+            icon.heightAnchor.constraint(equalToConstant: 18),
+
+            placeholder.leadingAnchor.constraint(equalTo: icon.trailingAnchor, constant: 8),
+            placeholder.centerYAnchor.constraint(equalTo: searchBar.centerYAnchor),
+            placeholder.trailingAnchor.constraint(lessThanOrEqualTo: searchBar.trailingAnchor, constant: -12)
+        ])
+    }
+
+    private func setupCategoryBar() {
+        categoryScroll.showsHorizontalScrollIndicator = false
+        categoryScroll.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(categoryScroll)
+
+        categoryStack.axis = .horizontal
+        categoryStack.spacing = 22
+        categoryStack.alignment = .center
+        categoryStack.translatesAutoresizingMaskIntoConstraints = false
+        categoryScroll.addSubview(categoryStack)
+
+        NSLayoutConstraint.activate([
+            categoryScroll.topAnchor.constraint(equalTo: searchBar.bottomAnchor, constant: 10),
+            categoryScroll.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 12),
+            categoryScroll.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -12),
+            categoryScroll.heightAnchor.constraint(equalToConstant: 34),
+
+            categoryStack.topAnchor.constraint(equalTo: categoryScroll.contentLayoutGuide.topAnchor),
+            categoryStack.leadingAnchor.constraint(equalTo: categoryScroll.contentLayoutGuide.leadingAnchor),
+            categoryStack.trailingAnchor.constraint(equalTo: categoryScroll.contentLayoutGuide.trailingAnchor),
+            categoryStack.bottomAnchor.constraint(equalTo: categoryScroll.contentLayoutGuide.bottomAnchor),
+            categoryStack.heightAnchor.constraint(equalTo: categoryScroll.frameLayoutGuide.heightAnchor)
+        ])
+
+        rebuildCategoryButtons()
+    }
+
+    private func rebuildCategoryButtons() {
+        categoryStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        for (index, title) in categories.enumerated() {
+            let button = UIButton(type: .system)
+            button.setTitle(title, for: .normal)
+            button.titleLabel?.font = index == selectedCategory
+                ? UIFont.systemFont(ofSize: 17, weight: .bold)
+                : UIFont.systemFont(ofSize: 16, weight: .regular)
+            button.setTitleColor(index == selectedCategory
+                                 ? Theme.Color.androidAccent
+                                 : UIColor(white: 1, alpha: 0.75), for: .normal)
+            button.tag = index
+            button.addTarget(self, action: #selector(categoryTapped(_:)), for: .touchUpInside)
+            categoryStack.addArrangedSubview(button)
+        }
+    }
+
+    private func setupGrid() {
+        // 注意:UICollectionViewFlowLayout 没有 delegate 属性,
+        // 尺寸由 collectionView 的 delegate(onstraints 里的 UICollectionViewDelegateFlowLayout)提供。
+        collectionView = UICollectionView(frame: .zero, collectionViewLayout: gridLayout)
+        collectionView.backgroundColor = .clear
+        collectionView.showsVerticalScrollIndicator = false
+        collectionView.dataSource = self
+        collectionView.delegate = self
+        collectionView.register(RoomCardCell.self, forCellWithReuseIdentifier: RoomCardCell.reuseID)
+        collectionView.refreshControl = refreshControl
+        collectionView.contentInset.bottom = 12
+        refreshControl.tintColor = Theme.Color.androidAccent
+        refreshControl.addTarget(self, action: #selector(pullToRefresh), for: .valueChanged)
+        collectionView.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(collectionView)
+
+        emptyLabel.text = "当前分类还没有直播"
         emptyLabel.font = Theme.Font.body
-        emptyLabel.textColor = Theme.Color.textTertiary
+        emptyLabel.textColor = UIColor(white: 1, alpha: 0.6)
         emptyLabel.textAlignment = .center
         emptyLabel.isHidden = true
         emptyLabel.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(emptyLabel)
 
         NSLayoutConstraint.activate([
-            tableView.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
-            tableView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            tableView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            tableView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            collectionView.topAnchor.constraint(equalTo: categoryScroll.bottomAnchor, constant: 4),
+            collectionView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            collectionView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            collectionView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
 
             emptyLabel.centerXAnchor.constraint(equalTo: view.centerXAnchor),
             emptyLabel.centerYAnchor.constraint(equalTo: view.centerYAnchor)
@@ -74,62 +195,114 @@ final class HomeViewController: BaseViewController {
             case .loading:
                 self.emptyLabel.isHidden = true
             case .loaded:
-                self.tableView.reloadData()
-                self.emptyLabel.isHidden = !self.viewModel.rooms.isEmpty
+                self.collectionView.reloadData()
+                self.updateEmptyState()
+                self.loadCategoriesIfNeeded()
             case let .failed(message):
                 self.showToast(message)
-                self.emptyLabel.isHidden = !self.viewModel.rooms.isEmpty
+                self.updateEmptyState()
             }
             self.refreshControl.endRefreshing()
         }
     }
 
+    private func updateEmptyState() {
+        emptyLabel.isHidden = !visibleRooms.isEmpty
+    }
+
+    /// 后端有分类接口(`directTags/list`),拿到几个就用几个。
+    /// 拿不到就只保留「推荐」,不编造假分类。
+    private func loadCategoriesIfNeeded() {
+        guard categories.count == 1 else { return }
+        Task {
+            do {
+                let tags = try await HomeViewModel.fetchTags()
+                let titles = tags.compactMap { $0["tagsTitle"] as? String }
+                    .filter { !$0.isEmpty }
+                guard !titles.isEmpty else { return }
+                await MainActor.run {
+                    self.categories = ["推荐"] + titles
+                    self.rebuildCategoryButtons()
+                }
+            } catch {
+                Log.warn("分类标签拉取失败,只显示推荐:\(error.localizedDescription)")
+            }
+        }
+    }
+
+    /// 当前分类下的房间。
+    private var visibleRooms: [RoomSummary] {
+        guard selectedCategory > 0, selectedCategory < categories.count else {
+            return viewModel.rooms
+        }
+        let title = categories[selectedCategory]
+        return viewModel.rooms.filter { $0.tagName == title }
+    }
+
     // MARK: - Actions
+
+    @objc private func categoryTapped(_ sender: UIButton) {
+        guard sender.tag != selectedCategory else { return }
+        selectedCategory = sender.tag
+        rebuildCategoryButtons()
+        collectionView.reloadData()
+        updateEmptyState()
+    }
+
+    @objc private func searchTapped() {
+        showToast("搜索功能开发中")
+    }
 
     @objc private func pullToRefresh() {
         Task { await viewModel.reload() }
     }
+}
 
-    @objc private func loginTapped() {
-        let login = UINavigationController(rootViewController: LoginViewController())
-        login.modalPresentationStyle = .fullScreen
-        present(login, animated: true)
+// MARK: - 网格布局
+
+extension HomeViewController: UICollectionViewDelegateFlowLayout {
+
+    func collectionView(_ collectionView: UICollectionView,
+                        layout collectionViewLayout: UICollectionViewLayout,
+                        sizeForItemAt indexPath: IndexPath) -> CGSize {
+        let inset: CGFloat = 12
+        let spacing: CGFloat = 8
+        let usable = collectionView.bounds.width - inset * 2 - spacing
+        let width = floor(usable / 2)
+        // 安卓卡片高宽比约 1.12
+        return CGSize(width: width, height: floor(width * 1.12))
     }
 }
 
-// MARK: - UITableViewDataSource
+// MARK: - 数据源
 
-extension HomeViewController: UITableViewDataSource {
+extension HomeViewController: UICollectionViewDataSource {
 
-    func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
-        viewModel.rooms.count
+    func collectionView(_ collectionView: UICollectionView,
+                        numberOfItemsInSection section: Int) -> Int {
+        visibleRooms.count
     }
 
-    func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
-        let cell = tableView.dequeueReusableCell(withIdentifier: RoomSummaryCell.reuseID, for: indexPath)
-        if let cell = cell as? RoomSummaryCell {
-            cell.configure(with: viewModel.rooms[indexPath.row])
+    func collectionView(_ collectionView: UICollectionView,
+                        cellForItemAt indexPath: IndexPath) -> UICollectionViewCell {
+        guard let cell = collectionView.dequeueReusableCell(
+            withReuseIdentifier: RoomCardCell.reuseID, for: indexPath) as? RoomCardCell else {
+            return UICollectionViewCell()
         }
+        cell.configure(with: visibleRooms[indexPath.item])
         return cell
     }
 }
 
-// MARK: - UITableViewDelegate
+// MARK: - 点击
 
-extension HomeViewController: UITableViewDelegate {
+extension HomeViewController: UICollectionViewDelegate {
 
-    func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
-        tableView.deselectRow(at: indexPath, animated: true)
-        let room = viewModel.rooms[indexPath.row]
+    func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
+        collectionView.deselectItem(at: indexPath, animated: true)
+        let room = visibleRooms[indexPath.item]
         let controller = RoomViewController(roomId: room.id, anchorUserId: room.anchorId)
         controller.hidesBottomBarWhenPushed = true
-        // 注入列表上下文,支持上下滑切房
-        controller.swipeContext = (rooms: viewModel.rooms, index: indexPath.row)
         navigationController?.pushViewController(controller, animated: true)
-    }
-
-    func tableView(_ tableView: UITableView, willDisplay cell: UITableViewCell, forRowAt indexPath: IndexPath) {
-        guard indexPath.row >= viewModel.rooms.count - 3 else { return }
-        Task { await viewModel.loadMore() }
     }
 }

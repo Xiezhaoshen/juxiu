@@ -30,6 +30,18 @@ final class HomeViewModel {
         return []
     }
 
+    /// 首页分类标签。
+    ///
+    /// 后端 `direct/directTags/list` 的 `data` 是**数组**(实测 3 项),
+    /// 每项有 `tagsTitle`。拿不到就返回空,由调用方决定只显示「推荐」。
+    static func fetchTags() async throws -> [[String: Any]] {
+        let payload = try await APIClient.shared.request(
+            Endpoint(path: API.Live.tags, method: .get),
+            as: JSONArrayPayload.self
+        )
+        return payload.items.map(\.raw)
+    }
+
     func reload() async {
         pageNum = 1
         await load(isRefresh: true)

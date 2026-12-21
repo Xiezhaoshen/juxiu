@@ -16,18 +16,19 @@ final class RootTabBarController: UITabBarController {
     private func configureAppearance() {
         let appearance = UITabBarAppearance()
         appearance.configureWithOpaqueBackground()
-        appearance.backgroundColor = Theme.Color.surface
-        appearance.shadowColor = Theme.Color.separator
+        // 安卓底部栏是近黑的深绿(#05120C),选中项黄绿(#D7FF4D),未选中灰绿(#7C8B83)
+        appearance.backgroundColor = Theme.Color.androidBar
+        appearance.shadowColor = .clear
 
         let item = appearance.stackedLayoutAppearance
-        item.normal.iconColor = Theme.Color.textTertiary
+        item.normal.iconColor = Theme.Color.androidInactive
         item.normal.titleTextAttributes = [
-            .foregroundColor: Theme.Color.textTertiary,
+            .foregroundColor: Theme.Color.androidInactive,
             .font: Theme.Font.caption
         ]
-        item.selected.iconColor = Theme.Color.brand
+        item.selected.iconColor = Theme.Color.androidAccent
         item.selected.titleTextAttributes = [
-            .foregroundColor: Theme.Color.brand,
+            .foregroundColor: Theme.Color.androidAccent,
             .font: Theme.Font.caption
         ]
 
@@ -35,6 +36,8 @@ final class RootTabBarController: UITabBarController {
         if #available(iOS 15.0, *) {
             tabBar.scrollEdgeAppearance = appearance
         }
+        tabBar.tintColor = Theme.Color.androidAccent
+        tabBar.unselectedItemTintColor = Theme.Color.androidInactive
     }
 
     private func configureChildren() {
