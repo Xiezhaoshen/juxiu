@@ -116,7 +116,8 @@ final class HomeViewController: BaseViewController {
 
         NSLayoutConstraint.activate([
             // 圆形按钮压在搜索栏右边缘外(安卓就是这个位置)
-            tvButton.centerXAnchor.constraint(equalTo: searchBar.trailingAnchor, constant: 6),
+            // 略微内缩,不能把按钮推出屏幕(之前 +6 被右边缘切掉一半)
+            tvButton.trailingAnchor.constraint(equalTo: searchBar.trailingAnchor, constant: -4),
             tvButton.centerYAnchor.constraint(equalTo: searchBar.centerYAnchor),
             tvButton.widthAnchor.constraint(equalToConstant: 36),
             tvButton.heightAnchor.constraint(equalToConstant: 36),
