@@ -109,11 +109,22 @@ final class RoomCardCell: UICollectionViewCell {
     func configure(with room: RoomSummary) {
         coverView.setImage(url: room.cover.flatMap(URL.init(string:)))
 
-        // 安卓角标:视频直播是「直播」(黄绿),语音房是「小窝」(绿)。
-        // 原来写成「音频/视频」,和安卓文案不一致。
-        let isVoice = room.roomType != 1
-        typeBadge.text = isVoice ? " 小窝 " : " 直播 "
-        typeBadge.backgroundColor = isVoice ? UIColor(hex: 0x7EF7A5) : Theme.Color.androidBadgeAudio
+        // 安卓枚举(见 CreateChatRoomFragment):1=视频直播 2=音频 3=小窝 4=KTV
+        // 之前用 `!= 1` 判断,把所有非视频房都写成「小窝」,是错的。
+        switch room.roomType {
+        case 2:
+            typeBadge.text = " 音频 "
+            typeBadge.backgroundColor = Theme.Color.androidBadgeAudio
+        case 3:
+            typeBadge.text = " 小窝 "
+            typeBadge.backgroundColor = UIColor(hex: 0x7EF7A5)
+        case 4:
+            typeBadge.text = " KTV "
+            typeBadge.backgroundColor = UIColor(hex: 0x9B8CFF)
+        default:
+            typeBadge.text = " 直播 "
+            typeBadge.backgroundColor = Theme.Color.androidBadgeAudio
+        }
 
         countBadge.text = " \(room.onlineCount)人 "
         // 安卓卡片左下角是**主播昵称**,不是房间标题

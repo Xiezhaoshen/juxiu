@@ -50,6 +50,7 @@ final class HomeViewController: BaseViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         setupBackground()
+        setupAmbience()
         setupSearchBar()
         setupCategoryBar()
         setupBanner()
@@ -70,6 +71,19 @@ final class HomeViewController: BaseViewController {
     }
 
     // MARK: - UI
+
+    private func setupAmbience() {
+        let ambience = AmbienceView()
+        ambience.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(ambience)
+        view.sendSubviewToBack(ambience)
+        NSLayoutConstraint.activate([
+            ambience.topAnchor.constraint(equalTo: view.topAnchor),
+            ambience.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            ambience.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            ambience.heightAnchor.constraint(equalTo: view.heightAnchor, multiplier: 0.62)
+        ])
+    }
 
     private func setupBackground() {
         // 安卓首页是纯黑背景(装饰元素另算),不是渐变。
