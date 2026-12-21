@@ -127,7 +127,7 @@ final class ProfileViewController: BaseViewController {
         avatarView.contentMode = .scaleAspectFill
         avatarView.clipsToBounds = true
         avatarView.layer.cornerRadius = 32
-        avatarView.backgroundColor = UIColor(hex: 0x0C2A1D)Elevated
+        avatarView.backgroundColor = UIColor(hex: 0x143526)
         avatarView.translatesAutoresizingMaskIntoConstraints = false
         headerCard.addSubview(avatarView)
 
