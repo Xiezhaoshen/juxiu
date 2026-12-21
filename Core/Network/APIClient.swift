@@ -153,6 +153,21 @@ final class APIClient {
         }
     }
 
+    /// 把参数编码成查询串。
+    /// `.urlQueryAllowed` 会放行 `&` `=` `+`,这些在值里必须再转义,
+    /// 所以用更严格的字符集。
+    private static func urlQuery(_ parameters: [String: String]) -> String {
+        var allowed = CharacterSet.urlQueryAllowed
+        allowed.remove(charactersIn: "&=+?#")
+        return parameters
+            .map { key, value in
+                let k = key.addingPercentEncoding(withAllowedCharacters: allowed) ?? key
+                let v = value.addingPercentEncoding(withAllowedCharacters: allowed) ?? value
+                return "\(k)=\(v)"
+            }
+            .joined(separator: "&")
+    }
+
     private func makeRequest(_ endpoint: Endpoint) throws -> URLRequest {
         let path = endpoint.path.hasPrefix("/") ? String(endpoint.path.dropFirst()) : endpoint.path
         guard let url = URL(string: path, relativeTo: baseURL) else {
@@ -181,12 +196,18 @@ final class APIClient {
         if endpoint.method == .post {
             request.httpBody = Self.formEncoded(endpoint.parameters)
         } else if !endpoint.parameters.isEmpty {
-            guard var components = URLComponents(url: url, resolvingAgainstBaseURL: false) else {
+            // 不用 URLComponents:它是相对 URL(baseURL + path)时行为不稳,
+            // 实测 `dynamic/dynamic/list` 这类 GET 会产出一个系统判定为
+            // 「不支持的 URL」(-1002)的结果,请求根本发不出去。
+            // 直接拼查询串,编码自己控制,行为确定。
+            let separator = url.absoluteString.contains("?") ? "&" : "?"
+            guard let finalURL = URL(string: url.absoluteString
+                                     + separator
+                                     + Self.urlQuery(endpoint.parameters)) else {
                 throw APIError.invalidURL
             }
-            components.queryItems = endpoint.parameters.map { URLQueryItem(name: $0.key, value: $0.value) }
-            guard let finalURL = components.url else { throw APIError.invalidURL }
             request.url = finalURL
+            Log.net("GET 最终地址 \(finalURL.absoluteString)")
         }
 
         return request
