@@ -556,6 +556,47 @@ final class RoomViewController: BaseViewController {
             }
             DispatchQueue.main.async { self.seatCoordinator?.refresh() }
 
+        case IMService.Cmd.inviteRoomPk.rawValue:
+            let inviterRoomId = (payload["directId"] as? String)
+                ?? (payload["inviteDirectId"] as? String)
+                ?? ""
+            let inviterName = (payload["userName"] as? String)
+                ?? (payload["nickname"] as? String)
+                ?? "对方主播"
+            guard !inviterRoomId.isEmpty else { return }
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                let alert = UIAlertController(title: "PK 邀请",
+                                              message: "\(inviterName) 邀请你进行 PK",
+                                              preferredStyle: .alert)
+                alert.addAction(UIAlertAction(title: "拒绝", style: .cancel) { _ in
+                    Task {
+                        try? await RoomPKService.audit(roomId: inviterRoomId,
+                                                       invitedRoomId: self.roomId,
+                                                       status: 2)
+                    }
+                })
+                alert.addAction(UIAlertAction(title: "同意", style: .default) { _ in
+                    Task {
+                        do {
+                            try await RoomPKService.audit(roomId: inviterRoomId,
+                                                          invitedRoomId: self.roomId,
+                                                          status: 1)
+                            await MainActor.run { self.showToast("已同意 PK 邀请") }
+                        } catch {
+                            await MainActor.run { self.showError(error) }
+                        }
+                    }
+                })
+                self.present(alert, animated: true)
+            }
+
+        case IMService.Cmd.agreeRoomPk.rawValue:
+            DispatchQueue.main.async { self.showToast("对方已同意 PK 邀请") }
+
+        case IMService.Cmd.refuseRoomPk.rawValue:
+            DispatchQueue.main.async { self.showToast("对方拒绝了 PK 邀请") }
+
         case IMService.Cmd.pkStart.rawValue:
             guard let board = PKScoreboard.make(from: JSONObject(payload)) else { return }
 

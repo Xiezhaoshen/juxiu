@@ -103,6 +103,14 @@ extension API {
     enum RoomHeart {
         /// 良缘关系列表(POST，`pageNum / pageSize / keyword / directId / otherUserId`)。
         static let list = "direct/directHeartRate/getPage"
+        /// 开始下一阶段 / 延迟(`roomId` / `opType` / `status`)。
+        static let start = "direct/directHeartRate/startHeartConnect"
+        /// 查询直播间其他信息(`directId`)。
+        static let info = "direct/directHeartRate/queryDirectOtherInfo"
+        /// 设置良缘关系(`directId` / `goodFateId`)。
+        static let set = "direct/directHeartRate/setHeartRate"
+        /// 牵手失败(`roomId`)。
+        static let handFailed = "direct/directHeartRate/handFailed"
     }
 
     enum RoomRelation {

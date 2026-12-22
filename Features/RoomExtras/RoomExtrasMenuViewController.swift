@@ -143,6 +143,14 @@ final class RoomExtrasMenuViewController: BaseViewController {
         if isManager {
             contentItems.append(.init(title: "牵手 / 良缘关系"))
             contentHandlers.append { [weak self] in self?.openHeartRelations() }
+
+            contentItems.append(.init(title: "心动连线"))
+            contentHandlers.append { [weak self] in self?.openHeartConnect() }
+        }
+
+        if isHost {
+            contentItems.append(.init(title: "PK 邀请 / 管理"))
+            contentHandlers.append { [weak self] in self?.openPK() }
         }
 
         contentItems.append(.init(title: "海底探险"))
@@ -348,6 +356,14 @@ final class RoomExtrasMenuViewController: BaseViewController {
 
     private func openHeartRelations() {
         push(RoomHeartRelationViewController())
+    }
+
+    private func openHeartConnect() {
+        push(RoomHeartConnectViewController(roomId: roomId))
+    }
+
+    private func openPK() {
+        push(RoomPKViewController(roomId: roomId))
     }
 
     private func openGames() {

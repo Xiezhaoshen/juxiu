@@ -23,6 +23,7 @@
 | 房间玩法 | 心愿单（主播增删/观众送满）、红包（拼手气/口令、抢红包、倒计时）、送礼记录、背景、音乐（TRTC BGM + 跨端信令同步 + 本地音乐上传）、KTV（跨端点歌/演唱状态刷新）、节目单、竞拍/拍拍、牵手关系、换房型、游戏只读列表 | `Features/Wishlist/*`、`Features/RedPacket/*`、`Features/RoomGiftRecords/*`、`Features/RoomExtras/*` |
 | 房间常用语 | `direct/directStockWord/{stockList,addStock,editStock,deleteStock}`；房间更多 → 常用语，可新增/编辑/删除，点选发公屏 | `Features/RoomExtras/RoomStockWords*` |
 | 房间管理 | 房间设置（`chatRoomSettings`）、管理员（`emceeList`/`addEmcee`/`emceeDown`）、禁言用户（`bannedDirectList` + `directBannedDuration/list`）、房间流水（`roomWater`/`roomWaterList`）、清除用户礼物值、发送弹幕、发送公屏后记录（`recordRoomChat`） | `Features/RoomExtras/RoomManage*`、`RoomSettings*`、`RoomEmcee*`、`RoomBannedList*`、`RoomWater*` |
+| PK / 心动连线 | PK 邀请/审核/取消/开始/结束/当前记录/候选房间/失败原因；心动连线阶段推进/查询/设置良缘关系/牵手失败；房间内处理 PK 邀请 IM | `Features/RoomExtras/RoomPK*`、`RoomHeartConnect*`、`Features/Room/RoomViewController.swift` |
 | 海底探险 | 完整玩法：露珠/海洋生物配置、50s 下注 + 10s 探险倒计时、批量下注（JSON body）、开奖结果、IM `sync_seabed_rewards` 同步、露珠兑换、消费/探险记录、规则 | `Features/RoomSeabed/*` |
 | 广场动态 | 点赞/关注、按用户筛选（我的动态/TA 的动态）、举报；评论回复（`queryCommentReply` / `writeReply`，展开/收起、回复某条评论或回复） | `Features/Square/*`、`Features/Report/*` |
 | 积分/礼物/靓号 | 积分明细、我的礼物（收到的礼物已点亮/未点亮）、设置称号 | `Features/PointDetails/*`、`Features/MyGifts/*`、`Features/KingName/*` |
