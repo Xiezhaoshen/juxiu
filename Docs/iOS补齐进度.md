@@ -116,3 +116,11 @@
 - 2026-12-22 追加：爵位按线上 `myPeerageBuy` 真实返回结构补充解析测试；
   支付密码补充 6 位数字校验、修改/首次设置、账号响应解析测试。
   本轮 `lint_swift/lint_symbols/lint_imports`、`check_api_paths/params/methods` 均 0 error。
+
+## 2026-12-22 晚间补充
+
+- 福利活动页（头像框 / 铭牌）、房间榜单入口
+- 房间封面上传（`chatRoomSettings.image`）
+- 用户主页送礼（`goods/goods/giveGift`，无房间上下文）
+- 分享房间给好友 / 系统分享
+- 关于我们、权限管理
