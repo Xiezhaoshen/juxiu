@@ -124,3 +124,5 @@
 - 用户主页送礼（`goods/goods/giveGift`，无房间上下文）
 - 分享房间给好友 / 系统分享
 - 关于我们、权限管理
+
+- 20 条安卓未引用游戏接口：`Features/Games/GameExtrasService.swift` + `GameExtrasViewController`（小猫钓鱼/杀鬼子/挖矿/捞月湖/狼人杀身份）
