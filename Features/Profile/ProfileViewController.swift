@@ -669,6 +669,18 @@ final class ProfileViewController: BaseViewController {
         return container
     }
 
+    @objc private func openCertification() {
+        navigationController?.pushViewController(CertificationViewController(), animated: true)
+    }
+
+    @objc private func openCustomerService() {
+        showToast("在线客服开发中")
+    }
+
+    @objc private func openFeedback() {
+        showToast("意见反馈开发中")
+    }
+
     private func makeMenuRow(_ item: MenuItem) -> UIButton {
         let button = UIButton(type: .system)
         button.heightAnchor.constraint(equalToConstant: 52).isActive = true
