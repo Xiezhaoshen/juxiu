@@ -225,7 +225,7 @@ final class CertificationViewController: BaseViewController {
             showToast("请先完成实名认证")
             return
         }
-        navigationController?.pushViewController(AlipayBindViewController(), animated: true)
+        navigationController?.pushViewController(AlipayBindViewController(account: nil), animated: true)
     }
 
     @objc private func bankCardTapped() {

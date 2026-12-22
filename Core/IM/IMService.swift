@@ -49,8 +49,8 @@ final class IMService: NSObject {
         // Swift 导入时第一个参数**不带标签**(方法名 initSDK 已经吃掉它);
         // 写成 `initSDK(sdkAppID:config:)` 会报 extraneous argument label。
         // 它也不接成功/失败回调,只返回一个 Bool,监听器要另外 add。
-        let ok = V2TIMManager.sharedInstance().initSDK(AppConfig.tencentSDKAppID,
-                                                      config: config)
+        let ok = V2TIMManager.sharedInstance()?.initSDK(AppConfig.tencentSDKAppID,
+                                                      config: config) ?? false
         if ok {
             Log.imLog("IM initSDK 成功")
             addListeners()
@@ -77,7 +77,7 @@ final class IMService: NSObject {
     func login(userId: String, userSig: String) {
         #if canImport(ImSDK_Plus) || canImport(TXIMSDK_Plus_iOS)
         // 实测签名:`login(userID:userSig:succ:fail:)` —— 两个回调都带标签,不能都用尾随闭包
-        V2TIMManager.sharedInstance().login(
+        V2TIMManager.sharedInstance()?.login(
             userID: userId,
             userSig: userSig,
             succ: { [weak self] in
@@ -98,7 +98,7 @@ final class IMService: NSObject {
 
     func logout() {
         #if canImport(ImSDK_Plus) || canImport(TXIMSDK_Plus_iOS)
-        V2TIMManager.sharedInstance().logout(succ: nil, fail: nil)
+        V2TIMManager.sharedInstance()?.logout(succ: nil, fail: nil)
         #endif
         isConnected = false
     }
@@ -109,7 +109,7 @@ final class IMService: NSObject {
         let groupId = Self.groupId(for: roomId)
         #if canImport(ImSDK_Plus) || canImport(TXIMSDK_Plus_iOS)
         // 实测签名:`joinGroup(groupID:msg:succ:fail:)` —— msg 是必传参数
-        V2TIMManager.sharedInstance().joinGroup(
+        V2TIMManager.sharedInstance()?.joinGroup(
             groupID: groupId,
             msg: "进入直播间",
             succ: {
@@ -127,7 +127,7 @@ final class IMService: NSObject {
     func leaveRoom(_ roomId: String) {
         let groupId = Self.groupId(for: roomId)
         #if canImport(ImSDK_Plus) || canImport(TXIMSDK_Plus_iOS)
-        V2TIMManager.sharedInstance().quitGroup(groupID: groupId, succ: nil, fail: nil)
+        V2TIMManager.sharedInstance()?.quitGroup(groupID: groupId, succ: nil, fail: nil)
         #endif
         _ = groupId
     }
@@ -138,7 +138,7 @@ final class IMService: NSObject {
     func joinSeabedGroup() {
         let groupId = Self.seabedGroupId
         #if canImport(ImSDK_Plus) || canImport(TXIMSDK_Plus_iOS)
-        V2TIMManager.sharedInstance().joinGroup(
+        V2TIMManager.sharedInstance()?.joinGroup(
             groupID: groupId,
             msg: "加入游戏群",
             succ: { Log.imLog("加入海底游戏群 \(groupId)") },
@@ -151,7 +151,7 @@ final class IMService: NSObject {
 
     func leaveSeabedGroup() {
         #if canImport(ImSDK_Plus) || canImport(TXIMSDK_Plus_iOS)
-        V2TIMManager.sharedInstance().quitGroup(groupID: Self.seabedGroupId, succ: nil, fail: nil)
+        V2TIMManager.sharedInstance()?.quitGroup(groupID: Self.seabedGroupId, succ: nil, fail: nil)
         #endif
     }
 
@@ -167,7 +167,7 @@ final class IMService: NSObject {
         let elem = V2TIMCustomElem()
         elem.data = data
         // 实测签名:`sendGroupCustomMessage(customData:to:priority:succ:fail:)`
-        V2TIMManager.sharedInstance().sendGroupCustomMessage(
+        V2TIMManager.sharedInstance()?.sendGroupCustomMessage(
             customData: data,
             to: groupId,
             priority: .PRIORITY_NORMAL,
@@ -191,7 +191,7 @@ final class IMService: NSObject {
 
     private func addListeners() {
         #if canImport(ImSDK_Plus) || canImport(TXIMSDK_Plus_iOS)
-        V2TIMManager.sharedInstance().addSimpleMsgListener(listener: self)
+        V2TIMManager.sharedInstance()?.addSimpleMsgListener(listener: self)
         #endif
     }
 }

@@ -99,7 +99,7 @@ final class ChatService: NSObject {
             self?.notifyConversationsChanged()
         }
 
-        let manager = V2TIMManager.sharedInstance()
+        guard let manager = V2TIMManager.sharedInstance() else { return }
         manager.addConversationListener(listener: self)
         manager.addAdvancedMsgListener(listener: self)
 
@@ -151,11 +151,11 @@ final class ChatService: NSObject {
         }
 
         #if canImport(ImSDK_Plus) || canImport(TXIMSDK_Plus_iOS)
-        V2TIMManager.sharedInstance().getConversationList(
+        V2TIMManager.sharedInstance()?.getConversationList(
             nextSeq: 0,
             count: 100,
             succ: { list, _, _ in
-                let conversations = list
+                let conversations = (list ?? [])
                     .filter {
                         let conversationID = $0.conversationID ?? ""
                         let userID = $0.userID ?? ""
@@ -193,12 +193,12 @@ final class ChatService: NSObject {
         }
 
         #if canImport(ImSDK_Plus) || canImport(TXIMSDK_Plus_iOS)
-        V2TIMManager.sharedInstance().getC2CHistoryMessageList(
+        V2TIMManager.sharedInstance()?.getC2CHistoryMessageList(
             userID: userId,
             count: Int32(count),
             lastMsg: nil,
             succ: { messages in
-                let items = messages
+                let items = (messages ?? [])
                     .map { Self.mapMessage($0, peerId: userId) }
                     .sorted { $0.timestamp < $1.timestamp }
                 Self.complete(completion, with: .success(items))
@@ -245,7 +245,7 @@ final class ChatService: NSObject {
             timestamp: Date(),
             kind: .text(trimmed)
         )
-        _ = V2TIMManager.sharedInstance().sendC2CTextMessage(
+        _ = V2TIMManager.sharedInstance()?.sendC2CTextMessage(
             text: trimmed,
             to: userId,
             succ: {
@@ -289,8 +289,11 @@ final class ChatService: NSObject {
             return
         }
 
-        let sdkMessage = V2TIMManager.sharedInstance().createImageMessage(imagePath: path)
-        _ = V2TIMManager.sharedInstance().sendMessage(
+        guard let sdkMessage = V2TIMManager.sharedInstance()?.createImageMessage(imagePath: path) else {
+            Self.complete(completion, with: .failure(ChatServiceError.imageEncodeFailed))
+            return
+        }
+        _ = V2TIMManager.sharedInstance()?.sendMessage(
             message: sdkMessage,
             userID: userId,
             groupID: nil,
@@ -326,7 +329,7 @@ final class ChatService: NSObject {
         guard AppConfig.tencentSDKAppID > 0 else { return }
 
         #if canImport(ImSDK_Plus) || canImport(TXIMSDK_Plus_iOS)
-        V2TIMManager.sharedInstance().cleanConversationUnreadMessageCount(
+        V2TIMManager.sharedInstance()?.cleanConversationUnreadMessageCount(
             conversationID: "c2c_\(userId)",
             cleanTimestamp: 0,
             cleanSequence: 0,
@@ -410,7 +413,7 @@ private extension ChatService {
         }
 
         if let image = message.imageElem {
-            let images = image.imageList
+            let images = image.imageList ?? []
             // 优先缩略图(枚举原始值 2),其次大图(4),最后任意一张。
             let target = images.first(where: { $0.type.rawValue == 2 })
                 ?? images.first(where: { $0.type.rawValue == 4 })
