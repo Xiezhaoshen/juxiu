@@ -35,6 +35,11 @@ struct ProfileSnapshot {
     var age: Int? { user.int("age") }
     var signature: String? { user.string("signature", "sign", "intro") }
 
+    /// 实名认证状态。`myUserCenter` 实测字段名就是 `isCertification`,1 = 已实名。
+    var isCertification: Bool { user.int("isCertification") == 1 }
+    /// 手机号(安卓认证中心显示已绑定/未绑定)
+    var mobile: String? { user.string("mobile", "mobileEncrypt") }
+
     /// 访客数。`myUserCenter` 实测有 `visitorNum`。
     /// 安卓「我的」第二个数字组是 关注 / 粉丝 / **访客**,不是「好友」。
     var visitorCount: Int { user.int("visitorNum", "visitorCount") ?? 0 }

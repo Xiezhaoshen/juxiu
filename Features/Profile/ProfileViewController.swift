@@ -608,13 +608,13 @@ final class ProfileViewController: BaseViewController {
         rows.translatesAutoresizingMaskIntoConstraints = false
         card.addSubview(rows)
 
-        let entries: [(String, String)] = [
-            ("认证中心", "checkmark.seal"),
-            ("在线客服", "headphones"),
-            ("意见反馈", "square.and.pencil")
+        let entries: [(String, String, Selector)] = [
+            ("认证中心", "checkmark.seal", #selector(openCertification)),
+            ("在线客服", "headphones", #selector(openCustomerService)),
+            ("意见反馈", "square.and.pencil", #selector(openFeedback))
         ]
         for entry in entries {
-            rows.addArrangedSubview(makeServiceRow(title: entry.0, icon: entry.1))
+            rows.addArrangedSubview(makeServiceRow(title: entry.0, icon: entry.1, action: entry.2))
         }
 
         NSLayoutConstraint.activate([
@@ -629,9 +629,10 @@ final class ProfileViewController: BaseViewController {
         return card
     }
 
-    private func makeServiceRow(title: String, icon: String) -> UIView {
-        let container = UIView()
+    private func makeServiceRow(title: String, icon: String, action: Selector) -> UIButton {
+        let container = UIButton(type: .custom)
         container.heightAnchor.constraint(equalToConstant: 52).isActive = true
+        container.addTarget(self, action: action, for: .touchUpInside)
 
         let iconView = UIImageView(image: UIImage(systemName: icon))
         iconView.tintColor = UIColor(white: 1, alpha: 0.8)

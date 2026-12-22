@@ -59,6 +59,11 @@ enum API {
         /// **后端新增约定**(尚无实现):对应 `zb_user_device` 表,
         /// 见 `backend-patch/PATCHES.md` 3.2 与 `sql/V2_ios_adaptation.sql`。
         static let registerDevice = "user/device/register"
+
+        /// 实名认证:提交资料、取核身工单(Android `URL_FACE_RECOGNITION`)
+        static let faceRecognition = "user/userCertification/faceRecognition"
+        /// 实名认证:回查核身结果并落库(Android `URL_REAL_NAME_AUTHENTICATION`)
+        static let recognitionResult = "user/userCertification/recognitionResult"
     }
 
     // MARK: - 直播 / 房间
