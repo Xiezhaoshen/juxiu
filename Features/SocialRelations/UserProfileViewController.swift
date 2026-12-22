@@ -146,6 +146,9 @@ final class UserProfileViewController: BaseViewController {
         contentStack.addArrangedSubview(makeVoiceButton())
         contentStack.addArrangedSubview(makeFriendEntry())
         contentStack.addArrangedSubview(makeDynamicEntry())
+        if !isSelf {
+            contentStack.addArrangedSubview(makeReportEntry())
+        }
         contentStack.addArrangedSubview(makeAlbumSection())
         albumSection?.isHidden = true
     }
@@ -270,6 +273,19 @@ final class UserProfileViewController: BaseViewController {
         let button = UIButton(type: .custom)
         configureEntryButton(button, title: "TA 的动态", action: #selector(dynamicTapped))
         return button
+    }
+
+    private func makeReportEntry() -> UIButton {
+        let button = UIButton(type: .custom)
+        configureEntryButton(button, title: "举报该用户", action: #selector(reportTapped))
+        return button
+    }
+
+    @objc private func reportTapped() {
+        guard !userId.isEmpty else { return }
+        let controller = ReportViewController(type: .user, userId: userId)
+        controller.hidesBottomBarWhenPushed = true
+        navigationController?.pushViewController(controller, animated: true)
     }
 
     @objc private func dynamicTapped() {
