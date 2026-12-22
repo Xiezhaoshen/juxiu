@@ -402,6 +402,10 @@ def collect_from_sources(sources: dict[Path, str]) -> tuple[list[Problem], list[
         for lineno, line in enumerate(clean.split("\n"), start=1):
             # 3a. 枚举 case
             for name, info in enums.items():
+                # 先做廉价的包含判断:绝大多数行不含某个类型名,
+                # 避免为每个类型都对整行跑一次 re.finditer(类型数×行数会爆炸)。
+                if name not in line:
+                    continue
                 # `(?<![\w.])` 很关键:否则 `API.Guild.list` 会被当成
                 # `Guild.list` 来检查,产生一批误报。
                 for match in re.finditer(rf"(?<![\w.]){name}\.(\w+)", line):
@@ -415,6 +419,8 @@ def collect_from_sources(sources: dict[Path, str]) -> tuple[list[Problem], list[
             # 3b. 项目内类型的静态成员引用(含 extension 合并后的)
             for name, members in merged.items():
                 if not members:
+                    continue
+                if name not in line:
                     continue
                 for match in re.finditer(rf"(?<![\w.]){name}\.(\w+)", line):
                     member = match.group(1)

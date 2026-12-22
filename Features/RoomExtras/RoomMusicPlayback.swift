@@ -47,6 +47,8 @@ final class RoomMusicPlayback {
 
         if isRoomHost {
             LiveService.shared.startBGM(url: rawURL, id: musicId)
+            // 与安卓 TRTCAudioManagerUtils 默认值一致:背景音量 60。
+            LiveService.shared.setBGMVolume(id: musicId, playout: 60, publish: 60)
         }
         current = track.settingPlayStatus(1)
         status = 1
