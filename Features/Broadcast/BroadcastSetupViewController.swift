@@ -19,8 +19,36 @@ final class BroadcastSetupViewController: BaseViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         title = "开播"
+        navigationItem.rightBarButtonItem = UIBarButtonItem(
+            title: "房间号",
+            style: .plain,
+            target: self,
+            action: #selector(generateShowIdTapped)
+        )
         setupUI()
         Task { await load() }
+    }
+
+    @objc private func generateShowIdTapped() {
+        showLoading("生成房间号")
+        Task {
+            do {
+                let showId = try await RoomManageService.generateShowId()
+                await MainActor.run {
+                    self.hideLoading()
+                    let alert = UIAlertController(title: "房间号",
+                                                  message: showId.isEmpty ? "后台未返回房间号" : showId,
+                                                  preferredStyle: .alert)
+                    alert.addAction(UIAlertAction(title: "知道了", style: .default))
+                    self.present(alert, animated: true)
+                }
+            } catch {
+                await MainActor.run {
+                    self.hideLoading()
+                    self.showError(error)
+                }
+            }
+        }
     }
 
     // MARK: - UI

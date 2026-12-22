@@ -160,6 +160,101 @@ enum SeatService {
             )
         )
     }
+
+    // MARK: - 房主 / 管理员麦位操作(对齐安卓 1.2.5)
+
+    /// 主持人自己上麦。`houseSeat(directId, seatNum)`。
+    static func hostSeat(roomId: String, seatNum: Int) async throws {
+        try await APIClient.shared.requestVoid(
+            Endpoint(
+                path: "direct/directSeeding/houseSeat",
+                method: .post,
+                parameters: Endpoint.params(
+                    ("directId", roomId),
+                    ("seatNum", seatNum)
+                )
+            )
+        )
+    }
+
+    /// 主持人邀请用户上麦。`naplesSeat(directId, othUserId, barleyNum)`。
+    static func inviteToSeat(roomId: String, userId: String, barleyNum: Int? = nil) async throws {
+        var params: [String: String] = [
+            "directId": roomId,
+            "othUserId": userId
+        ]
+        if let barleyNum { params["barleyNum"] = "\(barleyNum)" }
+        try await APIClient.shared.requestVoid(
+            Endpoint(path: "direct/directSeeding/naplesSeat",
+                     method: .post,
+                     parameters: params)
+        )
+    }
+
+    /// 上麦申请审核。`userSeatAudit(mackId, auditStatus)`。
+    /// 安卓 `ApplyWheatPop` / `InviteWheatPop` 用 1 同意、2 拒绝。
+    static func auditSeatApplication(mackId: String, approved: Bool) async throws {
+        try await APIClient.shared.requestVoid(
+            Endpoint(
+                path: "direct/directSeeding/userSeatAudit",
+                method: .post,
+                parameters: Endpoint.params(
+                    ("mackId", mackId),
+                    ("auditStatus", approved ? 1 : 2)
+                )
+            )
+        )
+    }
+
+    /// 聊天室摄像头开关。`closedCamera(wheatId)`。
+    static func toggleCamera(wheatId: String) async throws {
+        try await APIClient.shared.requestVoid(
+            Endpoint(
+                path: "direct/directSeeding/closedCamera",
+                method: .post,
+                parameters: Endpoint.params(("wheatId", wheatId))
+            )
+        )
+    }
+
+    /// 电台麦位价格。`getRadio(barleyNum, directSeedingId, wheatId)`。
+    static func fetchRadioInfo(roomId: String,
+                               barleyNum: Int,
+                               wheatId: String) async throws -> RoomRadioInfo {
+        // 线上 Controller 实际只声明了 `barleyNum`;Android 虽然多传
+        // directSeedingId/wheatId,但后端签名里没有这两个参数,这里按真实签名传。
+        let raw = try await APIClient.shared.request(
+            Endpoint(
+                path: "direct/directWheat/getRadio",
+                method: .post,
+                parameters: Endpoint.params(("barleyNum", barleyNum))
+            ),
+            as: JSONObject.self
+        )
+        return RoomRadioInfo(raw)
+    }
+
+    /// 购买电台麦位。`buyWheat(directSeedingId, wheatId)`。
+    static func buyWheat(roomId: String, wheatId: String) async throws {
+        try await APIClient.shared.requestVoid(
+            Endpoint(
+                path: "direct/directWheat/buyWheat",
+                method: .post,
+                parameters: Endpoint.params(
+                    ("directSeedingId", roomId),
+                    ("wheatId", wheatId)
+                )
+            )
+        )
+    }
+}
+
+/// 电台麦位价格信息。
+struct RoomRadioInfo: Equatable {
+    let raw: JSONObject
+    init(_ raw: JSONObject) { self.raw = raw }
+    var price: String { raw.string("wheatPrice", "price") ?? "0" }
+    var duration: String { raw.string("wheatDuration", "duration") ?? "0" }
 }
 
 // MARK: - 上麦状态机

@@ -34,7 +34,37 @@ extension API {
         static let lastDirect = "direct/directSeeding/getLastDirect"
         /// 我的房间详情 → `directSeedingId`
         static let recordDetails = "direct/directSeeding/directRecordDetails"
+        /// 热度卡列表 → `directId` + 分页
+        static let degreeCards = "direct/directSeeding/directDegreeCardList"
+        /// 使用热度卡 → `cardId` + `cardNum` + `directId`
+        static let useDegreeCard = "direct/directSeeding/useDirectDegreeCard"
+        /// 福袋礼物列表 → `directSeedingId` + `giftType` + 分页
+        static let luckyBoxes = "direct/directSeeding/directLuckyBoxList"
+        /// 已结束歌单 → `directId` + 分页
+        static let finishedOriginals = "direct/directOriginal/finalOriginalList"
     }
+}
+
+/// 热度卡(`HotCardBean`)。
+struct RoomDegreeCard: Equatable {
+    let raw: JSONObject
+    init(_ raw: JSONObject) { self.raw = raw }
+    var id: String { raw.string("id") ?? "" }
+    var name: String { raw.string("cardName", "name") ?? "热度卡" }
+    var count: Int { raw.int("cardNum", "num") ?? 0 }
+    var heat: String { raw.string("heat") ?? "0" }
+    var introduction: String { raw.string("introduction", "intro") ?? "" }
+    var imageURL: String? { raw.string("cardUrl", "image") }
+}
+
+/// 福袋 / 礼物列表项。
+struct RoomLuckyBox: Equatable {
+    let raw: JSONObject
+    init(_ raw: JSONObject) { self.raw = raw }
+    var id: String { raw.string("id", "goodsId") ?? "" }
+    var name: String { raw.string("name", "goodsName") ?? "福袋" }
+    var price: String { raw.string("price", "integralNum") ?? "0" }
+    var imageURL: String? { raw.string("image", "goodsImage", "img") }
 }
 
 /// 房间管理员。
@@ -256,6 +286,119 @@ enum RoomManageService {
                     ("data", data)
                 )
             )
+        )
+    }
+
+    static func fetchDegreeCards(roomId: String,
+                                 page: Int = 1,
+                                 pageSize: Int = 50) async throws -> [RoomDegreeCard] {
+        let result = try await APIClient.shared.request(
+            Endpoint(
+                path: API.RoomManage.degreeCards,
+                method: .post,
+                parameters: Endpoint.params(
+                    ("directId", roomId),
+                    ("pageNum", page),
+                    ("pageSize", pageSize)
+                )
+            ),
+            as: PageResult<JSONObject>.self
+        )
+        return result.items.map(RoomDegreeCard.init)
+    }
+
+    static func useDegreeCard(roomId: String, cardId: String, count: Int) async throws {
+        try await APIClient.shared.requestVoid(
+            Endpoint(
+                path: API.RoomManage.useDegreeCard,
+                method: .post,
+                parameters: Endpoint.params(
+                    ("cardId", cardId),
+                    ("cardNum", count),
+                    ("directId", roomId)
+                )
+            )
+        )
+    }
+
+    static func fetchLuckyBoxes(roomId: String,
+                                page: Int = 1,
+                                pageSize: Int = 50) async throws -> [RoomLuckyBox] {
+        let result = try await APIClient.shared.request(
+            Endpoint(
+                path: API.RoomManage.luckyBoxes,
+                method: .post,
+                parameters: Endpoint.params(
+                    ("directSeedingId", roomId),
+                    ("pageNum", page),
+                    ("pageSize", pageSize)
+                )
+            ),
+            as: PageResult<JSONObject>.self
+        )
+        return result.items.map(RoomLuckyBox.init)
+    }
+
+    static func fetchFinishedOriginals(roomId: String,
+                                       page: Int = 1,
+                                       pageSize: Int = 50) async throws -> [JSONObject] {
+        let result = try await APIClient.shared.request(
+            Endpoint(
+                path: API.RoomManage.finishedOriginals,
+                method: .get,
+                parameters: Endpoint.params(
+                    ("directId", roomId),
+                    ("pageNum", page),
+                    ("pageSize", pageSize)
+                )
+            ),
+            as: PageResult<JSONObject>.self
+        )
+        return result.items
+    }
+
+    static func fetchRoomTypeList(type: Int? = nil) async throws -> [RoomTypeOption] {
+        var params: [String: String] = [:]
+        if let type { params["type"] = "\(type)" }
+        let result = try await APIClient.shared.request(
+            Endpoint(path: API.RoomManage.roomTypes, method: .get, parameters: params),
+            as: JSONArrayPayload.self
+        )
+        return result.items.map(RoomTypeOption.init)
+    }
+
+    static func generateShowId() async throws -> String {
+        let raw = try await APIClient.shared.request(
+            Endpoint(path: API.RoomManage.directShowId, method: .post),
+            as: JSONObject.self
+        )
+        return raw.string("showId", "id", "roomId") ?? ""
+    }
+
+    static func fetchLastDirect(directType: Int, directTypeId: String) async throws -> JSONObject? {
+        let raw = try await APIClient.shared.requestOptional(
+            Endpoint(
+                path: API.RoomManage.lastDirect,
+                method: .post,
+                parameters: Endpoint.params(
+                    ("directType", directType),
+                    ("directTypeId", directTypeId)
+                )
+            ),
+            as: JSONObject.self
+        )
+        guard let raw, !raw.isEmpty else { return nil }
+        return raw
+    }
+
+    static func fetchRecordDetails(roomId: String) async throws -> JSONObject {
+        try await APIClient.shared.request(
+            Endpoint(
+                path: API.RoomManage.recordDetails,
+                method: .post,
+                parameters: Endpoint.params(("directSeedingId", roomId))
+            ),
+            as: JSONObject.self
         )
     }
 

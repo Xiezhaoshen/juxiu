@@ -474,11 +474,18 @@ enum RoomExtrasService {
     // MARK: - 房型
 
     static func fetchRoomTypes() async throws -> [RoomTypeOption] {
-        let payload = try await APIClient.shared.request(
-            Endpoint(path: API.RoomType.businessList, method: .get),
-            as: JSONArrayPayload.self
-        )
-        return payload.items.map(RoomTypeOption.init)
+        do {
+            let payload = try await APIClient.shared.request(
+                Endpoint(path: API.RoomType.businessList, method: .get),
+                as: JSONArrayPayload.self
+            )
+            return payload.items.map(RoomTypeOption.init)
+        } catch {
+            // 旧接口 businessTypelist 不可用时回退到安卓 SelectRoomTypeActivity
+            // 使用的 direct/directSeedingType/list。
+            Log.warn("businessTypelist 失败,回退 directSeedingType/list:\(error.localizedDescription)")
+            return try await RoomManageService.fetchRoomTypeList()
+        }
     }
 
     static func fetchRoomTags() async throws -> [RoomTagOption] {

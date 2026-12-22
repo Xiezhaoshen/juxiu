@@ -24,6 +24,9 @@
 | 房间常用语 | `direct/directStockWord/{stockList,addStock,editStock,deleteStock}`；房间更多 → 常用语，可新增/编辑/删除，点选发公屏 | `Features/RoomExtras/RoomStockWords*` |
 | 房间管理 | 房间设置（`chatRoomSettings`）、管理员（`emceeList`/`addEmcee`/`emceeDown`）、禁言用户（`bannedDirectList` + `directBannedDuration/list`）、房间流水（`roomWater`/`roomWaterList`）、清除用户礼物值、发送弹幕、发送公屏后记录（`recordRoomChat`） | `Features/RoomExtras/RoomManage*`、`RoomSettings*`、`RoomEmcee*`、`RoomBannedList*`、`RoomWater*` |
 | PK / 心动连线 | PK 邀请/审核/取消/开始/结束/当前记录/候选房间/失败原因；心动连线阶段推进/查询/设置良缘关系/牵手失败；房间内处理 PK 邀请 IM | `Features/RoomExtras/RoomPK*`、`RoomHeartConnect*`、`Features/Room/RoomViewController.swift` |
+| 麦位 / 电台 | 主持人上麦、邀请上麦、上麦申请审核、摄像头开关、电台麦位价格/购买 | `Features/VoiceRoom/RoomSeatAdminViewController.swift`、`SeatService.swift` |
+| 房间更多 | 热度卡列表/使用、福袋礼物、已结束歌单、我的房间详情、房间号生成、房间类型回退 | `Features/RoomExtras/RoomHotCard*`、`RoomLuckyBox*`、`RoomFinishedSongs*`、`RoomRecordDetails*`、`BroadcastSetupViewController.swift` |
+| 红包详情 | 红包领取记录 `packetDetails` | `Features/RedPacket/*` |
 | 海底探险 | 完整玩法：露珠/海洋生物配置、50s 下注 + 10s 探险倒计时、批量下注（JSON body）、开奖结果、IM `sync_seabed_rewards` 同步、露珠兑换、消费/探险记录、规则 | `Features/RoomSeabed/*` |
 | 广场动态 | 点赞/关注、按用户筛选（我的动态/TA 的动态）、举报；评论回复（`queryCommentReply` / `writeReply`，展开/收起、回复某条评论或回复） | `Features/Square/*`、`Features/Report/*` |
 | 积分/礼物/靓号 | 积分明细、我的礼物（收到的礼物已点亮/未点亮）、设置称号 | `Features/PointDetails/*`、`Features/MyGifts/*`、`Features/KingName/*` |

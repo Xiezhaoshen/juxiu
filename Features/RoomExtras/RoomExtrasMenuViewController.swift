@@ -97,6 +97,9 @@ final class RoomExtrasMenuViewController: BaseViewController {
 
             roomItems.append(.init(title: "房间流水"))
             roomHandlers.append { [weak self] in self?.openRoomWater() }
+
+            roomItems.append(.init(title: "房间详情"))
+            roomHandlers.append { [weak self] in self?.openRoomRecordDetails() }
         }
 
         if isManager {
@@ -105,6 +108,9 @@ final class RoomExtrasMenuViewController: BaseViewController {
 
             roomItems.append(.init(title: "禁言用户"))
             roomHandlers.append { [weak self] in self?.openBannedUsers() }
+
+            roomItems.append(.init(title: "麦位管理"))
+            roomHandlers.append { [weak self] in self?.openSeatAdmin() }
 
             roomItems.append(.init(title: "发送弹幕", showsChevron: false))
             roomHandlers.append { [weak self] in self?.promptTrumpet() }
@@ -146,6 +152,15 @@ final class RoomExtrasMenuViewController: BaseViewController {
 
             contentItems.append(.init(title: "心动连线"))
             contentHandlers.append { [weak self] in self?.openHeartConnect() }
+
+            contentItems.append(.init(title: "热度卡"))
+            contentHandlers.append { [weak self] in self?.openHotCards() }
+
+            contentItems.append(.init(title: "福袋礼物"))
+            contentHandlers.append { [weak self] in self?.openLuckyBoxes() }
+
+            contentItems.append(.init(title: "已结束歌单"))
+            contentHandlers.append { [weak self] in self?.openFinishedSongs() }
         }
 
         if isHost {
@@ -229,6 +244,10 @@ final class RoomExtrasMenuViewController: BaseViewController {
 
     private func openBannedUsers() {
         push(RoomBannedListViewController(roomId: roomId))
+    }
+
+    private func openSeatAdmin() {
+        push(RoomSeatAdminViewController(roomId: roomId))
     }
 
     private func openRoomWater() {
@@ -364,6 +383,22 @@ final class RoomExtrasMenuViewController: BaseViewController {
 
     private func openPK() {
         push(RoomPKViewController(roomId: roomId))
+    }
+
+    private func openHotCards() {
+        push(RoomHotCardViewController(roomId: roomId))
+    }
+
+    private func openLuckyBoxes() {
+        push(RoomLuckyBoxViewController(roomId: roomId))
+    }
+
+    private func openFinishedSongs() {
+        push(RoomFinishedSongsViewController(roomId: roomId))
+    }
+
+    private func openRoomRecordDetails() {
+        push(RoomRecordDetailsViewController(roomId: roomId))
     }
 
     private func openGames() {

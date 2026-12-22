@@ -8,6 +8,8 @@ extension API {
         static let list = "direct/directRedEnvelope/selectList"
         /// 抢红包(GET,`redEnvelopeId`)。
         static let grab = "direct/redEnvelopeRecord/getRedPacket"
+        /// 红包领取记录(GET,`envelopeId`)。
+        static let details = "direct/directRedEnvelope/packetDetails"
     }
 }
 
@@ -42,6 +44,20 @@ enum RedPacketService {
         try await APIClient.shared.requestVoid(
             Endpoint(path: API.RedPacket.send, parameters: params)
         )
+    }
+
+    /// 红包领取记录。后端 `RedPacketResultBean.directRedEnvelopeList`。
+    static func fetchDetails(envelopeId: String) async throws -> [RedPacketDetail] {
+        let raw = try await APIClient.shared.request(
+            Endpoint(
+                path: API.RedPacket.details,
+                method: .get,
+                parameters: Endpoint.params(("envelopeId", envelopeId))
+            ),
+            as: JSONObject.self
+        )
+        let list = raw.array("directRedEnvelopeList", "list") ?? []
+        return list.map(RedPacketDetail.init)
     }
 
     /// 抢红包。后端返回 `data` 为 Double 金额(`0` 表示已抢完/已过期)。

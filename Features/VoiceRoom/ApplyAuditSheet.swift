@@ -166,9 +166,9 @@ final class ApplyAuditSheet: UIView {
 
         Task {
             do {
-                // 后端 `verseSeatAudit(mackId, auditStatus)`:
-                // mackId 是申请记录 ID,**不是 userId**。
-                try await SeatService.auditSeat(mackId: applicant.id, approved: approved)
+                // 安卓 1.2.5 的 ApplyWheatPop / InviteWheatPop 调 `userSeatAudit`:
+                // mackId 是申请记录 ID,**不是 userId**;auditStatus 1 同意 / 2 拒绝。
+                try await SeatService.auditSeatApplication(mackId: applicant.id, approved: approved)
                 await MainActor.run {
                     onAudit?(applicant, approved)
                 }

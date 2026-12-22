@@ -71,6 +71,19 @@ struct FlexibleDouble: Decodable {
     }
 }
 
+/// 红包领取记录项(`RedPacketResultBean.DirectRedEnvelopeListDTO`)。
+struct RedPacketDetail: Equatable {
+    let nickname: String
+    let avatar: String?
+    let amount: Double
+
+    init(_ raw: JSONObject) {
+        nickname = raw.string("nickname", "nickName", "userName") ?? "用户"
+        avatar = raw.string("avatar", "userAvatar", "image")
+        amount = raw.double("integralNum", "amount", "money") ?? 0
+    }
+}
+
 /// 红包领取结果。后端 `getRedPacket` 返回 `Double` 金额。
 struct RedPacketGrabResult: Equatable {
     let amount: Double

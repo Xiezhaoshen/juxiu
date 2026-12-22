@@ -245,7 +245,50 @@ extension RedPacketViewController: UITableViewDataSource, UITableViewDelegate {
 
     func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         guard packets.indices.contains(indexPath.row) else { return }
-        grab(packets[indexPath.row])
+        let packet = packets[indexPath.row]
+        let alert = UIAlertController(title: "红包", message: packet.methodTitle, preferredStyle: .actionSheet)
+        alert.addAction(UIAlertAction(title: "抢红包", style: .default) { [weak self] _ in
+            self?.grab(packet)
+        })
+        alert.addAction(UIAlertAction(title: "查看领取记录", style: .default) { [weak self] _ in
+            self?.showDetails(packet)
+        })
+        alert.addAction(UIAlertAction(title: "取消", style: .cancel))
+        if let popover = alert.popoverPresentationController {
+            popover.sourceView = tableView
+            popover.sourceRect = tableView.rectForRow(at: indexPath)
+            popover.permittedArrowDirections = []
+        }
+        present(alert, animated: true)
+    }
+}
+
+extension RedPacketViewController {
+
+    private func showDetails(_ packet: RedPacket) {
+        showLoading("加载领取记录")
+        Task {
+            do {
+                let details = try await RedPacketService.fetchDetails(envelopeId: packet.id)
+                await MainActor.run {
+                    self.hideLoading()
+                    let message = details.isEmpty
+                        ? "还没有人领取"
+                        : details.map { "\($0.nickname)  \(String(format: "%.2f", $0.amount))" }
+                            .joined(separator: "\n")
+                    let alert = UIAlertController(title: "领取记录",
+                                                  message: message,
+                                                  preferredStyle: .alert)
+                    alert.addAction(UIAlertAction(title: "知道了", style: .default))
+                    self.present(alert, animated: true)
+                }
+            } catch {
+                await MainActor.run {
+                    self.hideLoading()
+                    self.showError(error)
+                }
+            }
+        }
     }
 }
 
