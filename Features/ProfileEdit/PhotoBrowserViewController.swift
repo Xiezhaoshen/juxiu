@@ -120,7 +120,7 @@ final class PhotoBrowserViewController: BaseViewController {
             return
         }
         scrollView.setZoomScale(1, animated: false)
-        imageView.setImage(url: images[index].flatMap(URL.init(string:)))
+        imageView.setImage(url: URL(string: images[index]))
         counterLabel.text = "\(index + 1)/\(images.count)"
         prevButton.isEnabled = index > 0
         nextButton.isEnabled = index < images.count - 1
