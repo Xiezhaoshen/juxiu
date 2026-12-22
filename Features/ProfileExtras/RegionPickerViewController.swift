@@ -41,7 +41,6 @@ final class RegionPickerViewController: BaseViewController {
     private func setupUI() {
         picker.dataSource = self
         picker.delegate = self
-        picker.locale = Locale(identifier: "zh_CN")
         picker.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(picker)
 

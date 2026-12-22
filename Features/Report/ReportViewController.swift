@@ -328,6 +328,11 @@ final class ReportViewController: BaseViewController {
         }
     }
 
+    private func updateLoadingText(_ text: String) {
+        hideLoading()
+        showLoading(text)
+    }
+
     private func showSubmitted() {
         let alert = UIAlertController(title: "提交成功", message: "平台会尽快处理你的举报",
                                       preferredStyle: .alert)
