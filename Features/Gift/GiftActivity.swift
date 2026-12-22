@@ -38,6 +38,8 @@ struct GiftWealItem: Equatable {
     var integralNum: String { raw.string("integralNum", "price") ?? "0" }
     var gainDayNum: Int { raw.int("gainDayNum") ?? 0 }
     var gainType: Int { raw.int("gainType") ?? 0 }
+    var gainGoodsImage: String? { raw.string("gainGoodsImage", "gainImage") }
+    var goodsImage: String? { raw.string("goodsImage", "image") }
 }
 
 struct GiftNamingLog: Equatable {

@@ -175,6 +175,12 @@ final class RoomExtrasMenuViewController: BaseViewController {
             contentHandlers.append { [weak self] in self?.openFinishedSongs() }
         }
 
+        contentItems.append(.init(title: "福利活动"))
+        contentHandlers.append { [weak self] in self?.openGiftEvent() }
+
+        contentItems.append(.init(title: "房间榜单"))
+        contentHandlers.append { [weak self] in self?.openRanking() }
+
         if isHost {
             contentItems.append(.init(title: "PK 邀请 / 管理"))
             contentHandlers.append { [weak self] in self?.openPK() }
@@ -429,6 +435,14 @@ final class RoomExtrasMenuViewController: BaseViewController {
 
     private func openTurnplate() {
         push(RoomTurnplateViewController(roomId: roomId))
+    }
+
+    private func openGiftEvent() {
+        push(GiftEventViewController())
+    }
+
+    private func openRanking() {
+        push(RankingViewController())
     }
 
     private func openSeabed() {
