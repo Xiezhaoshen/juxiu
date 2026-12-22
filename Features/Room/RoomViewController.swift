@@ -717,6 +717,9 @@ final class RoomViewController: BaseViewController {
             self?.messages.removeAll()
             self?.chatTableView.reloadData()
         }
+        menu.onSendStockWord = { [weak self] word in
+            self?.sendChat(word)
+        }
         menu.onBackdropApplied = { [weak self] backdrop in
             guard let self, let url = backdrop.imageURL.flatMap(URL.init(string:)) else { return }
             self.roomBackdropView.setImage(url: url)

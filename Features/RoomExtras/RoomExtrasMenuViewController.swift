@@ -17,6 +17,8 @@ final class RoomExtrasMenuViewController: BaseViewController {
     var onBackdropApplied: ((RoomBackdrop) -> Void)?
     /// 一键清屏成功后回调给房间，用于清空本地公屏。
     var onClearScreen: (() -> Void)?
+    /// 点选常用语后回调给房间，由房间发公屏。
+    var onSendStockWord: ((String) -> Void)?
 
     private let scrollView = UIScrollView()
     private let contentStack = UIStackView()
@@ -100,6 +102,9 @@ final class RoomExtrasMenuViewController: BaseViewController {
         var contentItems: [MenuListView.Item] = []
         var contentHandlers: [() -> Void] = []
 
+        contentItems.append(.init(title: "常用语"))
+        contentHandlers.append { [weak self] in self?.openStockWords() }
+
         contentItems.append(.init(title: "房间音乐 / 播放列表"))
         contentHandlers.append { [weak self] in self?.openMusic() }
 
@@ -180,6 +185,15 @@ final class RoomExtrasMenuViewController: BaseViewController {
 
     private func openRoomType() {
         let controller = RoomChangeTypeViewController(roomId: roomId, isHost: isHost)
+        push(controller)
+    }
+
+    private func openStockWords() {
+        let controller = RoomStockWordsViewController()
+        controller.onSendWord = { [weak self] word in
+            self?.onSendStockWord?(word)
+            self?.dismiss(animated: true)
+        }
         push(controller)
     }
 
