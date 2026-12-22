@@ -136,7 +136,9 @@ final class BroadcastSetupViewController: BaseViewController {
 
     private func load() async {
         // 已经在播 → 直接给「进入房间」，不再走创建流程
-        if let roomId = try? await LivePublishService.currentLiveRoomId(), let roomId {
+        // 注:Swift 5 的 `try?` 会拍平可选嵌套,所以这里 `try? await` 直接得到 `String?`,
+        // 别再写第二个 `let roomId` —— 那样编译器会说 String 不是可选。
+        if let roomId = try? await LivePublishService.currentLiveRoomId() {
             await MainActor.run {
                 liveRoomId = roomId
                 publishButton.setTitle("你正在直播中 · 进入房间", for: .normal)
