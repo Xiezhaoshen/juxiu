@@ -56,7 +56,7 @@ struct InviteRecordRow: Equatable {
 }
 
 /// 邀请列表接口一行(`user/userInvite/inviteUserList`,`UserInviteVo`)。
-struct InviteUserRow: Equatable {
+struct InviteUserRow {
     let raw: JSONObject
 
     init(_ raw: JSONObject) { self.raw = raw }
@@ -83,7 +83,7 @@ struct InviteUserRow: Equatable {
 }
 
 /// 推广收入一行(`user/userInvite/inviteIncomeList`,`IntegralBillVo`)。
-struct InviteIncomeRow: Equatable {
+struct InviteIncomeRow {
     let raw: JSONObject
 
     init(_ raw: JSONObject) { self.raw = raw }

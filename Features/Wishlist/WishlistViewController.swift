@@ -273,7 +273,7 @@ private final class WishlistCell: UITableViewCell {
 
     var onAction: (() -> Void)?
 
-    private let imageView = UIImageView()
+    private let thumbView = UIImageView()
     private let nameLabel = UILabel()
     private let priceLabel = UILabel()
     private let progressLabel = UILabel()
@@ -291,12 +291,12 @@ private final class WishlistCell: UITableViewCell {
         card.translatesAutoresizingMaskIntoConstraints = false
         contentView.addSubview(card)
 
-        imageView.contentMode = .scaleAspectFit
-        imageView.backgroundColor = Theme.Color.surfaceElevated
-        imageView.layer.cornerRadius = Theme.Metric.cornerSmall
-        imageView.clipsToBounds = true
-        imageView.translatesAutoresizingMaskIntoConstraints = false
-        card.addSubview(imageView)
+        thumbView.contentMode = .scaleAspectFit
+        thumbView.backgroundColor = Theme.Color.surfaceElevated
+        thumbView.layer.cornerRadius = Theme.Metric.cornerSmall
+        thumbView.clipsToBounds = true
+        thumbView.translatesAutoresizingMaskIntoConstraints = false
+        card.addSubview(thumbView)
 
         nameLabel.font = Theme.Font.bodyMedium
         nameLabel.textColor = Theme.Color.textPrimary
@@ -331,13 +331,13 @@ private final class WishlistCell: UITableViewCell {
             card.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -12),
             card.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -4),
 
-            imageView.leadingAnchor.constraint(equalTo: card.leadingAnchor, constant: 12),
-            imageView.centerYAnchor.constraint(equalTo: card.centerYAnchor),
-            imageView.widthAnchor.constraint(equalToConstant: 64),
-            imageView.heightAnchor.constraint(equalToConstant: 64),
+            thumbView.leadingAnchor.constraint(equalTo: card.leadingAnchor, constant: 12),
+            thumbView.centerYAnchor.constraint(equalTo: card.centerYAnchor),
+            thumbView.widthAnchor.constraint(equalToConstant: 64),
+            thumbView.heightAnchor.constraint(equalToConstant: 64),
 
             nameLabel.topAnchor.constraint(equalTo: card.topAnchor, constant: 12),
-            nameLabel.leadingAnchor.constraint(equalTo: imageView.trailingAnchor, constant: 10),
+            nameLabel.leadingAnchor.constraint(equalTo: thumbView.trailingAnchor, constant: 10),
             nameLabel.trailingAnchor.constraint(lessThanOrEqualTo: actionButton.leadingAnchor, constant: -8),
 
             priceLabel.topAnchor.constraint(equalTo: nameLabel.bottomAnchor, constant: 4),
@@ -362,7 +362,7 @@ private final class WishlistCell: UITableViewCell {
     }
 
     func configure(with item: WishItem, isAnchor: Bool) {
-        imageView.setImage(url: item.image.flatMap(URL.init(string:)))
+        thumbView.setImage(url: item.image.flatMap(URL.init(string:)))
         nameLabel.text = item.name
         priceLabel.text = item.priceText
         progressLabel.text = item.progressText

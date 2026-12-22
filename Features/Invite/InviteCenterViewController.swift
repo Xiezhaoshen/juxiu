@@ -24,7 +24,7 @@ final class InviteCenterViewController: BaseViewController {
     private let emptyLabel = UILabel()
 
     private var account: InviteAccount?
-    private var tab: InviteTab = .users
+    private var selectedTab: InviteTab = .users
     private var timeType: InviteTimeType = .total
     private var rows: [InviteRecordRow] = []
     private var page = 1
@@ -263,7 +263,7 @@ final class InviteCenterViewController: BaseViewController {
 
     @objc private func tabChanged() {
         guard InviteTab.allCases.indices.contains(tabControl.selectedSegmentIndex) else { return }
-        tab = InviteTab.allCases[tabControl.selectedSegmentIndex]
+        selectedTab = InviteTab.allCases[tabControl.selectedSegmentIndex]
         loadList(reset: true)
     }
 
@@ -293,7 +293,7 @@ final class InviteCenterViewController: BaseViewController {
         }
         let currentId = requestId
         let targetPage = reset ? 1 : page + 1
-        let currentTab = tab
+        let currentTab = selectedTab
         let currentTime = timeType
         isLoading = true
         updateEmptyState()
@@ -345,7 +345,7 @@ final class InviteCenterViewController: BaseViewController {
 
     private func updateEmptyState() {
         if rows.isEmpty {
-            emptyLabel.text = isLoading ? "加载中…" : (tab == .users ? "还没有邀请记录" : "还没有账单明细")
+            emptyLabel.text = isLoading ? "加载中…" : (selectedTab == .users ? "还没有邀请记录" : "还没有账单明细")
             emptyLabel.isHidden = false
         } else {
             emptyLabel.isHidden = true
@@ -404,7 +404,7 @@ extension InviteCenterViewController: UITableViewDataSource, UITableViewDelegate
         let cell = tableView.dequeueReusableCell(withIdentifier: InviteRecordCell.reuseID,
                                                 for: indexPath)
         if let cell = cell as? InviteRecordCell, rows.indices.contains(indexPath.row) {
-            cell.configure(with: rows[indexPath.row], showsMoney: tab == .users)
+            cell.configure(with: rows[indexPath.row], showsMoney: selectedTab == .users)
         }
         return cell
     }

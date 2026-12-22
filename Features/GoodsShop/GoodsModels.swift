@@ -31,7 +31,7 @@ struct GoodsPriceOption: Equatable {
 }
 
 /// 商品(装扮/座驾/铭牌等)。字段对齐 `GoodsVo`。
-struct GoodsItem: Equatable {
+struct GoodsItem {
     let raw: JSONObject
 
     init(_ raw: JSONObject) { self.raw = raw }
@@ -70,7 +70,7 @@ struct GoodsItem: Equatable {
 }
 
 /// 商品分类(`AllGoodsVo`):`goodsHome` 的每一组。
-struct GoodsCategory: Equatable {
+struct GoodsCategory {
     let typeName: String
     let typeImage: String?
     let type: Int
