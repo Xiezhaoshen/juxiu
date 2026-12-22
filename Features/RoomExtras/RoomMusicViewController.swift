@@ -13,7 +13,7 @@ import UIKit
 /// 声音播放统一走 `RoomMusicPlayback`：房主用 TRTC `TXAudioEffectManager`
 /// 播放并混音到远端（`publish=true`），其余端通过房间群
 /// `start_play` / `stop_play` 信令同步 UI，不重复本地播放。
-final class RoomMusicViewController: BaseViewController {
+final class RoomMusicViewController: BaseViewController, UIDocumentPickerDelegate {
 
     private let roomId: String
 
@@ -492,14 +492,11 @@ final class RoomMusicViewController: BaseViewController {
 
     // MARK: - 本地文件选择
 
-extension RoomMusicViewController: UIDocumentPickerDelegate {
-
     func documentPicker(_ controller: UIDocumentPickerViewController,
                         didPickDocumentsAt urls: [URL]) {
         guard let url = urls.first else { return }
         uploadLocalMusic(at: url)
     }
-}
 
 // MARK: - 播放列表操作
 
