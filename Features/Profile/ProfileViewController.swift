@@ -678,7 +678,8 @@ final class ProfileViewController: BaseViewController {
             ("在线客服", "headphones", #selector(openCustomerService)),
             ("意见反馈", "square.and.pencil", #selector(openFeedback)),
             ("平台教学", "play.rectangle.on.rectangle", #selector(openPlatformTeaching)),
-            ("礼物活动", "gift", #selector(openGiftActivity))
+            ("礼物活动", "gift", #selector(openGiftActivity)),
+            ("游戏扩展", "gamecontroller", #selector(openGameExtras))
         ]
         for entry in entries {
             rows.addArrangedSubview(makeServiceRow(title: entry.0, icon: entry.1, action: entry.2))
@@ -742,6 +743,12 @@ final class ProfileViewController: BaseViewController {
 
     @objc private func openGiftActivity() {
         let controller = GiftActivityViewController()
+        controller.hidesBottomBarWhenPushed = true
+        navigationController?.pushViewController(controller, animated: true)
+    }
+
+    @objc private func openGameExtras() {
+        let controller = GameExtrasViewController()
         controller.hidesBottomBarWhenPushed = true
         navigationController?.pushViewController(controller, animated: true)
     }
