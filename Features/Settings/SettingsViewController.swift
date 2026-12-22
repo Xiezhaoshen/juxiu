@@ -75,7 +75,8 @@ final class SettingsViewController: BaseViewController {
             .init(title: "隐私设置"),
             .init(title: "黑名单"),
             .init(title: "帮助与反馈"),
-            .init(title: "清除缓存", value: "图片缓存")
+            .init(title: "清除缓存", value: "图片缓存"),
+            .init(title: "权限管理")
         ])
         list.onSelect = { [weak self] index in
             self?.handleContentTap(index)
@@ -88,7 +89,8 @@ final class SettingsViewController: BaseViewController {
         let list = MenuListView(items: [
             .init(title: "版本", value: "\(AppConfig.version)(\(AppConfig.build))"),
             .init(title: "检查更新"),
-            .init(title: "接口自检", value: "调试用")
+            .init(title: "接口自检", value: "调试用"),
+            .init(title: "关于我们")
         ])
         list.onSelect = { [weak self] index in
             switch index {
@@ -96,6 +98,8 @@ final class SettingsViewController: BaseViewController {
                 self?.navigationController?.pushViewController(AppUpdateViewController(), animated: true)
             case 2:
                 self?.navigationController?.pushViewController(DebugConsoleViewController(), animated: true)
+            case 3:
+                self?.navigationController?.pushViewController(AboutViewController(), animated: true)
             default:
                 break
             }
@@ -144,6 +148,8 @@ final class SettingsViewController: BaseViewController {
             navigationController?.pushViewController(HelpViewController(), animated: true)
         case 3:
             clearCache()
+        case 4:
+            navigationController?.pushViewController(PermissionSettingsViewController(), animated: true)
         default:
             break
         }

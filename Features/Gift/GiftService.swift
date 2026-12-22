@@ -73,15 +73,13 @@ enum GiftService {
         let idKey = (mode == .bag) ? "knapsackId" : "goodsId"
         let idValue = (mode == .bag) ? gift.knapsackId : gift.id
 
-        let endpoint = Endpoint(
-            path: path,
-            parameters: Endpoint.params(
-                ("othUserIds", recipientId),
-                ("goodsNum", count),
-                (idKey, idValue),
-                ("directId", roomId)
-            )
-        )
+        var params: [String: String] = [
+            "othUserIds": recipientId,
+            "goodsNum": "\(count)",
+            idKey: idValue
+        ]
+        if !roomId.isEmpty { params["directId"] = roomId }
+        let endpoint = Endpoint(path: path, parameters: params)
 
         try await APIClient.shared.requestVoid(endpoint)
 

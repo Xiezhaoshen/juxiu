@@ -1,4 +1,5 @@
 import UIKit
+import PhotosUI
 
 /// 语聊房设置(安卓 `ManagerRoomActivity` 的标题/公告/密码/礼物值开关)。
 final class RoomSettingsViewController: BaseViewController {
@@ -13,7 +14,11 @@ final class RoomSettingsViewController: BaseViewController {
     private let showGiftNumSwitch = UISwitch()
     private let automaticSwitch = UISwitch()
     private let saveButton = UIButton(type: .system)
+    private let coverView = UIImageView()
+    private let coverButton = UIButton(type: .system)
 
+    private var coverRemoteURL: String?
+    private var coverData: Data?
     private var isSaving = false
 
     init(roomId: String, current: JSONObject) {
@@ -48,6 +53,22 @@ final class RoomSettingsViewController: BaseViewController {
         configure(announcementField, placeholder: "房间公告")
         configure(passwordField, placeholder: "房间密码（留空清除）")
         configure(introductionField, placeholder: "房间简介")
+
+        coverView.contentMode = .scaleAspectFill
+        coverView.clipsToBounds = true
+        coverView.layer.cornerRadius = Theme.Metric.cornerLarge
+        coverView.backgroundColor = Theme.Color.surface
+        coverView.image = UIImage(systemName: "photo")
+        coverView.tintColor = Theme.Color.textTertiary
+        coverView.translatesAutoresizingMaskIntoConstraints = false
+        coverView.heightAnchor.constraint(equalToConstant: 150).isActive = true
+        stack.addArrangedSubview(coverView)
+
+        coverButton.setTitle("更换房间封面", for: .normal)
+        coverButton.titleLabel?.font = Theme.Font.footnote
+        coverButton.setTitleColor(Theme.Color.brand, for: .normal)
+        coverButton.addTarget(self, action: #selector(coverTapped), for: .touchUpInside)
+        stack.addArrangedSubview(coverButton)
 
         stack.addArrangedSubview(makeLabel("标题"))
         stack.addArrangedSubview(titleField)
@@ -88,6 +109,10 @@ final class RoomSettingsViewController: BaseViewController {
     }
 
     private func fill() {
+        if let image = current.string("image", "cover"), !image.isEmpty {
+            coverRemoteURL = image
+            coverView.setImage(url: URL(string: image))
+        }
         titleField.text = current.string("title")
         announcementField.text = current.string("announcement")
         passwordField.text = current.string("directPassword")
@@ -131,6 +156,15 @@ final class RoomSettingsViewController: BaseViewController {
         return row
     }
 
+    @objc private func coverTapped() {
+        var configuration = PHPickerConfiguration()
+        configuration.filter = .images
+        configuration.selectionLimit = 1
+        let picker = PHPickerViewController(configuration: configuration)
+        picker.delegate = self
+        present(picker, animated: true)
+    }
+
     @objc private func saveTapped() {
         guard !isSaving else { return }
         view.endEditing(true)
@@ -139,7 +173,7 @@ final class RoomSettingsViewController: BaseViewController {
         showLoading("保存中")
 
         let password = passwordField.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        let params: [String: String] = [
+        var params: [String: String] = [
             "title": titleField.text ?? "",
             "announcement": announcementField.text ?? "",
             "introduction": introductionField.text ?? "",
@@ -150,6 +184,13 @@ final class RoomSettingsViewController: BaseViewController {
 
         Task {
             do {
+                if let data = coverData {
+                    let url = try await Uploader.uploadImage(data, fileName: "room_cover.jpg")
+                    params["image"] = url
+                    coverData = nil
+                } else if let coverRemoteURL {
+                    params["image"] = coverRemoteURL
+                }
                 try await RoomManageService.updateSettings(roomId: roomId, params: params)
                 await MainActor.run {
                     self.isSaving = false
@@ -164,6 +205,34 @@ final class RoomSettingsViewController: BaseViewController {
                     self.hideLoading()
                     self.showError(error)
                 }
+            }
+        }
+    }
+}
+
+extension RoomSettingsViewController: PHPickerViewControllerDelegate {
+
+    func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
+        picker.dismiss(animated: true)
+        guard let provider = results.first?.itemProvider,
+              provider.canLoadObject(ofClass: UIImage.self) else { return }
+        provider.loadObject(ofClass: UIImage.self) { [weak self] object, error in
+            guard let self else { return }
+            if let error {
+                DispatchQueue.main.async {
+                    self.showToast("读取图片失败：\(error.localizedDescription)")
+                }
+                return
+            }
+            guard let image = object as? UIImage,
+                  let data = image.jpegData(compressionQuality: 0.85) else {
+                DispatchQueue.main.async { self.showToast("图片处理失败") }
+                return
+            }
+            DispatchQueue.main.async {
+                self.coverData = data
+                self.coverRemoteURL = nil
+                self.coverView.image = image
             }
         }
     }

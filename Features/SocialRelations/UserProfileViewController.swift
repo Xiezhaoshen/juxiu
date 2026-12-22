@@ -155,6 +155,7 @@ final class UserProfileViewController: BaseViewController {
         contentStack.addArrangedSubview(makeDynamicEntry())
         if !isSelf {
             contentStack.addArrangedSubview(makeGiftWallEntry())
+            contentStack.addArrangedSubview(makeSendGiftEntry())
             contentStack.addArrangedSubview(makeBlacklistEntry())
             contentStack.addArrangedSubview(makeReportEntry())
         }
@@ -366,6 +367,43 @@ final class UserProfileViewController: BaseViewController {
         let controller = MyGiftsViewController(userId: userId)
         controller.hidesBottomBarWhenPushed = true
         navigationController?.pushViewController(controller, animated: true)
+    }
+
+    private func makeSendGiftEntry() -> UIButton {
+        let button = UIButton(type: .custom)
+        configureEntryButton(button, title: "送礼物", action: #selector(sendGiftTapped))
+        return button
+    }
+
+    @objc private func sendGiftTapped() {
+        guard !userId.isEmpty else { return }
+        guard AuthManager.shared.isLoggedIn else {
+            showToast("请先登录")
+            return
+        }
+        let panel = GiftPanelView()
+        panel.onSend = { [weak self] gift, count in
+            guard let self else { return }
+            self.showLoading("赠送中")
+            Task {
+                do {
+                    let result = try await GiftService.send(gift: gift,
+                                                            recipientId: self.userId,
+                                                            count: count,
+                                                            roomId: "")
+                    await MainActor.run {
+                        self.hideLoading()
+                        self.showToast("已赠送 \(result.giftName) × \(result.count)")
+                    }
+                } catch {
+                    await MainActor.run {
+                        self.hideLoading()
+                        self.showError(error)
+                    }
+                }
+            }
+        }
+        panel.present(in: view)
     }
 
     private func makeReportEntry() -> UIButton {
