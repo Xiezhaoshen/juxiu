@@ -298,6 +298,15 @@ final class GuildDetailViewController: BaseViewController {
             contentStack.addArrangedSubview(manageButton)
         }
 
+        if guild.isJoined {
+            contentStack.addArrangedSubview(makeActionButton(
+                title: "公会房间", action: #selector(openRooms)
+            ))
+            contentStack.addArrangedSubview(makeActionButton(
+                title: "公会流水", action: #selector(openRoomsIncome)
+            ))
+        }
+
         if !guild.isJoined {
             let joinButton = UIButton(type: .system)
             joinButton.setTitle("申请加入", for: .normal)
@@ -410,11 +419,35 @@ final class GuildDetailViewController: BaseViewController {
         return row
     }
 
+    private func makeActionButton(title: String, action: Selector) -> UIButton {
+        let button = UIButton(type: .system)
+        button.setTitle(title, for: .normal)
+        button.titleLabel?.font = Theme.Font.title
+        button.setTitleColor(Theme.Color.textPrimary, for: .normal)
+        button.backgroundColor = Theme.Color.surface
+        button.layer.cornerRadius = 24
+        button.heightAnchor.constraint(equalToConstant: 48).isActive = true
+        button.addTarget(self, action: action, for: .touchUpInside)
+        return button
+    }
+
     @objc private func openManage() {
         navigationController?.pushViewController(
             GuildManageViewController(unionId: guild.id),
             animated: true
         )
+    }
+
+    @objc private func openRooms() {
+        let controller = GuildRoomsViewController(unionId: guild.id)
+        controller.hidesBottomBarWhenPushed = true
+        navigationController?.pushViewController(controller, animated: true)
+    }
+
+    @objc private func openRoomsIncome() {
+        let controller = GuildIncomeRecordsViewController(unionId: guild.id)
+        controller.hidesBottomBarWhenPushed = true
+        navigationController?.pushViewController(controller, animated: true)
     }
 
     @objc private func applyJoin() {
