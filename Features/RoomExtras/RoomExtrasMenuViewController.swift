@@ -178,6 +178,9 @@ final class RoomExtrasMenuViewController: BaseViewController {
         contentItems.append(.init(title: "福利活动"))
         contentHandlers.append { [weak self] in self?.openGiftEvent() }
 
+        contentItems.append(.init(title: "分享房间"))
+        contentHandlers.append { [weak self] in self?.openShareRoom() }
+
         contentItems.append(.init(title: "房间榜单"))
         contentHandlers.append { [weak self] in self?.openRanking() }
 
@@ -439,6 +442,11 @@ final class RoomExtrasMenuViewController: BaseViewController {
 
     private func openGiftEvent() {
         push(GiftEventViewController())
+    }
+
+    private func openShareRoom() {
+        let title = currentDetail.string("title", "roomTitle") ?? "直播间"
+        push(RoomShareViewController(roomId: roomId, roomTitle: title))
     }
 
     private func openRanking() {
