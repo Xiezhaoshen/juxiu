@@ -33,6 +33,11 @@ final class DynamicDetailViewController: BaseViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         title = "动态详情"
+        if post.userId != (AuthManager.shared.currentUser?.id ?? "") {
+            navigationItem.rightBarButtonItem = UIBarButtonItem(
+                title: "举报", style: .plain, target: self, action: #selector(reportTapped)
+            )
+        }
         setupUI()
         tableView.tableHeaderView = makeHeader()
         Task { await loadComments() }
@@ -225,6 +230,15 @@ final class DynamicDetailViewController: BaseViewController {
                 showError(error)
             }
         }
+    }
+
+    @objc private func reportTapped() {
+        guard !post.id.isEmpty else { return }
+        let controller = ReportViewController(type: .dynamic,
+                                              userId: post.userId,
+                                              resourceId: post.id)
+        controller.hidesBottomBarWhenPushed = true
+        navigationController?.pushViewController(controller, animated: true)
     }
 
     @objc private func sendTapped() {
