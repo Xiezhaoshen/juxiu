@@ -9,16 +9,49 @@ extension API {
     }
 }
 
+/// 兑换币种。
+///
+/// - `diamond`: 钻石(`diamondNum`) → 金币,接口 `goldExchange`
+/// - `starDiamond`: 星钻(`beDiamondNum`) → 金币,接口 `goldExchangeTwo`
+enum ExchangeKind: Int, CaseIterable {
+    case diamond = 0
+    case starDiamond = 1
+
+    var title: String {
+        self == .diamond ? "钻石兑换" : "星钻兑换"
+    }
+
+    var unitName: String {
+        self == .diamond ? "钻石" : "星钻"
+    }
+
+    var balanceKey: String {
+        self == .diamond ? "diamondNum" : "beDiamondNum"
+    }
+
+    var path: String {
+        self == .diamond ? API.Exchange.diamondToGoldOne : API.Exchange.diamondToGold
+    }
+}
+
 enum ExchangeService {
 
-    /// 星钻余额。来自 `user/userExtend/getUserMoney`。
-    static func loadDiamondBalance() async throws -> Double {
-        let raw = try await APIClient.shared.request(
-            Endpoint(path: API.Account.myMoney, method: .get),
-            as: JSONObject.self
-        )
-        let nested = raw.object("userExtend", "user") ?? raw
-        return nested.double("diamondNum", "diamond_num") ?? 0
+    /// 兑换币种余额。优先 `user/userExtend/getUserMoney`,失败时回退
+    /// `user/userExtend/detail`。
+    static func loadBalance(kind: ExchangeKind) async throws -> Double {
+        do {
+            let raw = try await APIClient.shared.request(
+                Endpoint(path: API.Account.myMoney, method: .get),
+                as: JSONObject.self
+            )
+            let nested = raw.object("userExtend", "user") ?? raw
+            return nested.double(kind.balanceKey) ?? 0
+        } catch {
+            Log.warn("getUserMoney 失败,回退 userExtend/detail:\(error.localizedDescription)")
+        }
+        let detail = try await UserExtendService.fetchDetail()
+        let nested = detail.object("userExtend", "user") ?? detail
+        return nested.double(kind.balanceKey) ?? 0
     }
 
     /// 兑换档位:复用充值菜单 `type=2`(安卓同款)。
@@ -52,18 +85,10 @@ enum ExchangeService {
         }
     }
 
-    static func exchange(diamonds: Double) async throws {
+    /// 兑换(`goldExchange` / `goldExchangeTwo` 由 `kind` 决定)。
+    static func exchange(kind: ExchangeKind, diamonds: Double) async throws {
         try await APIClient.shared.requestVoid(
-            Endpoint(path: API.Exchange.diamondToGold,
-                     method: .get,
-                     parameters: Endpoint.params(("diamondNum", ExchangeFormatter.number(diamonds))))
-        )
-    }
-
-    /// 钻石(非星钻)兑换金币。安卓 `URL_USERACCOUNT_EXCHANGE`。
-    static func exchangeDiamond(diamonds: Double) async throws {
-        try await APIClient.shared.requestVoid(
-            Endpoint(path: API.Exchange.diamondToGoldOne,
+            Endpoint(path: kind.path,
                      method: .get,
                      parameters: Endpoint.params(("diamondNum", ExchangeFormatter.number(diamonds))))
         )

@@ -1,11 +1,13 @@
 import UIKit
 
-/// 星钻兑换星币。对应安卓 `ExchangeRoseActivity`(type=2)。
+/// 钻石 / 星钻兑换金币。对应安卓 `ExchangeRoseActivity`(type=1/2)。
 /// 入口:钱包 → 兑换;成功页用系统弹窗提示。
 final class ExchangeViewController: BaseViewController {
 
     private let scrollView = UIScrollView()
     private let contentStack = UIStackView()
+    private let modeControl = UISegmentedControl(items: ExchangeKind.allCases.map(\.title))
+    private let balanceTitleLabel = UILabel()
     private let balanceLabel = UILabel()
     private let amountField = UITextField()
     private let hintLabel = UILabel()
@@ -13,6 +15,7 @@ final class ExchangeViewController: BaseViewController {
     private var collectionView: UICollectionView!
     private let exchangeButton = WithdrawUI.primaryButton(title: "立即兑换")
 
+    private var kind: ExchangeKind = .starDiamond
     private var options: [ExchangeOption] = []
     private var selectedIndex: Int?
     private var balance: Double = 0
@@ -23,7 +26,7 @@ final class ExchangeViewController: BaseViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        navigationItem.title = "星钻兑换"
+        navigationItem.title = "兑换"
         setupUI()
         loadAll(showLoader: true)
     }
@@ -58,11 +61,18 @@ final class ExchangeViewController: BaseViewController {
             contentStack.trailingAnchor.constraint(equalTo: scrollView.frameLayoutGuide.trailingAnchor, constant: -16)
         ])
 
+        modeControl.selectedSegmentIndex = kind == .diamond ? 0 : 1
+        modeControl.selectedSegmentTintColor = Theme.Color.brand
+        modeControl.setTitleTextAttributes([.foregroundColor: UIColor.white], for: .selected)
+        modeControl.setTitleTextAttributes([.foregroundColor: Theme.Color.textSecondary], for: .normal)
+        modeControl.addTarget(self, action: #selector(modeChanged), for: .valueChanged)
+        contentStack.addArrangedSubview(modeControl)
+
         let balanceCard = UIView()
         balanceCard.backgroundColor = Theme.Color.surface
         balanceCard.layer.cornerRadius = Theme.Metric.cornerLarge
-        let titleLabel = UILabel()
-        titleLabel.text = "星钻余额"
+        let titleLabel = balanceTitleLabel
+        titleLabel.text = "\(kind.unitName)余额"
         titleLabel.font = Theme.Font.footnote
         titleLabel.textColor = Theme.Color.textSecondary
         titleLabel.translatesAutoresizingMaskIntoConstraints = false
@@ -89,7 +99,7 @@ final class ExchangeViewController: BaseViewController {
         amountField.leftView = UIView(frame: CGRect(x: 0, y: 0, width: 14, height: 1))
         amountField.leftViewMode = .always
         amountField.attributedPlaceholder = NSAttributedString(
-            string: "输入星钻数量",
+            string: "输入\(kind.unitName)数量",
             attributes: [.foregroundColor: Theme.Color.textTertiary]
         )
         amountField.inputAccessoryView = WithdrawUI.numericKeyboardToolbar(
@@ -114,7 +124,7 @@ final class ExchangeViewController: BaseViewController {
         hintLabel.font = Theme.Font.caption
         hintLabel.textColor = Theme.Color.textTertiary
         hintLabel.numberOfLines = 0
-        hintLabel.text = "起兑数量：\(ExchangeFormValidator.minimum) 星钻"
+        hintLabel.text = "起兑数量：\(ExchangeFormValidator.minimum) \(kind.unitName)"
         contentStack.addArrangedSubview(hintLabel)
 
         contentStack.addArrangedSubview(WithdrawUI.sectionTitle("快捷档位"))
@@ -142,7 +152,7 @@ final class ExchangeViewController: BaseViewController {
 
     private func loadAll(showLoader: Bool) {
         guard AuthManager.shared.isLoggedIn else {
-            if showLoader { navigationItem.title = "星钻兑换" }
+            if showLoader { navigationItem.title = "兑换" }
             return
         }
         guard !isLoading else { return }
@@ -151,7 +161,7 @@ final class ExchangeViewController: BaseViewController {
 
         Task {
             async let optionsTask = ExchangeService.loadOptions()
-            async let balanceTask = ExchangeService.loadDiamondBalance()
+            async let balanceTask = ExchangeService.loadBalance(kind: kind)
             async let rateTask = ExchangeService.loadRate()
 
             do {
@@ -181,7 +191,7 @@ final class ExchangeViewController: BaseViewController {
 
     private func refreshBalance() async {
         do {
-            let balance = try await ExchangeService.loadDiamondBalance()
+            let balance = try await ExchangeService.loadBalance(kind: kind)
             await MainActor.run {
                 self.balance = balance
                 self.render()
@@ -193,10 +203,11 @@ final class ExchangeViewController: BaseViewController {
 
     private func render() {
         balanceLabel.text = "\(ExchangeFormatter.number(balance))"
+        balanceTitleLabel.text = "\(kind.unitName)余额"
         if let rate, rate > 0 {
-            hintLabel.text = "1 星钻 = \(ExchangeFormatter.number(rate)) 星币 · 起兑数量：\(ExchangeFormValidator.minimum) 星钻"
+            hintLabel.text = "1 \(kind.unitName) = \(ExchangeFormatter.number(rate)) 金币 · 起兑数量：\(ExchangeFormValidator.minimum) \(kind.unitName)"
         } else {
-            hintLabel.text = "起兑数量：\(ExchangeFormValidator.minimum) 星钻"
+            hintLabel.text = "起兑数量：\(ExchangeFormValidator.minimum) \(kind.unitName)"
         }
         let enabled = !isSubmitting && !options.isEmpty
         exchangeButton.isEnabled = enabled
@@ -207,6 +218,22 @@ final class ExchangeViewController: BaseViewController {
 
     @objc private func dismissKeyboard() {
         view.endEditing(true)
+    }
+
+    @objc private func modeChanged() {
+        let newKind = ExchangeKind(rawValue: modeControl.selectedSegmentIndex) ?? .starDiamond
+        guard newKind != kind else { return }
+        kind = newKind
+        selectedIndex = nil
+        amountField.text = ""
+        balance = 0
+        amountField.attributedPlaceholder = NSAttributedString(
+            string: "输入\(kind.unitName)数量",
+            attributes: [.foregroundColor: Theme.Color.textTertiary]
+        )
+        collectionView?.reloadData()
+        render()
+        Task { await refreshBalance() }
     }
 
     @objc private func amountChanged() {
@@ -249,7 +276,7 @@ final class ExchangeViewController: BaseViewController {
         let expected = rate.map { ExchangeFormatter.number(diamonds * $0) } ?? "按后端比例计算"
         let alert = UIAlertController(
             title: "确认兑换",
-            message: "消耗 \(ExchangeFormatter.number(diamonds)) 星钻，预计获得 \(expected) 星币",
+            message: "消耗 \(ExchangeFormatter.number(diamonds)) \(kind.unitName)，预计获得 \(expected) 金币",
             preferredStyle: .alert
         )
         alert.addAction(UIAlertAction(title: "取消", style: .cancel))
@@ -266,9 +293,9 @@ final class ExchangeViewController: BaseViewController {
 
         Task {
             do {
-                try await ExchangeService.exchange(diamonds: diamonds)
+                try await ExchangeService.exchange(kind: kind, diamonds: diamonds)
                 do {
-                    let balance = try await ExchangeService.loadDiamondBalance()
+                    let balance = try await ExchangeService.loadBalance(kind: kind)
                     await MainActor.run {
                         self.balance = balance
                         self.isSubmitting = false

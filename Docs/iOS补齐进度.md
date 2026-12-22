@@ -33,7 +33,7 @@
 | 音乐库删除 | `music/music/deleteMusic` | `Features/RoomExtras/RoomMusicViewController.swift` |
 | 资质/随机昵称 | 资质证明列表、随机昵称 | `Features/SettingsExtras/QualificationListViewController.swift`、`Features/ProfileEdit/EditNameViewController.swift` |
 | 游戏/大转盘 | 游戏列表、右侧游戏、开始/停止/结束、游戏麦位；大转盘列表/抽奖次数/抽奖/记录 | `Features/RoomExtras/RoomGame*`、`RoomTurnplate*` |
-| 兑换补充 | `bill/integralBill/goldExchange` 服务封装 | `Features/Exchange/ExchangeService.swift` |
+| 兑换 | 兑换页支持「钻石兑换」(`goldExchange`) / 「星钻兑换」(`goldExchangeTwo`)，分别读 `diamondNum` / `beDiamondNum` | `Features/Exchange/*` |
 | 上传签名/三方绑定 | COS/STS 签名、`bindOpenId`/`bindWxOpenId` 服务封装；直传与微信绑定受阻于外部 SDK | `Features/SettingsExtras/MiscService.swift`、`UserExtendService.swift` |
 | 海底探险 | 完整玩法：露珠/海洋生物配置、50s 下注 + 10s 探险倒计时、批量下注（JSON body）、开奖结果、IM `sync_seabed_rewards` 同步、露珠兑换、消费/探险记录、规则 | `Features/RoomSeabed/*` |
 | 广场动态 | 点赞/关注、按用户筛选（我的动态/TA 的动态）、举报；评论回复（`queryCommentReply` / `writeReply`，展开/收起、回复某条评论或回复） | `Features/Square/*`、`Features/Report/*` |

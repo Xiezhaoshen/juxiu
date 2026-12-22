@@ -42,9 +42,9 @@ enum ExchangeError: LocalizedError, Equatable {
         switch self {
         case .amountRequired: return "请输入兑换数量"
         case .invalidAmount: return "请输入正确的兑换数量"
-        case .belowMinimum(let minimum): return "起兑数量：\(minimum) 星钻"
+        case .belowMinimum(let minimum): return "起兑数量：\(minimum)"
         case .exceedsBalance(let available):
-            return "星钻余额不足，当前可用 \(ExchangeFormatter.number(available)) 星钻"
+            return "余额不足，当前可用 \(ExchangeFormatter.number(available))"
         case .rateUnavailable: return "兑换比例暂不可用，请稍后再试"
         }
     }
