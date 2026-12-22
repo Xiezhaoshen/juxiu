@@ -22,8 +22,15 @@ final class PeerageViewController: BaseViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         title = "爵位"
+        navigationItem.rightBarButtonItem = UIBarButtonItem(
+            title: "设置称号", style: .plain, target: self, action: #selector(kingNameTapped)
+        )
         setupUI()
         Task { await load() }
+    }
+
+    @objc private func kingNameTapped() {
+        navigationController?.pushViewController(KingNameViewController(), animated: true)
     }
 
     private func setupUI() {

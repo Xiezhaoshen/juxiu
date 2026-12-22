@@ -95,7 +95,6 @@ final class MessageItemTests: XCTestCase {
 
     func testCategoryPaths() {
         XCTAssertEqual(MessageCategory.interaction.path, API.Message.interactionList)
-        XCTAssertEqual(MessageCategory.interaction.path, API.Message.interactionList)
         XCTAssertEqual(MessageCategory.system.path, API.Message.systemList)
     }
 

@@ -57,6 +57,7 @@ final class SettingsViewController: BaseViewController {
 
     private func buildAccountSection() {
         let list = MenuListView(items: [
+            .init(title: "账号安全"),
             .init(title: "修改登录密码"),
             .init(title: "青少年模式"),
             .init(title: "注销账号"),
@@ -85,12 +86,19 @@ final class SettingsViewController: BaseViewController {
 
     private func buildAboutSection() {
         let list = MenuListView(items: [
-            .init(title: "版本", value: "\(AppConfig.version)(\(AppConfig.build))", showsChevron: false),
+            .init(title: "版本", value: "\(AppConfig.version)(\(AppConfig.build))"),
+            .init(title: "检查更新"),
             .init(title: "接口自检", value: "调试用")
         ])
         list.onSelect = { [weak self] index in
-            guard index == 1 else { return }
-            self?.navigationController?.pushViewController(DebugConsoleViewController(), animated: true)
+            switch index {
+            case 0, 1:
+                self?.navigationController?.pushViewController(AppUpdateViewController(), animated: true)
+            case 2:
+                self?.navigationController?.pushViewController(DebugConsoleViewController(), animated: true)
+            default:
+                break
+            }
         }
         aboutSection = list
         contentStack.addArrangedSubview(list)
@@ -112,12 +120,14 @@ final class SettingsViewController: BaseViewController {
 
         switch index {
         case 0:
-            navigationController?.pushViewController(ModifyPasswordViewController(), animated: true)
+            navigationController?.pushViewController(AccountSafeViewController(), animated: true)
         case 1:
-            navigationController?.pushViewController(TeenModeViewController(), animated: true)
+            navigationController?.pushViewController(ModifyPasswordViewController(), animated: true)
         case 2:
-            navigationController?.pushViewController(AccountDeletionViewController(), animated: true)
+            navigationController?.pushViewController(TeenModeViewController(), animated: true)
         case 3:
+            navigationController?.pushViewController(AccountDeletionViewController(), animated: true)
+        case 4:
             confirmLogout()
         default:
             break

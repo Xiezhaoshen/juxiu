@@ -25,6 +25,8 @@ final class ProfileViewController: BaseViewController {
             case profileEdit
             case searchFriends
             case social
+            case points
+            case gifts
         }
     }
 
@@ -55,6 +57,8 @@ final class ProfileViewController: BaseViewController {
     private let menuItems: [MenuItem] = [
         .init(title: "我的钱包", subtitle: "充值 / 提现", action: .wallet),
         .init(title: "账单", subtitle: "金币 · 星钻 · 充值", action: .bill),
+        .init(title: "积分明细", subtitle: "积分收入 / 支出", action: .points),
+        .init(title: "我的礼物", subtitle: "收到的礼物", action: .gifts),
         .init(title: "我的等级", subtitle: "财富 / 魅力", action: .level),
         .init(title: "爵位", subtitle: nil, action: .peerage),
         .init(title: "装扮中心", subtitle: "头像框 / 座驾 / 铭牌", action: .dress),
@@ -413,11 +417,9 @@ final class ProfileViewController: BaseViewController {
         contentStack.addArrangedSubview(menuCard)
     }
 
-    /// 「我的服务」八宫格。
-    ///
-    /// 安卓是 2 行 × 4 列,圆形彩色图标 + 下方文字。
-    /// 入口顺序照抄安卓:我的房间 / 开播记录 / 我的等级 / 贵族爵位 /
-    ///                   公会广场 / 我的装扮 / 我的推广 / 我的动态
+    /// 「我的服务」。顺序照抄安卓 `MineFragment.commonlyTitle`:
+    /// 我的等级 / 贵族爵位 / 我的动态 / 我的装扮 / 主播中心 / 公会广场。
+    /// (我的房间/开播记录/我的推广收进主播中心)
     private func makeServiceGrid() -> UIView {
         let card = UIView()
         card.backgroundColor = UIColor(hex: 0x0C2A1D)
@@ -431,14 +433,12 @@ final class ProfileViewController: BaseViewController {
         card.addSubview(title)
 
         let entries: [(String, String, UInt32)] = [
-            ("我的房间", "house.fill", 0x8A5A22),
-            ("开播记录", "list.bullet.rectangle", 0x1F6B4A),
             ("我的等级", "crown.fill", 0x3B3F8F),
             ("贵族爵位", "crown", 0x8F2B4A),
-            ("公会广场", "person.2.fill", 0x2B3F8F),
+            ("我的动态", "star.fill", 0x8A6A22),
             ("我的装扮", "sparkles", 0x8F2B3A),
-            ("我的推广", "megaphone.fill", 0x1F5B4A),
-            ("我的动态", "star.fill", 0x8A6A22)
+            ("主播中心", "video.circle.fill", 0x1F6B4A),
+            ("公会广场", "person.2.fill", 0x2B3F8F)
         ]
 
         var rows: [UIStackView] = []
@@ -525,36 +525,13 @@ final class ProfileViewController: BaseViewController {
     }
 
     /// 我的服务八宫格。顺序照抄安卓:
-    /// 我的房间 / 开播记录 / 我的等级 / 贵族爵位 / 公会广场 / 我的装扮 / 我的推广 / 我的动态。
     @objc private func serviceItemTapped(_ sender: UIButton) {
         switch sender.tag {
-        case 2:
-            navigationController?.pushViewController(LevelViewController(), animated: true)
-        case 3:
-            navigationController?.pushViewController(PeerageViewController(), animated: true)
-        case 4:
-            navigationController?.pushViewController(GuildListViewController(), animated: true)
-        case 5:
-            navigationController?.pushViewController(DressViewController(), animated: true)
-        case 6:
-            guard AuthManager.shared.isLoggedIn else {
-                showToast("请先登录")
-                return
-            }
-            navigationController?.pushViewController(InviteCenterViewController(), animated: true)
         case 0:
-            guard AuthManager.shared.isLoggedIn else {
-                showToast("请先登录")
-                return
-            }
-            navigationController?.pushViewController(MyRoomsViewController(), animated: true)
+            navigationController?.pushViewController(LevelViewController(), animated: true)
         case 1:
-            guard AuthManager.shared.isLoggedIn else {
-                showToast("请先登录")
-                return
-            }
-            navigationController?.pushViewController(BroadcastRecordsViewController(), animated: true)
-        case 7:
+            navigationController?.pushViewController(PeerageViewController(), animated: true)
+        case 2:
             guard AuthManager.shared.isLoggedIn else {
                 showToast("请先登录")
                 return
@@ -563,6 +540,21 @@ final class ProfileViewController: BaseViewController {
                 SquareViewController(userId: "", showsFeedTabs: false, showsCompose: true),
                 animated: true
             )
+        case 3:
+            navigationController?.pushViewController(DressViewController(), animated: true)
+        case 4:
+            guard AuthManager.shared.isLoggedIn else {
+                showToast("请先登录")
+                return
+            }
+            // 安卓在入口处校验已加入公会(union_id 非空)才让进主播中心。
+            guard let union = snapshot?.unionName, !union.isEmpty else {
+                showToast("请先加入公会，才能进入主播中心")
+                return
+            }
+            navigationController?.pushViewController(AnchorCenterViewController(), animated: true)
+        case 5:
+            navigationController?.pushViewController(GuildListViewController(), animated: true)
         default:
             break
         }
@@ -684,7 +676,8 @@ final class ProfileViewController: BaseViewController {
         let entries: [(String, String, Selector)] = [
             ("认证中心", "checkmark.seal", #selector(openCertification)),
             ("在线客服", "headphones", #selector(openCustomerService)),
-            ("意见反馈", "square.and.pencil", #selector(openFeedback))
+            ("意见反馈", "square.and.pencil", #selector(openFeedback)),
+            ("平台教学", "play.rectangle.on.rectangle", #selector(openPlatformTeaching))
         ]
         for entry in entries {
             rows.addArrangedSubview(makeServiceRow(title: entry.0, icon: entry.1, action: entry.2))
@@ -752,6 +745,10 @@ final class ProfileViewController: BaseViewController {
 
     @objc private func openFeedback() {
         navigationController?.pushViewController(FeedbackViewController(), animated: true)
+    }
+
+    @objc private func openPlatformTeaching() {
+        navigationController?.pushViewController(PlatformTeachingViewController(), animated: true)
     }
 
     private func makeMenuRow(_ item: MenuItem) -> UIButton {
@@ -915,6 +912,20 @@ final class ProfileViewController: BaseViewController {
 
         case .bill:
             navigationController?.pushViewController(BillListViewController(), animated: true)
+
+        case .points:
+            guard AuthManager.shared.isLoggedIn else {
+                showToast("请先登录")
+                return
+            }
+            navigationController?.pushViewController(PointDetailsViewController(), animated: true)
+
+        case .gifts:
+            guard AuthManager.shared.isLoggedIn else {
+                showToast("请先登录")
+                return
+            }
+            navigationController?.pushViewController(MyGiftsViewController(), animated: true)
 
         case .settings:
             navigationController?.pushViewController(SettingsViewController(), animated: true)

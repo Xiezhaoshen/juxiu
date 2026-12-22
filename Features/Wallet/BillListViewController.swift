@@ -93,6 +93,7 @@ final class BillListViewController: BaseViewController {
             let page = try await APIClient.shared.request(
                 Endpoint(
                     path: kind.path,
+                    method: .get,
                     parameters: Endpoint.params(("monthDay", Self.currentMonth()))
                 ),
                 as: PageResult<JSONObject>.self

@@ -38,9 +38,10 @@ final class InviteCenterViewController: BaseViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         navigationItem.title = "推广中心"
-        navigationItem.rightBarButtonItem = UIBarButtonItem(
-            title: "规则", style: .plain, target: self, action: #selector(ruleTapped)
-        )
+        navigationItem.rightBarButtonItems = [
+            UIBarButtonItem(title: "规则", style: .plain, target: self, action: #selector(ruleTapped)),
+            UIBarButtonItem(title: "收益", style: .plain, target: self, action: #selector(earningsTapped))
+        ]
         setupUI()
         loadHeader(showLoader: true)
         loadList(reset: true)
@@ -369,6 +370,12 @@ final class InviteCenterViewController: BaseViewController {
             return
         }
         let controller = InviteShareViewController(account: account)
+        controller.hidesBottomBarWhenPushed = true
+        navigationController?.pushViewController(controller, animated: true)
+    }
+
+    @objc private func earningsTapped() {
+        let controller = InvitationEarningsViewController()
         controller.hidesBottomBarWhenPushed = true
         navigationController?.pushViewController(controller, animated: true)
     }

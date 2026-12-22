@@ -157,7 +157,7 @@ extension GuildService {
     /// 没提交过时 `data` 为空。
     static func fetchApplyDetail() async throws -> Guild? {
         let raw = try await APIClient.shared.requestOptional(
-            Endpoint(path: API.Guild.applyDetail),
+            Endpoint(path: API.Guild.applyDetail, method: .get),
             as: JSONObject.self
         )
         guard let raw, !raw.isEmpty else { return nil }

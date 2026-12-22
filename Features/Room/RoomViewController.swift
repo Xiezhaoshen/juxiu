@@ -21,6 +21,7 @@ final class RoomViewController: BaseViewController {
     // MARK: - 视图
 
     private let videoContainer = UIView()
+    private let roomBackdropView = UIImageView()
     private let closeButton = UIButton(type: .system)
     private let titleLabel = UILabel()
     private let onlineLabel = UILabel()
@@ -28,6 +29,7 @@ final class RoomViewController: BaseViewController {
     private let wishButton = UIButton(type: .system)
     private let redPacketButton = UIButton(type: .system)
     private let giftRecordButton = UIButton(type: .system)
+    private let extrasButton = UIButton(type: .system)
     private let chatTableView = UITableView(frame: .zero, style: .plain)
     private let inputField = UITextField()
     private let giftButton = UIButton(type: .system)
@@ -100,6 +102,19 @@ final class RoomViewController: BaseViewController {
         videoContainer.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(videoContainer)
 
+        // 房间背景垫在 TRTC 画面/麦位网格下面;有背景图时显示。
+        roomBackdropView.contentMode = .scaleAspectFill
+        roomBackdropView.clipsToBounds = true
+        roomBackdropView.isHidden = true
+        roomBackdropView.translatesAutoresizingMaskIntoConstraints = false
+        videoContainer.addSubview(roomBackdropView)
+        NSLayoutConstraint.activate([
+            roomBackdropView.topAnchor.constraint(equalTo: videoContainer.topAnchor),
+            roomBackdropView.leadingAnchor.constraint(equalTo: videoContainer.leadingAnchor),
+            roomBackdropView.trailingAnchor.constraint(equalTo: videoContainer.trailingAnchor),
+            roomBackdropView.bottomAnchor.constraint(equalTo: videoContainer.bottomAnchor)
+        ])
+
         closeButton.setImage(UIImage(systemName: "xmark"), for: .normal)
         closeButton.tintColor = .white
         closeButton.addTarget(self, action: #selector(closeTapped), for: .touchUpInside)
@@ -156,6 +171,15 @@ final class RoomViewController: BaseViewController {
         giftRecordButton.addTarget(self, action: #selector(giftRecordButtonTapped), for: .touchUpInside)
         giftRecordButton.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(giftRecordButton)
+
+        extrasButton.setTitle("更多", for: .normal)
+        extrasButton.titleLabel?.font = Theme.Font.caption
+        extrasButton.setTitleColor(.white, for: .normal)
+        extrasButton.backgroundColor = UIColor(hex: 0x3A3F55, alpha: 0.9)
+        extrasButton.layer.cornerRadius = 12
+        extrasButton.addTarget(self, action: #selector(extrasButtonTapped), for: .touchUpInside)
+        extrasButton.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(extrasButton)
 
         // 上下滑切房的手势挂在整个视图上(而不是只挂公屏),
         // 否则用户在视频区滑动时切不了房。`cancelsTouchesInView = false`
@@ -237,6 +261,11 @@ final class RoomViewController: BaseViewController {
             giftRecordButton.widthAnchor.constraint(equalToConstant: 64),
             giftRecordButton.heightAnchor.constraint(equalToConstant: 24),
 
+            extrasButton.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -12),
+            extrasButton.topAnchor.constraint(equalTo: giftRecordButton.bottomAnchor, constant: 6),
+            extrasButton.widthAnchor.constraint(equalToConstant: 64),
+            extrasButton.heightAnchor.constraint(equalToConstant: 24),
+
             chatTableView.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 12),
             chatTableView.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -80),
             chatTableView.topAnchor.constraint(equalTo: giftBanner.bottomAnchor, constant: 8),
@@ -290,6 +319,16 @@ final class RoomViewController: BaseViewController {
         self.detail = detail
         titleLabel.text = detail.title.isEmpty ? "直播间 \(roomId)" : detail.title
         onlineLabel.text = "\(detail.onlineCount) 人在看"
+
+        // 房间背景(后端 `directDetail` 会带 backdropImg)
+        if let backdrop = detail.raw.string("backdropImg"),
+           !backdrop.isEmpty,
+           let url = URL(string: backdrop) {
+            roomBackdropView.setImage(url: url)
+            roomBackdropView.isHidden = false
+        } else {
+            roomBackdropView.isHidden = true
+        }
 
         // 能力模型:房型只用来查默认值,真正驱动 UI 的是这组开关
         let overrides = detail.raw.object("ability", "roomAbility")?.raw
@@ -637,6 +676,40 @@ final class RoomViewController: BaseViewController {
     @objc private func giftRecordButtonTapped() {
         let controller = RoomGiftRecordsViewController(roomId: roomId)
         let nav = UINavigationController(rootViewController: controller)
+        if let sheet = nav.sheetPresentationController {
+            sheet.detents = [.medium(), .large()]
+            sheet.prefersGrabberVisible = true
+        }
+        present(nav, animated: true)
+    }
+
+    @objc private func extrasButtonTapped() {
+        guard let detail else { return }
+
+        let role = RoomRole(userIdentity: detail.userIdentity)
+        let currentUserId = TokenStore.shared.userId ?? ""
+        let isHost = detail.userIdentity == 0
+            || (!detail.anchorUserId.isEmpty && detail.anchorUserId == currentUserId)
+        let isAdmin = role == .admin
+
+        let menu = RoomExtrasMenuViewController(
+            roomId: roomId,
+            isHost: isHost,
+            isAdmin: isAdmin,
+            currentBackdropId: detail.raw.string("directBackdropId", "backdropId")
+        )
+        menu.onClearScreen = { [weak self] in
+            self?.messages.removeAll()
+            self?.chatTableView.reloadData()
+        }
+        menu.onBackdropApplied = { [weak self] backdrop in
+            guard let self, let url = backdrop.imageURL.flatMap(URL.init(string:)) else { return }
+            self.roomBackdropView.setImage(url: url)
+            self.roomBackdropView.isHidden = false
+            self.showToast("房间背景已更新")
+        }
+
+        let nav = UINavigationController(rootViewController: menu)
         if let sheet = nav.sheetPresentationController {
             sheet.detents = [.medium(), .large()]
             sheet.prefersGrabberVisible = true

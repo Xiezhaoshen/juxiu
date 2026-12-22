@@ -37,6 +37,8 @@ final class UserProfileViewController: BaseViewController {
     private let detailLabel = UILabel()
     private let voiceButton = UIButton(type: .custom)
     private let friendEntry = UIButton(type: .custom)
+    private var blacklistButton: UIButton?
+    private var isShielding = false
 
     private var albumSection: UIView?
     private let albumEmptyLabel = UILabel()
@@ -147,6 +149,8 @@ final class UserProfileViewController: BaseViewController {
         contentStack.addArrangedSubview(makeFriendEntry())
         contentStack.addArrangedSubview(makeDynamicEntry())
         if !isSelf {
+            contentStack.addArrangedSubview(makeGiftWallEntry())
+            contentStack.addArrangedSubview(makeBlacklistEntry())
             contentStack.addArrangedSubview(makeReportEntry())
         }
         contentStack.addArrangedSubview(makeAlbumSection())
@@ -275,10 +279,63 @@ final class UserProfileViewController: BaseViewController {
         return button
     }
 
+    private func makeGiftWallEntry() -> UIButton {
+        let button = UIButton(type: .custom)
+        configureEntryButton(button, title: "TA 的礼物", action: #selector(giftWallTapped))
+        return button
+    }
+
+    @objc private func giftWallTapped() {
+        guard !userId.isEmpty else { return }
+        let controller = MyGiftsViewController(userId: userId)
+        controller.hidesBottomBarWhenPushed = true
+        navigationController?.pushViewController(controller, animated: true)
+    }
+
     private func makeReportEntry() -> UIButton {
         let button = UIButton(type: .custom)
         configureEntryButton(button, title: "举报该用户", action: #selector(reportTapped))
         return button
+    }
+
+    private func makeBlacklistEntry() -> UIButton {
+        let button = UIButton(type: .custom)
+        configureEntryButton(button, title: "拉黑该用户", action: #selector(blacklistTapped))
+        blacklistButton = button
+        return button
+    }
+
+    @objc private func blacklistTapped() {
+        guard !userId.isEmpty else { return }
+        let blocking = !isShielding
+        let title = blocking ? "拉黑该用户" : "解除拉黑"
+        let message = blocking
+            ? "拉黑后将不再收到对方的消息，确定吗？"
+            : "确定解除对 TA 的拉黑吗？"
+        let alert = UIAlertController(title: title, message: message, preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "取消", style: .cancel))
+        alert.addAction(UIAlertAction(title: "确定", style: blocking ? .destructive : .default) { [weak self] _ in
+            guard let self else { return }
+            Task {
+                do {
+                    if blocking {
+                        try await SupportService.addBlacklist(userId: self.userId)
+                    } else {
+                        try await SupportService.removeBlacklist(userId: self.userId)
+                    }
+                    await MainActor.run {
+                        self.isShielding = blocking
+                        if let button = self.blacklistButton {
+                            self.setEntryTitle(blocking ? "解除拉黑" : "拉黑该用户", on: button)
+                        }
+                        self.showToast(blocking ? "已拉黑" : "已解除拉黑")
+                    }
+                } catch {
+                    await MainActor.run { self.showError(error) }
+                }
+            }
+        })
+        present(alert, animated: true)
     }
 
     @objc private func reportTapped() {
@@ -478,6 +535,10 @@ final class UserProfileViewController: BaseViewController {
 
     private func apply(_ profile: SocialProfileSnapshot) {
         self.profile = profile
+        isShielding = profile.isShielding
+        if let button = blacklistButton {
+            setEntryTitle(isShielding ? "解除拉黑" : "拉黑该用户", on: button)
+        }
 
         avatarView.setImage(url: profile.avatar.flatMap(URL.init(string:)))
         nameLabel.text = profile.nickname

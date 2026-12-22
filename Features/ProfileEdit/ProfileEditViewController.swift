@@ -32,6 +32,8 @@ final class ProfileEditViewController: BaseViewController {
     private let interestDetailLabel = UILabel()
     private let voiceDetailLabel = UILabel()
     private let albumDetailLabel = UILabel()
+    private let birthdayDetailLabel = UILabel()
+    private let regionDetailLabel = UILabel()
 
     private let saveButton = UIButton(type: .system)
 
@@ -183,6 +185,57 @@ final class ProfileEditViewController: BaseViewController {
         contentStack.addArrangedSubview(makeEntryButton(title: "我的相册",
                                                          detailLabel: albumDetailLabel,
                                                          action: #selector(openAlbum)))
+        contentStack.addArrangedSubview(makeEntryButton(title: "生日",
+                                                         detailLabel: birthdayDetailLabel,
+                                                         action: #selector(openBirthday)))
+        contentStack.addArrangedSubview(makeEntryButton(title: "地区",
+                                                         detailLabel: regionDetailLabel,
+                                                         action: #selector(openRegion)))
+    }
+
+    // MARK: - 生日 / 地区
+
+    @objc private func openBirthday() {
+        let controller = BirthdayPickerViewController(initialBirthday: info?.birthday) { [weak self] value in
+            guard let self else { return }
+            Task {
+                do {
+                    try await ProfileExtrasService.saveBirthday(value)
+                    await MainActor.run {
+                        self.birthdayDetailLabel.text = value
+                        self.showToast("生日已保存")
+                    }
+                    await self.load()
+                } catch {
+                    await MainActor.run { self.showError(error) }
+                }
+            }
+        }
+        navigationController?.pushViewController(controller, animated: true)
+    }
+
+    @objc private func openRegion() {
+        let current = ProfileRegionCatalog.shared.selection(
+            provinceName: info?.provinceName,
+            cityName: info?.cityName,
+            countyName: info?.countyName
+        )
+        let controller = RegionPickerViewController(selection: current) { [weak self] selection in
+            guard let self else { return }
+            Task {
+                do {
+                    try await ProfileExtrasService.saveRegion(selection)
+                    await MainActor.run {
+                        self.regionDetailLabel.text = selection.displayText
+                        self.showToast("地区已保存")
+                    }
+                    await self.load()
+                } catch {
+                    await MainActor.run { self.showError(error) }
+                }
+            }
+        }
+        navigationController?.pushViewController(controller, animated: true)
     }
 
     private func buildSaveButton() {
@@ -314,6 +367,11 @@ final class ProfileEditViewController: BaseViewController {
 
         let albumCount = info.imageList.count
         albumDetailLabel.text = albumCount > 0 ? "\(albumCount)张" : "暂无照片"
+        birthdayDetailLabel.text = (info.birthday?.isEmpty == false) ? info.birthday : "未设置"
+        let regionParts = [info.provinceName, info.cityName, info.countyName]
+            .compactMap { $0 }
+            .filter { !$0.isEmpty }
+        regionDetailLabel.text = regionParts.isEmpty ? "未设置" : regionParts.joined(separator: " ") 
         updateSignatureCounter()
     }
 

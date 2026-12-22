@@ -64,6 +64,9 @@ final class WalletViewController: BaseViewController {
         let billButton = makeActionButton(title: "金币账单", highlighted: false)
         billButton.addTarget(self, action: #selector(billTapped), for: .touchUpInside)
 
+        let diamondButton = makeActionButton(title: "钻石明细", highlighted: false)
+        diamondButton.addTarget(self, action: #selector(diamondBillTapped), for: .touchUpInside)
+
         let notice = UILabel()
         notice.text = "iOS 端金币充值仅支持 App Store 内购。\n根据苹果规定,虚拟商品不可使用第三方支付。"
         notice.font = Theme.Font.caption
@@ -108,7 +111,12 @@ final class WalletViewController: BaseViewController {
             billButton.trailingAnchor.constraint(equalTo: rechargeButton.trailingAnchor),
             billButton.heightAnchor.constraint(equalToConstant: 48),
 
-            notice.topAnchor.constraint(equalTo: billButton.bottomAnchor, constant: 24),
+            diamondButton.topAnchor.constraint(equalTo: billButton.bottomAnchor, constant: 12),
+            diamondButton.leadingAnchor.constraint(equalTo: rechargeButton.leadingAnchor),
+            diamondButton.trailingAnchor.constraint(equalTo: rechargeButton.trailingAnchor),
+            diamondButton.heightAnchor.constraint(equalToConstant: 48),
+
+            notice.topAnchor.constraint(equalTo: diamondButton.bottomAnchor, constant: 24),
             notice.leadingAnchor.constraint(equalTo: rechargeButton.leadingAnchor),
             notice.trailingAnchor.constraint(equalTo: rechargeButton.trailingAnchor)
         ])
@@ -202,6 +210,10 @@ final class WalletViewController: BaseViewController {
 
     @objc private func exchangeTapped() {
         navigationController?.pushViewController(ExchangeViewController(), animated: true)
+    }
+
+    @objc private func diamondBillTapped() {
+        navigationController?.pushViewController(DiamondBillViewController(), animated: true)
     }
 
     @objc private func restoreTapped() {

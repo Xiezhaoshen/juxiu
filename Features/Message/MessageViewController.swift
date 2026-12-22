@@ -139,6 +139,7 @@ final class MessageViewController: BaseViewController {
         let entries: [(String, String, UInt32, Selector)] = [
             ("系统消息", "bell.fill", 0x7FE8C0, #selector(openSystem)),
             ("互动消息", "bubble.left.fill", 0xFF9FB2, #selector(openInteraction)),
+            ("公会消息", "person.2.fill", 0xC9A8FF, #selector(openGuild)),
             ("平台客服", "headphones", 0x8FB8FF, #selector(openCustomerService))
         ]
 
@@ -202,11 +203,20 @@ final class MessageViewController: BaseViewController {
     }
 
     @objc private func openSystem() {
-        switchCategory(.system)
+        // 使用 Android 同款独立系统消息页:支持分页、详情与跳转
+        let controller = SystemMessageListViewController(msgType: 0)
+        controller.hidesBottomBarWhenPushed = true
+        navigationController?.pushViewController(controller, animated: true)
     }
 
     @objc private func openInteraction() {
         switchCategory(.interaction)
+    }
+
+    @objc private func openGuild() {
+        let controller = SystemMessageListViewController(msgType: 6)
+        controller.hidesBottomBarWhenPushed = true
+        navigationController?.pushViewController(controller, animated: true)
     }
 
     private func switchCategory(_ category: MessageCategory) {

@@ -1,0 +1,274 @@
+import UIKit
+
+/// 房间「更多」入口面板。
+///
+/// 这是 iOS 目前没有的 RoomMorePop 等价物：只列**本轮新增、后端已确认存在**的能力。
+/// 已由 `RoomViewController` 内置的心愿单 / 红包 / 送礼记录 / 麦位 / PK / 管理员
+/// 不在这里重复。
+final class RoomExtrasMenuViewController: BaseViewController {
+
+    private let roomId: String
+    private let isHost: Bool
+    private let isAdmin: Bool
+    private let currentBackdropId: String?
+
+    /// 背景设置成功后回调给房间，方便接线者把背景图应用到视频容器。
+    /// 不接也不影响接口调用，但背景变化不会即时反映到已打开的房间画面上。
+    var onBackdropApplied: ((RoomBackdrop) -> Void)?
+    /// 一键清屏成功后回调给房间，用于清空本地公屏。
+    var onClearScreen: (() -> Void)?
+
+    private let scrollView = UIScrollView()
+    private let contentStack = UIStackView()
+    private var sections: [UIView] = []
+
+    init(roomId: String,
+         isHost: Bool,
+         isAdmin: Bool,
+         currentBackdropId: String?) {
+        self.roomId = roomId
+        self.isHost = isHost
+        self.isAdmin = isAdmin
+        self.currentBackdropId = currentBackdropId
+        super.init(nibName: nil, bundle: nil)
+    }
+
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        title = "房间更多"
+        setupLayout()
+        rebuildSections()
+    }
+
+    private var isManager: Bool { isHost || isAdmin }
+
+    private func setupLayout() {
+        scrollView.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(scrollView)
+
+        contentStack.axis = .vertical
+        contentStack.spacing = 12
+        contentStack.translatesAutoresizingMaskIntoConstraints = false
+        scrollView.addSubview(contentStack)
+
+        NSLayoutConstraint.activate([
+            scrollView.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+            scrollView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            scrollView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            scrollView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+
+            contentStack.topAnchor.constraint(equalTo: scrollView.contentLayoutGuide.topAnchor, constant: 12),
+            contentStack.bottomAnchor.constraint(equalTo: scrollView.contentLayoutGuide.bottomAnchor, constant: -24),
+            contentStack.leadingAnchor.constraint(equalTo: scrollView.frameLayoutGuide.leadingAnchor,
+                                                  constant: Theme.Metric.horizontalInset),
+            contentStack.trailingAnchor.constraint(equalTo: scrollView.frameLayoutGuide.trailingAnchor,
+                                                   constant: -Theme.Metric.horizontalInset)
+        ])
+    }
+
+    private func rebuildSections() {
+        sections.forEach { $0.removeFromSuperview() }
+        sections.removeAll()
+
+        var roomItems: [MenuListView.Item] = []
+        var roomHandlers: [() -> Void] = []
+
+        roomItems.append(.init(title: "房间背景", value: isHost ? nil : "仅主播可设置"))
+        roomHandlers.append { [weak self] in self?.openBackdrop() }
+
+        if isHost {
+            roomItems.append(.init(title: "更换房型 / 转 KTV"))
+            roomHandlers.append { [weak self] in self?.openRoomType() }
+
+            roomItems.append(.init(title: "清除全麦魅力值", showsChevron: false))
+            roomHandlers.append { [weak self] in self?.confirmClearGiftNum() }
+        }
+
+        if isManager {
+            roomItems.append(.init(title: "一键清屏", showsChevron: false))
+            roomHandlers.append { [weak self] in self?.confirmClearScreen() }
+        }
+
+        if !roomItems.isEmpty {
+            addSection(title: "房间设置", items: roomItems, handlers: roomHandlers)
+        }
+
+        var contentItems: [MenuListView.Item] = []
+        var contentHandlers: [() -> Void] = []
+
+        contentItems.append(.init(title: "房间音乐 / 播放列表"))
+        contentHandlers.append { [weak self] in self?.openMusic() }
+
+        contentItems.append(.init(title: "KTV 点歌 / 切歌"))
+        contentHandlers.append { [weak self] in self?.openKTV() }
+
+        contentItems.append(.init(title: "我的节目单 / 歌单"))
+        contentHandlers.append { [weak self] in self?.openPrograms() }
+
+        contentItems.append(.init(title: "竞拍 / 拍拍"))
+        contentHandlers.append { [weak self] in self?.openAuction() }
+
+        if isManager {
+            contentItems.append(.init(title: "牵手 / 良缘关系"))
+            contentHandlers.append { [weak self] in self?.openHeartRelations() }
+        }
+
+        contentItems.append(.init(title: "开黑游戏（只读）"))
+        contentHandlers.append { [weak self] in self?.openGames() }
+
+        if !contentItems.isEmpty {
+            addSection(title: "房间内容", items: contentItems, handlers: contentHandlers)
+        }
+
+        if !AuthManager.shared.isLoggedIn {
+            let hint = UILabel()
+            hint.text = "当前未登录，进入功能页后接口会提示登录。"
+            hint.font = Theme.Font.caption
+            hint.textColor = Theme.Color.textTertiary
+            hint.numberOfLines = 0
+            contentStack.addArrangedSubview(hint)
+            sections.append(hint)
+        }
+    }
+
+    private func addSection(title: String,
+                            items: [MenuListView.Item],
+                            handlers: [() -> Void]) {
+        let header = UILabel()
+        header.text = title
+        header.font = Theme.Font.caption
+        header.textColor = Theme.Color.textTertiary
+        contentStack.addArrangedSubview(header)
+        sections.append(header)
+
+        let list = MenuListView(items: items)
+        list.onSelect = { index in
+            guard handlers.indices.contains(index) else { return }
+            handlers[index]()
+        }
+        contentStack.addArrangedSubview(list)
+        sections.append(list)
+    }
+
+    // MARK: - 跳转
+
+    private func push(_ controller: UIViewController) {
+        if let navigationController {
+            navigationController.pushViewController(controller, animated: true)
+        } else {
+            let nav = UINavigationController(rootViewController: controller)
+            present(nav, animated: true)
+        }
+    }
+
+    private func openBackdrop() {
+        let controller = RoomBackdropViewController(roomId: roomId,
+                                                    currentBackdropId: currentBackdropId,
+                                                    isHost: isHost)
+        controller.onApplied = { [weak self] backdrop in
+            self?.onBackdropApplied?(backdrop)
+        }
+        push(controller)
+    }
+
+    private func openRoomType() {
+        let controller = RoomChangeTypeViewController(roomId: roomId, isHost: isHost)
+        push(controller)
+    }
+
+    private func openMusic() {
+        push(RoomMusicViewController(roomId: roomId))
+    }
+
+    private func openKTV() {
+        push(RoomKTVViewController(roomId: roomId, canManageSongs: isManager))
+    }
+
+    private func openPrograms() {
+        push(RoomProgramViewController())
+    }
+
+    private func openAuction() {
+        push(RoomAuctionViewController(roomId: roomId, isHost: isHost, isAdmin: isAdmin))
+    }
+
+    private func openHeartRelations() {
+        push(RoomHeartRelationViewController())
+    }
+
+    private func openGames() {
+        push(RoomGameListViewController())
+    }
+
+    // MARK: - 清屏
+
+    private func confirmClearScreen() {
+        guard AuthManager.shared.isLoggedIn else {
+            showToast("请先登录")
+            return
+        }
+        let alert = UIAlertController(title: "一键清屏",
+                                      message: "清空本房间的公屏内容？",
+                                      preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "取消", style: .cancel))
+        alert.addAction(UIAlertAction(title: "清屏", style: .destructive) { [weak self] _ in
+            self?.clearScreen()
+        })
+        present(alert, animated: true)
+    }
+
+    private func clearScreen() {
+        showLoading("清屏中")
+        Task {
+            do {
+                try await RoomExtrasService.clearScreen(roomId: roomId)
+                await MainActor.run {
+                    self.hideLoading()
+                    self.onClearScreen?()
+                    self.showToast("已清屏")
+                }
+            } catch {
+                await MainActor.run {
+                    self.hideLoading()
+                    self.showError(error)
+                }
+            }
+        }
+    }
+
+    // MARK: - 清除全麦魅力值
+
+    private func confirmClearGiftNum() {
+        guard AuthManager.shared.isLoggedIn else {
+            showToast("请先登录")
+            return
+        }
+        let alert = UIAlertController(title: "清除全麦魅力值",
+                                      message: "将清除全麦礼物值（后端 clearAllGiftNum），此操作不可恢复，确认？",
+                                      preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "取消", style: .cancel))
+        alert.addAction(UIAlertAction(title: "清除", style: .destructive) { [weak self] _ in
+            guard let self else { return }
+            self.showLoading("清除中")
+            Task {
+                do {
+                    try await RoomExtrasService.clearAllGiftNum(roomId: self.roomId)
+                    await MainActor.run {
+                        self.hideLoading()
+                        self.showToast("已清除全麦礼物值")
+                    }
+                } catch {
+                    await MainActor.run {
+                        self.hideLoading()
+                        self.showError(error)
+                    }
+                }
+            }
+        })
+        present(alert, animated: true)
+    }
+}
