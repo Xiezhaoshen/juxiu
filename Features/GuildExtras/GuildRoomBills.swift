@@ -10,7 +10,7 @@ extension API {
 }
 
 /// 公会房间流水项(`FamilyRoomDetailsBean.BudgetListDTO`)。
-struct GuildRoomBill: Equatable {
+struct GuildRoomBill {
     let raw: JSONObject
     init(_ raw: JSONObject) { self.raw = raw }
     var id: String { raw.string("id") ?? "" }

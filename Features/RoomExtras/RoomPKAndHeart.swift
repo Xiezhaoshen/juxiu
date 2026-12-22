@@ -15,7 +15,7 @@ extension API {
 }
 
 /// PK 候选房间(`zb_direct_seeding` 精简)。
-struct PKRoomSummary: Equatable {
+struct PKRoomSummary {
     let raw: JSONObject
     init(_ raw: JSONObject) { self.raw = raw }
     var id: String { raw.string("id", "directId") ?? "" }
@@ -27,7 +27,7 @@ struct PKRoomSummary: Equatable {
 }
 
 /// PK 失败/提前结束原因(`zb_direct_pk_cause`)。
-struct PKCause: Equatable {
+struct PKCause {
     let raw: JSONObject
     init(_ raw: JSONObject) { self.raw = raw }
     var id: String { raw.string("id") ?? "" }
@@ -162,7 +162,7 @@ enum RoomPKService {
 }
 
 /// 心动连线 / 星球房信息(`PlanetStatusBean`)。
-struct RoomHeartInfo: Equatable {
+struct RoomHeartInfo {
     let raw: JSONObject
     init(_ raw: JSONObject) { self.raw = raw }
     var stage: Int { raw.int("stage") ?? 0 }

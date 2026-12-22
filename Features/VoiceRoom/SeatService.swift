@@ -250,7 +250,7 @@ enum SeatService {
 }
 
 /// 电台麦位价格信息。
-struct RoomRadioInfo: Equatable {
+struct RoomRadioInfo {
     let raw: JSONObject
     init(_ raw: JSONObject) { self.raw = raw }
     var price: String { raw.string("wheatPrice", "price") ?? "0" }

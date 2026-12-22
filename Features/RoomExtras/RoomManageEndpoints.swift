@@ -46,7 +46,7 @@ extension API {
 }
 
 /// 热度卡(`HotCardBean`)。
-struct RoomDegreeCard: Equatable {
+struct RoomDegreeCard {
     let raw: JSONObject
     init(_ raw: JSONObject) { self.raw = raw }
     var id: String { raw.string("id") ?? "" }
@@ -58,7 +58,7 @@ struct RoomDegreeCard: Equatable {
 }
 
 /// 福袋 / 礼物列表项。
-struct RoomLuckyBox: Equatable {
+struct RoomLuckyBox {
     let raw: JSONObject
     init(_ raw: JSONObject) { self.raw = raw }
     var id: String { raw.string("id", "goodsId") ?? "" }
@@ -68,7 +68,7 @@ struct RoomLuckyBox: Equatable {
 }
 
 /// 房间管理员。
-struct RoomEmcee: Equatable {
+struct RoomEmcee {
     let raw: JSONObject
     init(_ raw: JSONObject) { self.raw = raw }
     var userId: String { raw.string("id", "userId") ?? "" }
@@ -78,7 +78,7 @@ struct RoomEmcee: Equatable {
 }
 
 /// 被禁言用户。
-struct RoomBannedUser: Equatable {
+struct RoomBannedUser {
     let raw: JSONObject
     init(_ raw: JSONObject) { self.raw = raw }
     var userId: String { raw.string("id", "userId", "outUserId") ?? "" }
@@ -89,7 +89,7 @@ struct RoomBannedUser: Equatable {
 }
 
 /// 禁言时长选项(`BannedDurationTimeBean`)。
-struct RoomBannedDuration: Equatable {
+struct RoomBannedDuration {
     let raw: JSONObject
     init(_ raw: JSONObject) { self.raw = raw }
     var id: String { raw.string("id") ?? "" }
@@ -98,7 +98,7 @@ struct RoomBannedDuration: Equatable {
 }
 
 /// 房间流水总览(`RoomFlowData`)。
-struct RoomWaterOverview: Equatable {
+struct RoomWaterOverview {
     let raw: JSONObject
     init(_ raw: JSONObject) { self.raw = raw }
     var today: String { raw.string("dayDiamondNum") ?? "0" }
@@ -110,7 +110,7 @@ struct RoomWaterOverview: Equatable {
 }
 
 /// 房间流水明细(`RoomWaterListBean`)。
-struct RoomWaterRecord: Equatable {
+struct RoomWaterRecord {
     let raw: JSONObject
     init(_ raw: JSONObject) { self.raw = raw }
     var userId: String { raw.string("userId") ?? "" }

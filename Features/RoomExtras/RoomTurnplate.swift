@@ -13,7 +13,7 @@ extension API {
 }
 
 /// 大转盘(`TurnplateVo`)。
-struct TurnplateItem: Equatable {
+struct TurnplateItem {
     let raw: JSONObject
     init(_ raw: JSONObject) { self.raw = raw }
 
@@ -28,7 +28,7 @@ struct TurnplateItem: Equatable {
 }
 
 /// 我的抽奖次数(`zb_turnplate_gold`)。
-struct TurnplateGoldCount: Equatable {
+struct TurnplateGoldCount {
     let raw: JSONObject
     init(_ raw: JSONObject) { self.raw = raw }
     var id: String { raw.string("id") ?? "" }

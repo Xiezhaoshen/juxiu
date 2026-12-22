@@ -1,7 +1,7 @@
 import Foundation
 
 /// 公会管理员(`UnionUserVo` 里 identity=2 的成员)。
-struct GuildManager: Equatable {
+struct GuildManager {
 
     let raw: JSONObject
 

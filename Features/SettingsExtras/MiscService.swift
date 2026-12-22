@@ -20,7 +20,7 @@ extension API {
 }
 
 /// 资质证明(`zb_qualification`)。
-struct QualificationItem: Equatable {
+struct QualificationItem {
     let raw: JSONObject
     init(_ raw: JSONObject) { self.raw = raw }
 

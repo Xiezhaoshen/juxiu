@@ -12,7 +12,7 @@ extension API {
     }
 }
 
-struct GiftFirstGoods: Equatable {
+struct GiftFirstGoods {
     let raw: JSONObject
     init(_ raw: JSONObject) { self.raw = raw }
     var goodsId: String { raw.string("goodsId", "id") ?? "" }
@@ -22,14 +22,14 @@ struct GiftFirstGoods: Equatable {
     var image: String? { raw.string("goodsImage", "image") }
 }
 
-struct GiftSendNumOption: Equatable {
+struct GiftSendNumOption {
     let raw: JSONObject
     init(_ raw: JSONObject) { self.raw = raw }
     var id: String { raw.string("id") ?? "" }
     var num: Int { raw.int("num") ?? 0 }
 }
 
-struct GiftWealItem: Equatable {
+struct GiftWealItem {
     let raw: JSONObject
     init(_ raw: JSONObject) { self.raw = raw }
     var id: String { raw.string("id") ?? "" }
@@ -42,7 +42,7 @@ struct GiftWealItem: Equatable {
     var goodsImage: String? { raw.string("goodsImage", "image") }
 }
 
-struct GiftNamingLog: Equatable {
+struct GiftNamingLog {
     let raw: JSONObject
     init(_ raw: JSONObject) { self.raw = raw }
     var id: String { raw.string("id") ?? "" }
@@ -52,7 +52,7 @@ struct GiftNamingLog: Equatable {
     var endDate: String { raw.string("endDate") ?? "" }
 }
 
-struct BestGiftVerifyItem: Equatable {
+struct BestGiftVerifyItem {
     let raw: JSONObject
     init(_ raw: JSONObject) { self.raw = raw }
     var relationId: String { raw.string("relationId") ?? "" }

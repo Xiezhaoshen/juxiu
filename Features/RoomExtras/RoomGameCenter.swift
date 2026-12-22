@@ -18,7 +18,7 @@ extension API {
 }
 
 /// 游戏条目(`zb_trigonal_game` / Android `GameListBean`)。
-struct TrigonalGameItem: Equatable {
+struct TrigonalGameItem {
     let raw: JSONObject
     init(_ raw: JSONObject) { self.raw = raw }
 
@@ -33,7 +33,7 @@ struct TrigonalGameItem: Equatable {
 }
 
 /// 游戏麦位(`UserGameRoomVO`)。
-struct GameWheatSeat: Equatable {
+struct GameWheatSeat {
     let raw: JSONObject
     init(_ raw: JSONObject) { self.raw = raw }
 
