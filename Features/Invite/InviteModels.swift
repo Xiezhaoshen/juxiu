@@ -32,12 +32,13 @@ struct InviteAccount: Equatable {
     /// `{host}share/h5/#/pages/register/index?code={mobile}&invite_code={inviteCode}`
     func shareURL(host: String = AppConfig.apiHost) -> URL? {
         let base = host.hasSuffix("/") ? host : host + "/"
-        var components = URLComponents(string: base + "share/h5/#/pages/register/index")
-        components?.queryItems = [
-            URLQueryItem(name: "code", value: mobile ?? inviteCode),
-            URLQueryItem(name: "invite_code", value: inviteCode)
-        ]
-        return components?.url
+        // 参数要拼在 # 之后(H5 的 hash 路由),不能用 URLComponents.queryItems,
+        // 否则会被拼到 # 前面,打开后拿不到 code/invite_code。
+        let allowed = CharacterSet.urlQueryAllowed
+        let code = (mobile ?? inviteCode).addingPercentEncoding(withAllowedCharacters: allowed)
+            ?? (mobile ?? inviteCode)
+        let invite = inviteCode.addingPercentEncoding(withAllowedCharacters: allowed) ?? inviteCode
+        return URL(string: "\(base)share/h5/#/pages/register/index?code=\(code)&invite_code=\(invite)")
     }
 }
 

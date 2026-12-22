@@ -167,7 +167,11 @@ final class GoodsDetailViewController: BaseViewController {
                     self.hideLoading()
                     self.showToast("购买成功")
                     self.onPurchased?()
-                    self.navigationController?.popViewController(animated: true)
+                    if let nav = self.navigationController {
+                        nav.popViewController(animated: true)
+                    } else {
+                        self.dismiss(animated: true)
+                    }
                 }
             } catch {
                 await MainActor.run {
