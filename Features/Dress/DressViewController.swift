@@ -37,6 +37,9 @@ final class DressViewController: BaseViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         title = "装扮中心"
+        navigationItem.rightBarButtonItem = UIBarButtonItem(
+            title: "商城", style: .plain, target: self, action: #selector(shopTapped)
+        )
         setupUI()
         Task { await load(kind: currentKind) }
     }
@@ -82,6 +85,10 @@ final class DressViewController: BaseViewController {
     }
 
     // MARK: - 数据
+
+    @objc private func shopTapped() {
+        navigationController?.pushViewController(GoodsShopViewController(), animated: true)
+    }
 
     @objc private func kindChanged() {
         let index = segmented.selectedSegmentIndex

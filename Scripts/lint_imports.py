@@ -75,6 +75,7 @@ TRANSITIVE: dict[str, set[str]] = {
     "AuthenticationServices": {"Foundation", "UIKit"},
     "AVFoundation": {"Foundation"},
     "WebKit": {"Foundation", "UIKit"},
+    "CoreImage": {"Foundation"},
     "Security": {"Foundation"},
     "CryptoKit": {"Foundation"},
     "StoreKit": {"Foundation"},
@@ -83,7 +84,7 @@ TRANSITIVE: dict[str, set[str]] = {
 }
 
 KNOWN_MODULES = set(MODULE_SYMBOLS) | {
-    "Foundation", "UIKit", "StoreKit", "Combine", "CoreGraphics",
+    "Foundation", "UIKit", "StoreKit", "Combine", "CoreGraphics", "CoreImage",
     "os", "os.log", "PhotosUI",
     # 测试相关
     "XCTest",

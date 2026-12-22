@@ -37,7 +37,14 @@ struct Guild {
     var totalIncome: Double { raw.double("allIncomeNum") ?? 0 }
 
     /// 当前用户是否已加入
-    var isJoined: Bool { raw.bool("isJoin") ?? false }
+    /// 后端 `Union.isJoin` 是「是否允许申请加入」,不是「我是否已入会」。
+    var isJoinAllowed: Bool { raw.bool("isJoin") ?? false }
+
+    /// 当前用户的申请状态:0 未申请 / 1 申请中 / 2 已加入。
+    /// 取自后端 `UnionVo/UnionDetail.userStatus`。
+    var userStatus: Int { raw.int("userStatus", "user_status") ?? 0 }
+
+    var isJoined: Bool { userStatus == 2 }
 
     /// 当前用户在该公会的角色。0 会长 / 1 管理 / 其他成员。
     /// 用于决定是否显示「公会管理」入口 —— 但**真正的权限校验在后端**,
@@ -130,6 +137,7 @@ struct Guild {
     /// 所以这个提示对主播很关键 —— 不加公会是开不了播的。
     var joinHint: String {
         if isJoined { return "已在本公会" }
+        if !isJoinAllowed { return "当前暂不允许加入" }
         return "加入公会后可开播"
     }
 }

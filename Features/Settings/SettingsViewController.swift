@@ -127,11 +127,11 @@ final class SettingsViewController: BaseViewController {
     private func handleContentTap(_ index: Int) {
         switch index {
         case 0:
-            showToast("隐私设置在后续版本开放")
+            navigationController?.pushViewController(PrivacySettingsViewController(), animated: true)
         case 1:
-            showToast("黑名单在后续版本开放")
+            navigationController?.pushViewController(BlacklistViewController(), animated: true)
         case 2:
-            showToast("帮助与反馈在后续版本开放")
+            navigationController?.pushViewController(HelpViewController(), animated: true)
         case 3:
             clearCache()
         default:

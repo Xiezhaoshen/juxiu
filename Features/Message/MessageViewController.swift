@@ -27,8 +27,24 @@ final class MessageViewController: BaseViewController {
         navigationItem.rightBarButtonItem = UIBarButtonItem(
             title: "全部已读", style: .plain, target: self, action: #selector(markAllReadTapped)
         )
+        navigationItem.leftBarButtonItem = UIBarButtonItem(
+            image: UIImage(systemName: "magnifyingglass"),
+            style: .plain,
+            target: self,
+            action: #selector(openFriendSearch)
+        )
         setupUI()
         Task { await load(category: .interaction) }
+    }
+
+    @objc private func openFriendSearch() {
+        guard AuthManager.shared.isLoggedIn else {
+            showToast("请先登录")
+            return
+        }
+        let controller = SearchFriendsViewController()
+        controller.hidesBottomBarWhenPushed = true
+        navigationController?.pushViewController(controller, animated: true)
     }
 
     @objc private func markAllReadTapped() {
@@ -206,7 +222,7 @@ final class MessageViewController: BaseViewController {
     }
 
     @objc private func openCustomerService() {
-        showToast("平台客服开发中")
+        navigationController?.pushViewController(CustomerServiceViewController(), animated: true)
     }
 
     // MARK: - 数据

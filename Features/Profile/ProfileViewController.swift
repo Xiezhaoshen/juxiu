@@ -22,6 +22,9 @@ final class ProfileViewController: BaseViewController {
             case ranking
             case settings
             case about
+            case profileEdit
+            case searchFriends
+            case social
         }
     }
 
@@ -58,6 +61,9 @@ final class ProfileViewController: BaseViewController {
         .init(title: "我的家族", subtitle: nil, action: .guild),
         .init(title: "邀请好友", subtitle: nil, action: .invite),
         .init(title: "排行榜", subtitle: "贡献 / 财富 / 魅力", action: .ranking),
+        .init(title: "资料编辑", subtitle: "昵称 / 签名 / 头像 / 相册", action: .profileEdit),
+        .init(title: "搜索好友", subtitle: nil, action: .searchFriends),
+        .init(title: "挚友 / 情侣", subtitle: "挚友 / 拍拍 / 我的情侣", action: .social),
         .init(title: "设置", subtitle: nil, action: .settings),
         .init(title: "关于", subtitle: "版本 \(AppConfig.version)", action: .about)
     ]
@@ -299,11 +305,15 @@ final class ProfileViewController: BaseViewController {
     }
 
     @objc private func rechargeTapped() {
-        showToast("充值页开发中")
+        guard #available(iOS 15.0, *) else {
+            showToast("当前系统版本不支持内购")
+            return
+        }
+        navigationController?.pushViewController(RechargeViewController(), animated: true)
     }
 
     @objc private func exchangeTapped() {
-        showToast("兑换页开发中")
+        navigationController?.pushViewController(ExchangeViewController(), animated: true)
     }
 
     private func buildStats() {
@@ -314,9 +324,15 @@ final class ProfileViewController: BaseViewController {
         statStack.isLayoutMarginsRelativeArrangement = true
         statStack.layoutMargins = UIEdgeInsets(top: 14, left: 0, bottom: 14, right: 0)
 
-        statStack.addArrangedSubview(makeColumn(title: "关注", valueLabel: followingLabel))
-        statStack.addArrangedSubview(makeColumn(title: "粉丝", valueLabel: followerLabel))
-        statStack.addArrangedSubview(makeColumn(title: "访客", valueLabel: friendLabel))
+        statStack.addArrangedSubview(makeColumn(title: "关注",
+                                               valueLabel: followingLabel,
+                                               action: #selector(followingTapped)))
+        statStack.addArrangedSubview(makeColumn(title: "粉丝",
+                                               valueLabel: followerLabel,
+                                               action: #selector(fansTapped)))
+        statStack.addArrangedSubview(makeColumn(title: "访客",
+                                               valueLabel: friendLabel,
+                                               action: #selector(visitorsTapped)))
 
         contentStack.addArrangedSubview(statStack)
         contentStack.addArrangedSubview(makeServiceGrid())
@@ -324,8 +340,10 @@ final class ProfileViewController: BaseViewController {
         contentStack.addArrangedSubview(makeMoreServices())
     }
 
-    private func makeColumn(title: String, valueLabel: UILabel) -> UIView {
+    private func makeColumn(title: String, valueLabel: UILabel, action: Selector) -> UIView {
         let container = UIView()
+        container.isUserInteractionEnabled = true
+        container.addGestureRecognizer(UITapGestureRecognizer(target: self, action: action))
 
         valueLabel.text = "—"
         valueLabel.font = UIFont.monospacedDigitSystemFont(ofSize: 17, weight: .semibold)
@@ -430,7 +448,7 @@ final class ProfileViewController: BaseViewController {
             rowStack.distribution = .fillEqually
             rowStack.alignment = .top
             for index in rowStart..<min(rowStart + 4, entries.count) {
-                rowStack.addArrangedSubview(makeServiceItem(entries[index]))
+                rowStack.addArrangedSubview(makeServiceItem(entries[index], tag: index))
             }
             rows.append(rowStack)
         }
@@ -453,8 +471,14 @@ final class ProfileViewController: BaseViewController {
         return card
     }
 
-    private func makeServiceItem(_ entry: (String, String, UInt32)) -> UIView {
+    private func makeServiceItem(_ entry: (String, String, UInt32), tag: Int) -> UIView {
         let container = UIView()
+
+        let tapButton = UIButton(type: .custom)
+        tapButton.tag = tag
+        tapButton.addTarget(self, action: #selector(serviceItemTapped(_:)), for: .touchUpInside)
+        tapButton.translatesAutoresizingMaskIntoConstraints = false
+        container.addSubview(tapButton)
 
         let circle = UIView()
         circle.backgroundColor = UIColor(hex: entry.2)
@@ -490,9 +514,43 @@ final class ProfileViewController: BaseViewController {
             label.topAnchor.constraint(equalTo: circle.bottomAnchor, constant: 6),
             label.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 2),
             label.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -2),
-            label.bottomAnchor.constraint(equalTo: container.bottomAnchor)
+            label.bottomAnchor.constraint(equalTo: container.bottomAnchor),
+
+            tapButton.topAnchor.constraint(equalTo: container.topAnchor),
+            tapButton.leadingAnchor.constraint(equalTo: container.leadingAnchor),
+            tapButton.trailingAnchor.constraint(equalTo: container.trailingAnchor),
+            tapButton.bottomAnchor.constraint(equalTo: container.bottomAnchor)
         ])
         return container
+    }
+
+    /// 我的服务八宫格。顺序照抄安卓:
+    /// 我的房间 / 开播记录 / 我的等级 / 贵族爵位 / 公会广场 / 我的装扮 / 我的推广 / 我的动态。
+    @objc private func serviceItemTapped(_ sender: UIButton) {
+        switch sender.tag {
+        case 2:
+            navigationController?.pushViewController(LevelViewController(), animated: true)
+        case 3:
+            navigationController?.pushViewController(PeerageViewController(), animated: true)
+        case 4:
+            navigationController?.pushViewController(GuildListViewController(), animated: true)
+        case 5:
+            navigationController?.pushViewController(DressViewController(), animated: true)
+        case 6:
+            guard AuthManager.shared.isLoggedIn else {
+                showToast("请先登录")
+                return
+            }
+            navigationController?.pushViewController(InviteCenterViewController(), animated: true)
+        case 0:
+            showToast("我的房间暂未接入")
+        case 1:
+            showToast("开播记录暂未接入")
+        case 7:
+            showToast("我的动态暂未接入")
+        default:
+            break
+        }
     }
 
     /// 徽章行:财富等级 / 魅力等级 / 家族 / 靓号+复制。
@@ -674,11 +732,11 @@ final class ProfileViewController: BaseViewController {
     }
 
     @objc private func openCustomerService() {
-        showToast("在线客服开发中")
+        navigationController?.pushViewController(CustomerServiceViewController(), animated: true)
     }
 
     @objc private func openFeedback() {
-        showToast("意见反馈开发中")
+        navigationController?.pushViewController(FeedbackViewController(), animated: true)
     }
 
     private func makeMenuRow(_ item: MenuItem) -> UIButton {
@@ -790,6 +848,38 @@ final class ProfileViewController: BaseViewController {
 
     // MARK: - Actions
 
+    @objc private func followingTapped() {
+        openAttentionList(.following)
+    }
+
+    @objc private func fansTapped() {
+        openAttentionList(.fans)
+    }
+
+    private func openAttentionList(_ mode: SocialAttentionMode) {
+        guard AuthManager.shared.isLoggedIn else {
+            showToast("请先登录")
+            return
+        }
+        let myself = snapshot?.userId ?? TokenStore.shared.userId ?? ""
+        guard !myself.isEmpty else {
+            showToast("用户信息尚未加载")
+            return
+        }
+        navigationController?.pushViewController(
+            MyAttentionViewController(mode: mode, ownerUserId: myself),
+            animated: true
+        )
+    }
+
+    @objc private func visitorsTapped() {
+        guard AuthManager.shared.isLoggedIn else {
+            showToast("请先登录")
+            return
+        }
+        navigationController?.pushViewController(MyVisitorViewController(), animated: true)
+    }
+
     @objc private func pullToRefresh() {
         Task { await load() }
     }
@@ -839,8 +929,37 @@ final class ProfileViewController: BaseViewController {
             navigationController?.pushViewController(RankingViewController(), animated: true)
 
         case .invite:
-            // 邀请好友页面排在后面做,先给出明确反馈而不是静默失败
-            showToast("\(item.title) 即将上线")
+            guard AuthManager.shared.isLoggedIn else {
+                showToast("请先登录")
+                return
+            }
+            navigationController?.pushViewController(InviteCenterViewController(), animated: true)
+
+        case .profileEdit:
+            guard AuthManager.shared.isLoggedIn else {
+                showToast("请先登录")
+                return
+            }
+            navigationController?.pushViewController(ProfileEditViewController(), animated: true)
+
+        case .searchFriends:
+            guard AuthManager.shared.isLoggedIn else {
+                showToast("请先登录")
+                return
+            }
+            navigationController?.pushViewController(SearchFriendsViewController(), animated: true)
+
+        case .social:
+            guard AuthManager.shared.isLoggedIn else {
+                showToast("请先登录")
+                return
+            }
+            let myself = snapshot?.userId ?? TokenStore.shared.userId ?? ""
+            guard !myself.isEmpty else {
+                showToast("用户信息尚未加载")
+                return
+            }
+            navigationController?.pushViewController(UserFriendViewController(userId: myself), animated: true)
         }
     }
 }
