@@ -109,4 +109,38 @@ final class PeerageTests: XCTestCase {
     func testMonthlyPriceTextNilWhenNoPrice() {
         XCTAssertNil(peerage([:]).monthlyPriceText)
     }
+
+    // MARK: - 线上 myPeerageBuy 的真实返回结构
+
+    func testLivePeerageShape() {
+        let item = peerage([
+            "id": "p2",
+            "name": "Duke",
+            "image": "https://a.com/p2.png",
+            "price": 1200,
+            "sort": 2,
+            "isBuy": 1,
+            "expireTime": "2027-01-01",
+            "equitieList": [
+                ["title": "Rights A"] as [String: Any],
+                ["title": "Rights B"] as [String: Any],
+                ["name": "Rights C"] as [String: Any]
+            ],
+            "onePeerageMonth": 3,
+            "onePeerageRatio": 10
+        ])
+
+        XCTAssertEqual(item.id, "p2")
+        XCTAssertEqual(item.price, 1200, accuracy: 0.001)
+        XCTAssertEqual(item.level, 2)
+        XCTAssertTrue(item.isBought)
+        XCTAssertEqual(item.expireTime, "2027-01-01")
+        XCTAssertEqual(item.rights, ["Rights A", "Rights B", "Rights C"])
+        XCTAssertNil(item.iapProductId)
+        XCTAssertFalse(item.canPurchase)
+    }
+
+    func testNotBoughtByDefault() {
+        XCTAssertFalse(peerage(["id": "p3"]).isBought)
+    }
 }

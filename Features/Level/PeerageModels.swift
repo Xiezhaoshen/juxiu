@@ -1,13 +1,15 @@
 import Foundation
 
-/// 爵位。
+/// 爵位(线上即“VIP 中心”对应的页面)。
 ///
-/// 对应后端表 `zb_level_peerage`:`level`、`name`、`icon`、`integral_num`(价格)、
-/// `month_num`(可购月数)、`equity_type`(权益)。
+/// 线上 `level/levelPeerage/myPeerageBuy` 返回 `LevelPeerageVo` 列表:
+/// `id`、`name`、`image`、`price`、`sort`、`isBuy`、`expireTime`、
+/// `equitieList`。旧接口字段 `integral_num` / `month_num` / `equity_type`
+/// 仍作为兼容兜底保留。
 ///
-/// 后端注释里已写明「购买爵位」在充值 `type = 3`,并且 `RechargeServiceImpl.applePay`
-/// 支持 `peerageId` + `monthNum` 两个参数 —— 说明**爵位本来就是按 IAP 设计的**,
-/// 只是当年 iOS 端没做出来。
+/// 「购买爵位」在充值 `type = 3`,后端 `RechargeServiceImpl.applePay`
+/// 支持 `peerageId` + `monthNum`;但线上接口目前没有下发 IAP 商品 ID,
+/// 所以 iOS 只能展示,购买按钮会明确提示“尚未配置”。
 struct Peerage {
 
     let raw: JSONObject
@@ -17,6 +19,12 @@ struct Peerage {
     var id: String { raw.string("id", "peerageId") ?? "" }
     var name: String { raw.string("name", "peerageName", "title") ?? "爵位" }
     var icon: String? { raw.string("icon", "image", "iconUrl") }
+
+    /// 当前用户是否已购买该爵位(线上字段 `isBuy`,0/1)。
+    var isBought: Bool { (raw.int("isBuy", "is_buy") ?? 0) == 1 }
+
+    /// 到期时间(线上字段 `expireTime`,yyyy-MM-dd)。
+    var expireTime: String? { raw.string("expireTime", "expire_time") }
 
     /// 等级序号(VIP1~VIP6)
     var level: Int { raw.int("level", "sort", "grade") ?? 0 }
@@ -40,8 +48,18 @@ struct Peerage {
         return [1]
     }
 
-    /// 权益列表。后端 `equity_type` 可能是逗号分隔的名称,也可能是数组。
+    /// 权益列表。
+    ///
+    /// 线上 `myPeerageBuy` 返回的是 `equitieList` 对象数组(每项有 `title`),
+    /// 旧接口字段 `equity_type` 则是逗号分隔的名称,两种都兼容。
     var rights: [String] {
+        if let list = raw.array("equitieList", "equities") {
+            let titles = list.compactMap { item -> String? in
+                guard let title = item.string("title", "equityName", "name") else { return nil }
+                return Self.clean(title)
+            }
+            if !titles.isEmpty { return titles }
+        }
         if let list = raw.value("equityType", "equity_type", "rights") as? [String] {
             return list.compactMap(Self.clean)
         }
@@ -89,30 +107,17 @@ struct Peerage {
 /// 爵位服务。
 enum PeerageService {
 
-    /// 我的爵位与可购买列表。
+    /// 爵位列表与当前已购买的爵位。
     ///
-    /// `level/levelPeerage/myPeerageBuy` 一个接口同时返回「我的爵位」和「可购买列表」,
-    /// 字段结构不统一,所以这里拆成两个解析:
-    /// - 我的:可能在 `peerage` / `myPeerage` 里
-    /// - 列表:可能在 `list` / `rows` / `peerageList` 里
+    /// 线上 `level/levelPeerage/myPeerageBuy` 的 `data` 是
+    /// `RestResult<List<LevelPeerageVo>>` 里的扁平数组,已购状态在每项的
+    /// `isBuy` 字段上,不再有单独的 `peerage` 字典。
     static func fetch() async throws -> (mine: Peerage?, list: [Peerage]) {
-        let raw = try await APIClient.shared.requestOptional(
+        let items = try await APIClient.shared.requestOptional(
             Endpoint(path: API.Level.myPeerage, method: .get),
-            as: JSONObject.self
-        )
-
-        guard let raw, !raw.isEmpty else { return (nil, []) }
-
-        let mineObject = raw.object("peerage", "myPeerage", "userPeerage")
-        let mine = mineObject.flatMap { obj -> Peerage? in
-            obj.isEmpty ? nil : Peerage(obj)
-        }
-
-        var listObjects = raw.array("list", "rows", "peerageList") ?? []
-        if listObjects.isEmpty, let nested = raw.object("data") {
-            listObjects = nested.array("list", "rows", "peerageList") ?? []
-        }
-
-        return (mine, listObjects.map(Peerage.init))
+            as: [JSONObject].self
+        ) ?? []
+        let peerages = items.map(Peerage.init)
+        return (peerages.first(where: { $0.isBought }), peerages)
     }
 }

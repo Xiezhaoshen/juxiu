@@ -3,13 +3,11 @@ import UIKit
 /// 账号安全。
 ///
 /// 安卓 `AccountSafeActivity` 的四个入口:修改登录密码、更换手机号、
-/// 修改邮箱、支付密码。现有后端只有前两项有完整接口:
+/// 修改邮箱、支付密码。现有后端:
 /// - 登录密码:`user/changePwd`(旧密码 / 手机验证码两条路径)
 /// - 手机号:`user/changeMobile`(已有 `ChangePhoneViewController`)
-///
-/// 邮箱在 `zb_user` / App 端 Controller 里没有字段和接口;支付密码只有
-/// `user/userAccount/setPassword` / `verPassword`(设置/校验),没有安卓
-/// 「旧支付密码修改」对应的接口,所以这里不放置这两个入口。
+/// - 支付密码:`user/userAccount/setPassword` / `verPassword`(设置/校验)
+/// - 邮箱在 `zb_user` / App 端 Controller 里没有字段和接口,暂不放入口。
 final class AccountSafeViewController: BaseViewController {
 
     private let scrollView = UIScrollView()
@@ -45,6 +43,7 @@ final class AccountSafeViewController: BaseViewController {
         ])
 
         buildPasswordSection()
+        buildPayPasswordSection()
         buildPhoneSection()
     }
 
@@ -64,6 +63,18 @@ final class AccountSafeViewController: BaseViewController {
             default:
                 break
             }
+        }
+        contentStack.addArrangedSubview(list)
+    }
+
+    private func buildPayPasswordSection() {
+        contentStack.addArrangedSubview(makeSectionTitle("支付密码"))
+
+        let list = MenuListView(items: [
+            .init(title: "设置 / 修改支付密码", value: "6 位数字")
+        ])
+        list.onSelect = { [weak self] _ in
+            self?.navigationController?.pushViewController(PayPasswordViewController(), animated: true)
         }
         contentStack.addArrangedSubview(list)
     }

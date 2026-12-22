@@ -108,15 +108,26 @@ final class CertificationViewController: BaseViewController {
             action: #selector(bankCardTapped)
         ))
 
-        // 安卓其余入口:都要求先实名;微信/支付宝认证与主播签约页面尚未实现。
-        for title in ["微信认证", "支付宝认证", "主播签约"] {
-            rows.addArrangedSubview(makeRow(
-                title: title,
-                detail: certified ? "待接入" : "需先实名",
-                highlighted: false,
-                action: #selector(othersTapped)
-            ))
-        }
+        // 安卓其余入口都要求先实名。支付宝认证复用提现模块已有的绑定页;
+        // 微信认证还缺 iOS 微信 SDK / Universal Link,主播签约缺线上 sby 后端与慧眼 iOS SDK。
+        rows.addArrangedSubview(makeRow(
+            title: "微信认证",
+            detail: certified ? "待接入" : "需先实名",
+            highlighted: false,
+            action: #selector(othersTapped)
+        ))
+        rows.addArrangedSubview(makeRow(
+            title: "支付宝认证",
+            detail: certified ? "去绑定" : "需先实名",
+            highlighted: false,
+            action: #selector(alipayTapped)
+        ))
+        rows.addArrangedSubview(makeRow(
+            title: "主播签约",
+            detail: certified ? "待接入" : "需先实名",
+            highlighted: false,
+            action: #selector(othersTapped)
+        ))
 
         stack.addArrangedSubview(card)
     }
@@ -196,6 +207,14 @@ final class CertificationViewController: BaseViewController {
             return
         }
         showToast("该功能暂未接入")
+    }
+
+    @objc private func alipayTapped() {
+        guard snapshot?.isCertification == true else {
+            showToast("请先完成实名认证")
+            return
+        }
+        navigationController?.pushViewController(AlipayBindViewController(), animated: true)
     }
 
     @objc private func bankCardTapped() {

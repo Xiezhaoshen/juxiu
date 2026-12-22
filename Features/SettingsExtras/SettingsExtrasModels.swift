@@ -12,6 +12,11 @@ extension API {
         static let changePwd = "user/changePwd"
         static let checkSmsCode = "sms/checkSend"
         static let lastVersion = "app/version/queryLastVersion"
+
+        // 支付密码。线上 12/20 后台确认存在 setPassword / verPassword。
+        static let payPasswordAccount = "user/userAccount/myAccount"
+        static let setPayPassword = "user/userAccount/setPassword"
+        static let verifyPayPassword = "user/userAccount/verPassword"
     }
 }
 
@@ -55,6 +60,65 @@ enum PhonePasswordChangeForm {
 
         if let problem = PasswordValidator.validate(new: newPassword, confirm: confirmPassword) {
             return .password(problem)
+        }
+        return nil
+    }
+}
+
+/// 支付密码状态。
+///
+/// 线上 `user/userAccount/myAccount` 返回的 `zb_user_account` 里带
+/// `payPassword`(后台存的是 MD5)。这里只判断是否为空,不保存、不打印这个值。
+/// 更理想的做法是后台单独返回一个 `payPasswordSet` 布尔字段,别把密码摘要下发给客户端。
+struct PayPasswordStatus: Equatable {
+
+    let hasPassword: Bool
+
+    init(_ raw: JSONObject) {
+        let value = raw.string("payPassword", "pay_password") ?? ""
+        hasPassword = !value.isEmpty
+    }
+}
+
+/// 支付密码表单校验。安卓端支付密码是 6 位数字。
+enum PayPasswordPolicy {
+
+    enum Problem: Equatable {
+        case oldEmpty
+        case invalidFormat
+        case mismatch
+
+        var message: String {
+            switch self {
+            case .oldEmpty:
+                return "请输入原支付密码"
+            case .invalidFormat:
+                return "支付密码必须是 6 位数字"
+            case .mismatch:
+                return "两次输入的支付密码不一致"
+            }
+        }
+    }
+
+    /// 安卓 `PasswordView` 允许 6 位数字;这里只接受 ASCII 0-9。
+    static func isSixDigits(_ value: String) -> Bool {
+        let digits = Set("0123456789")
+        return value.count == 6 && value.allSatisfy { digits.contains($0) }
+    }
+
+    /// `isChange == true` 表示已经设置过,必须先验证原密码。
+    static func validate(isChange: Bool,
+                         oldPassword: String,
+                         newPassword: String,
+                         confirmPassword: String) -> Problem? {
+        if isChange && oldPassword.isEmpty {
+            return .oldEmpty
+        }
+        guard isSixDigits(newPassword) else {
+            return .invalidFormat
+        }
+        guard newPassword == confirmPassword else {
+            return .mismatch
         }
         return nil
     }

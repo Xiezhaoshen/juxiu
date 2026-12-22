@@ -42,6 +42,43 @@ enum SettingsExtrasService {
         Log.net("已通过手机验证码修改登录密码")
     }
 
+    // MARK: 支付密码
+
+    /// 读取当前账号是否已设置支付密码。
+    ///
+    /// 线上接口返回 `zb_user_account`(其中含 `payPassword` 摘要),
+    /// 客户端只取“是否为空”,不落盘、不打印。后台后续最好单独加布尔字段。
+    static func fetchPayPasswordStatus() async throws -> PayPasswordStatus {
+        let raw = try await APIClient.shared.request(
+            Endpoint(path: API.SettingsExtras.payPasswordAccount, method: .get),
+            as: JSONObject.self
+        )
+        return PayPasswordStatus(raw)
+    }
+
+    /// 校验原支付密码。已设置过支付密码时,修改前必须先通过这一步。
+    static func verifyPayPassword(_ password: String) async throws {
+        try await APIClient.shared.requestVoid(
+            Endpoint(
+                path: API.SettingsExtras.verifyPayPassword,
+                method: .post,
+                parameters: Endpoint.params(("password", password))
+            )
+        )
+    }
+
+    /// 设置 / 覆盖支付密码。后台会做 MD5 后写入。
+    static func setPayPassword(_ password: String) async throws {
+        try await APIClient.shared.requestVoid(
+            Endpoint(
+                path: API.SettingsExtras.setPayPassword,
+                method: .post,
+                parameters: Endpoint.params(("password", password))
+            )
+        )
+        Log.net("支付密码已更新")
+    }
+
     // MARK: 检查更新
 
     /// 查询 iOS 最新版本。后端参数 `type`:1 Android / 2 iOS。

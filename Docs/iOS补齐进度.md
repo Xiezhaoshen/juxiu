@@ -25,6 +25,9 @@
 | 广场动态 | 点赞/关注、按用户筛选（我的动态/TA 的动态）、举报 | `Features/Square/*`、`Features/Report/*` |
 | 积分/礼物/靓号 | 积分明细、我的礼物（收到的礼物已点亮/未点亮）、设置称号 | `Features/PointDetails/*`、`Features/MyGifts/*`、`Features/KingName/*` |
 | 认证 | 换绑手机号、认证中心接银行卡/换绑入口 | `Features/Auth/*` |
+| 支付密码 | 设置/修改；已设置时先 `verPassword` 校验原密码，再 `setPassword`；入口在账号安全 | `Features/SettingsExtras/PayPasswordViewController.swift` |
+| 认证中心支付宝 | 认证中心「支付宝认证」复用提现模块的 `AlipayBindViewController` | `Features/Auth/CertificationViewController.swift` |
+| 爵位（VIP 中心） | 按线上 `myPeerageBuy` 的真实返回（`RestResult<List<LevelPeerageVo>>` 扁平数组）展示列表与已购状态；购买沿用 IAP `type=3`/`peerageId`/`monthNum`，缺商品 ID 时明确提示，不假装可买 | `Features/Level/Peerage*` |
 | 开播 | 房主以 TRTC anchor 进房，开本地预览与本地音频 | `RoomViewController.swift` |
 | 账单 | 修复金币/星钻账单接口误用 POST（后端是 GET） | `BillListViewController.swift` |
 
@@ -47,12 +50,20 @@
    `faceRecognition` 下单都已就绪，仅缺 SDK 拉起后回调 `recognitionResult`。
 2. **客服会话**：安卓用 TUIKit 打开平台客服账号；iOS 的私信已用自研 IM 单聊页实现（`Features/Chat`），
    但客服账号没有接入该单聊页，当前展示并复制客服账号，另提供联系我们/意见反馈。
-3. **微信/支付宝认证、主播签约、修改支付密码、修改邮箱**：后端无对应可用接口
-   （`sby/*`、`user/user-account/updatePayPasswordByOld`、`userWithdraw/changePayPassword` 等均不存在）。
+3. **微信认证 / 主播签约 / 修改邮箱**：
+   - 微信认证：后台 `user/userAccount/bindWxOpenId` 在，但 iOS 还没有微信 SDK、
+     Universal Link 与开放平台 iOS 配置；
+   - 主播签约（旧 sby）：线上 12/20 `hzyy-app.jar` 内没有任何 `sby` 类或
+     `sby/*` 路由，只有 `user/userWithdraw/YZHUseSignContract`。要按旧 sby 做，
+     需要后端补 sby 接口和本机 `WbCloudFaceVerifySdk` 的 iOS SDK/licence；
+   - 修改邮箱：App 端后台没有改邮箱接口，安卓的 `URL_CHANGE_EMAIL` 也是空字符串。
+   - 修改支付密码已用 `setPassword`/`verPassword` 实现，不再属于缺口。
 4. **谁邀请了我 / 解绑邀请 / 邀请收益排行 / 我赠送的礼物**：后端无
    `userAccount/getMyInviteUser`、`user/userInvite/unbind`，`donate*` 也只支持收到的礼物。
-5. **充值记录、VIP 中心、收益汇总、订单**：后端无 `userAccount/rechargeBill`、
-   `individual/revenueInformation`、VIP 配置/购买接口；iOS 充值只能走 IAP。
+5. **充值记录、收益汇总、订单**：后端无 `userAccount/rechargeBill`、
+   `individual/revenueInformation` 和订单历史接口；iOS 充值只能走 IAP。
+   「VIP 中心」已确认就是爵位，展示已做；爵位的 IAP 商品 ID 尚未下发，
+   所以购买按钮目前明确显示未配置。
 6. **消息新增关注/收藏**：后端无 `message/queryUserMessage`，互动消息里也没有对应类型。
 7. **消息通知、语言切换**：安卓仅本地存储，无后端接口；iOS 暂无本地化资源，未做。
 8. **其它概率/投注游戏**（大转盘、钓鱼、种田、狼人杀、三角游戏等）：接口存在但属于
@@ -65,6 +76,14 @@
    点唱厅链路未接。
 10. **iOS 弹幕/隐藏守护榜**：`user/userPower` 无对应字段，页面已注明暂不支持。
 11. **TRTC 真机联调**：本机无 macOS/Xcode，推拉流、跨房 PK、美颜等只能在 CI/真机验证。
+12. **线上接口与源码版本不同步（2026-12-22 实查）**：线上
+    `/opt/huazhou/app/hzyy-app.jar` 是 12/20 构建的，在线 Swagger 共 437 条路径；
+    工作区这份 `后台源码` 是 12/5 的。线上确实没有 `sby/*`、`rechargeBill`、
+    `revenueInformation`、`getMyInviteUser`、`userInvite/unbind`、`queryUserMessage`、
+    `changePayPassword`、`updatePayPasswordByOld`、App 改邮箱；但
+    `bindWxOpenId`、`bindUserAccount`、`setPassword`、`verPassword`、`applePay`、
+    `myPeerageBuy`、`inviteUserList/inviteIncomeList/myInviteDetail` 都在。
+    后续比较接口必须以线上或最新后端源码为准。
 
 ## 验证
 
@@ -75,3 +94,6 @@
 - 新增单测覆盖：提现、搜索、公会流水/成员语义、资料编辑、社交、客服设置、邀请、
   兑换、商品、榜单、我的房间/开播记录、心愿单、红包、动态、手机号、举报、送礼记录、
   积分、礼物、靓号、设置、消息、房间扩展等。
+- 2026-12-22 追加：爵位按线上 `myPeerageBuy` 真实返回结构补充解析测试；
+  支付密码补充 6 位数字校验、修改/首次设置、账号响应解析测试。
+  本轮 `lint_swift/lint_symbols/lint_imports`、`check_api_paths/params/methods` 均 0 error。
