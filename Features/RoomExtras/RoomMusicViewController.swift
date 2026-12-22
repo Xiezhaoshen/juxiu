@@ -10,10 +10,9 @@ import UIKit
 /// - 加入 / 移除 `addPlayMusic` / `deletePlayMusic`
 /// - 切歌 / 暂停 / 停止 `startPlay` / `stopPlay`
 ///
-/// 本地声音用系统 `AVPlayer` 播放后端返回的 `musicUrl`，不接任何第三方音乐 SDK。
-/// 需要说明：跨端的 `start_play` / `stop_play` IM 信令当前 iOS 房间页还没有消费，
-/// 所以其他端不会跟随切歌；这是既有 `IMService` / `RoomViewController` 的范围，
-/// 本轮按约束没有修改已有文件。
+/// 声音播放统一走 `RoomMusicPlayback`：房主用 TRTC `TXAudioEffectManager`
+/// 播放并混音到远端（`publish=true`），其余端通过房间群
+/// `start_play` / `stop_play` 信令同步 UI，不重复本地播放。
 final class RoomMusicViewController: BaseViewController {
 
     private let roomId: String
