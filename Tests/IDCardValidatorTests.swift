@@ -40,8 +40,8 @@ final class IDCardValidatorTests: XCTestCase {
     }
 
     func testIllegalCharacters() {
-        // 前 17 位必须是数字
-        XCTAssertEqual(validate("110101199003071A3"), .illegalCharacters)
+        // 前 17 位必须是数字(注意保持 18 位,否则会先被长度规则拦下)
+        XCTAssertEqual(validate("1101011990030712A3"), .illegalCharacters)
         // 末位只接受数字或 X
         XCTAssertEqual(validate("11010119900307123A"), .illegalCharacters)
     }
