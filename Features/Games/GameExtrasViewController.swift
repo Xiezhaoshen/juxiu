@@ -41,7 +41,7 @@ final class GameExtrasViewController: BaseViewController {
 
     private func buildButtons() {
         addSection("小猫钓鱼")
-        add("我的小鱼数量") { _ in
+        add("我的小鱼数量") {
             let num = try await GameExtrasService.fetchFishNum()
             return "当前小鱼：\(num)"
         }
@@ -51,7 +51,7 @@ final class GameExtrasViewController: BaseViewController {
                 "\(item.string("goodsName", "name") ?? "商品")  \(item.string("fishNum") ?? "0") 小鱼  id=\(item.string("id") ?? "")"
             }.joined(separator: "\n").ifEmpty("暂无商品")
         }
-        add("我的押注记录") { _ in
+        add("我的押注记录") {
             let items = try await GameExtrasService.fetchMyFishBets()
             return items.prefix(10).map { item in
                 "id=\(item.string("id") ?? "") 押注=\(item.string("pointNum") ?? "") type=\(item.string("type") ?? "") 已提取=\(item.string("isExtract") ?? "")"
@@ -99,13 +99,13 @@ final class GameExtrasViewController: BaseViewController {
         }
 
         addSection("杀鬼子")
-        add("杀鬼子列表") { _ in
+        add("杀鬼子列表") {
             let items = try await GameExtrasService.fetchGuiziList()
             return items.map { item in
                 "id=\(item.string("id") ?? "") \(item.string("name", "guiziName") ?? "鬼子")"
             }.joined(separator: "\n").ifEmpty("暂无数据")
         }
-        add("查询当前血量") { _ in
+        add("查询当前血量") {
             let raw = try await GameExtrasService.fetchGuiziNum()
             return "血量 \(raw.string("num") ?? "0") / \(raw.string("maxNum") ?? "0")  倍率 \(raw.string("ratio") ?? "0")"
         }
@@ -127,7 +127,7 @@ final class GameExtrasViewController: BaseViewController {
             }
             return nil
         }
-        add("杀鬼子记录") { _ in
+        add("杀鬼子记录") {
             let items = try await GameExtrasService.fetchGuiziRecords()
             return items.prefix(10).map { item in
                 "\(item.string("goodsName") ?? "奖励") × \(item.string("goodsNum") ?? "1")  \(item.string("createTime") ?? "")"
@@ -145,7 +145,7 @@ final class GameExtrasViewController: BaseViewController {
             }
             return nil
         }
-        add("挖矿次数列表") { _ in
+        add("挖矿次数列表") {
             let items = try await GameExtrasService.fetchExtractList(type: 1)
             return items.map { item in
                 "id=\(item.string("id") ?? "") draftNum=\(item.string("draftNum") ?? "") num=\(item.string("num") ?? "")"
@@ -182,7 +182,7 @@ final class GameExtrasViewController: BaseViewController {
             }
             return nil
         }
-        add("捞月湖奖池") { _ in
+        add("捞月湖奖池") {
             let items = try await GameExtrasService.fetchLakeJackpot()
             return items.prefix(10).map { "\($0.string("name") ?? "奖品") × \($0.string("num", "bl") ?? "0")" }
                 .joined(separator: "\n").ifEmpty("奖池为空")
