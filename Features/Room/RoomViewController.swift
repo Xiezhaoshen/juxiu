@@ -25,6 +25,8 @@ final class RoomViewController: BaseViewController {
     private let titleLabel = UILabel()
     private let onlineLabel = UILabel()
     private let auditButton = UIButton(type: .system)
+    private let wishButton = UIButton(type: .system)
+    private let redPacketButton = UIButton(type: .system)
     private let chatTableView = UITableView(frame: .zero, style: .plain)
     private let inputField = UITextField()
     private let giftButton = UIButton(type: .system)
@@ -127,6 +129,24 @@ final class RoomViewController: BaseViewController {
         auditButton.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(auditButton)
 
+        wishButton.setTitle("心愿单", for: .normal)
+        wishButton.titleLabel?.font = Theme.Font.caption
+        wishButton.setTitleColor(.white, for: .normal)
+        wishButton.backgroundColor = UIColor(hex: 0x2E7D5B, alpha: 0.9)
+        wishButton.layer.cornerRadius = 12
+        wishButton.addTarget(self, action: #selector(wishButtonTapped), for: .touchUpInside)
+        wishButton.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(wishButton)
+
+        redPacketButton.setTitle("红包", for: .normal)
+        redPacketButton.titleLabel?.font = Theme.Font.caption
+        redPacketButton.setTitleColor(.white, for: .normal)
+        redPacketButton.backgroundColor = UIColor(hex: 0xB4291E, alpha: 0.9)
+        redPacketButton.layer.cornerRadius = 12
+        redPacketButton.addTarget(self, action: #selector(redPacketButtonTapped), for: .touchUpInside)
+        redPacketButton.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(redPacketButton)
+
         // 上下滑切房的手势挂在整个视图上(而不是只挂公屏),
         // 否则用户在视频区滑动时切不了房。`cancelsTouchesInView = false`
         // 保证不影响按钮点击与麦位点击。
@@ -191,6 +211,16 @@ final class RoomViewController: BaseViewController {
             auditButton.topAnchor.constraint(equalTo: onlineLabel.bottomAnchor, constant: 6),
             auditButton.widthAnchor.constraint(equalToConstant: 64),
             auditButton.heightAnchor.constraint(equalToConstant: 24),
+
+            wishButton.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -12),
+            wishButton.topAnchor.constraint(equalTo: auditButton.bottomAnchor, constant: 6),
+            wishButton.widthAnchor.constraint(equalToConstant: 64),
+            wishButton.heightAnchor.constraint(equalToConstant: 24),
+
+            redPacketButton.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -12),
+            redPacketButton.topAnchor.constraint(equalTo: wishButton.bottomAnchor, constant: 6),
+            redPacketButton.widthAnchor.constraint(equalToConstant: 64),
+            redPacketButton.heightAnchor.constraint(equalToConstant: 24),
 
             chatTableView.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 12),
             chatTableView.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -80),
@@ -578,6 +608,42 @@ final class RoomViewController: BaseViewController {
 
     @objc private func auditButtonTapped() {
         seatCoordinator?.presentAuditSheet()
+    }
+
+    @objc private func redPacketButtonTapped() {
+        guard AuthManager.shared.isLoggedIn else {
+            showToast("请先登录")
+            return
+        }
+        let owner = (anchorUserId?.isEmpty == false ? anchorUserId : detail?.anchorUserId) ?? ""
+        let current = TokenStore.shared.userId ?? ""
+        let isAnchor = detail?.userIdentity == 0 || (!owner.isEmpty && owner == current)
+        let controller = RedPacketViewController(roomId: roomId, isAnchor: isAnchor)
+        let nav = UINavigationController(rootViewController: controller)
+        if let sheet = nav.sheetPresentationController {
+            sheet.detents = [.medium(), .large()]
+            sheet.prefersGrabberVisible = true
+        }
+        present(nav, animated: true)
+    }
+
+    @objc private func wishButtonTapped() {
+        guard AuthManager.shared.isLoggedIn else {
+            showToast("请先登录")
+            return
+        }
+        let owner = (anchorUserId?.isEmpty == false ? anchorUserId : detail?.anchorUserId) ?? ""
+        let current = TokenStore.shared.userId ?? ""
+        let isAnchor = detail?.userIdentity == 0 || (!owner.isEmpty && owner == current)
+        let controller = WishlistViewController(roomId: roomId,
+                                                anchorUserId: owner,
+                                                isAnchor: isAnchor)
+        let nav = UINavigationController(rootViewController: controller)
+        if let sheet = nav.sheetPresentationController {
+            sheet.detents = [.medium(), .large()]
+            sheet.prefersGrabberVisible = true
+        }
+        present(nav, animated: true)
     }
 
     /// 点在线人数 → 打开人员面板(观众 / 贡献榜)。

@@ -543,9 +543,17 @@ final class ProfileViewController: BaseViewController {
             }
             navigationController?.pushViewController(InviteCenterViewController(), animated: true)
         case 0:
-            showToast("我的房间暂未接入")
+            guard AuthManager.shared.isLoggedIn else {
+                showToast("请先登录")
+                return
+            }
+            navigationController?.pushViewController(MyRoomsViewController(), animated: true)
         case 1:
-            showToast("开播记录暂未接入")
+            guard AuthManager.shared.isLoggedIn else {
+                showToast("请先登录")
+                return
+            }
+            navigationController?.pushViewController(BroadcastRecordsViewController(), animated: true)
         case 7:
             showToast("我的动态暂未接入")
         default:
