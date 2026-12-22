@@ -52,6 +52,9 @@ final class WalletViewController: BaseViewController {
         let rechargeButton = makeActionButton(title: "充值金币", highlighted: true)
         rechargeButton.addTarget(self, action: #selector(rechargeTapped), for: .touchUpInside)
 
+        let withdrawButton = makeActionButton(title: "提现", highlighted: true)
+        withdrawButton.addTarget(self, action: #selector(withdrawTapped), for: .touchUpInside)
+
         let restoreButton = makeActionButton(title: "恢复购买", highlighted: false)
         restoreButton.addTarget(self, action: #selector(restoreTapped), for: .touchUpInside)
 
@@ -82,7 +85,12 @@ final class WalletViewController: BaseViewController {
             rechargeButton.trailingAnchor.constraint(equalTo: card.trailingAnchor),
             rechargeButton.heightAnchor.constraint(equalToConstant: 48),
 
-            restoreButton.topAnchor.constraint(equalTo: rechargeButton.bottomAnchor, constant: 12),
+            withdrawButton.topAnchor.constraint(equalTo: rechargeButton.bottomAnchor, constant: 12),
+            withdrawButton.leadingAnchor.constraint(equalTo: rechargeButton.leadingAnchor),
+            withdrawButton.trailingAnchor.constraint(equalTo: rechargeButton.trailingAnchor),
+            withdrawButton.heightAnchor.constraint(equalToConstant: 48),
+
+            restoreButton.topAnchor.constraint(equalTo: withdrawButton.bottomAnchor, constant: 12),
             restoreButton.leadingAnchor.constraint(equalTo: rechargeButton.leadingAnchor),
             restoreButton.trailingAnchor.constraint(equalTo: rechargeButton.trailingAnchor),
             restoreButton.heightAnchor.constraint(equalToConstant: 48),
@@ -178,6 +186,10 @@ final class WalletViewController: BaseViewController {
 
     @objc private func rechargeTapped() {
         navigationController?.pushViewController(RechargeViewController(), animated: true)
+    }
+
+    @objc private func withdrawTapped() {
+        navigationController?.pushViewController(WithdrawViewController(), animated: true)
     }
 
     @objc private func restoreTapped() {
