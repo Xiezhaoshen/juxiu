@@ -165,6 +165,10 @@ enum API {
         static let unlike = "dynamic/dynamicPraise/delete"
         static let comments = "dynamic/dynamicComment/list"
         static let comment = "dynamic/dynamicComment/writeComment"
+        /// 评论回复分页列表 → `commentId` / `pageNum` / `pageSize`
+        static let commentReplies = "dynamic/dynamicComment/queryCommentReply"
+        /// 写回复 → `commentId` / `content`
+        static let writeReply = "dynamic/dynamicComment/writeReply"
     }
 
     // MARK: - 商品 / 装扮
@@ -254,6 +258,12 @@ enum API {
         static let records = "union/union/unionRecordList"
         /// 公会房间 → `unionId`
         static let rooms = "union/union/unionRoomList"
+        /// 管理员列表 → `pageNum` / `pageSize` / `unionId`
+        static let managers = "union/unionUser/unionManagerList"
+        /// 设为管理员 → `unionId` / `toUserId`
+        static let setManager = "union/unionUser/setManager"
+        /// 取消管理员 → `unionId` / `toUserId`
+        static let cancelManager = "union/unionUser/cancelManager"
     }
 
     // MARK: - 消息

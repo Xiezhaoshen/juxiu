@@ -218,6 +218,23 @@ struct BestFriendSnapshot {
     }
 }
 
+/// 挚友解除状态(`RelieveDeatil`)。
+struct BestFriendRelieveStatus: Equatable {
+
+    let status: Int
+    let surplusDuration: String?
+    let createTime: String?
+
+    init(_ raw: JSONObject) {
+        status = raw.int("status") ?? 0
+        surplusDuration = raw.string("surplusDuration")
+        createTime = raw.string("createTime")
+    }
+
+    var canRelieve: Bool { status == 1 }
+    var canCancelRelieve: Bool { status == 2 }
+}
+
 /// 拍拍 / 牵手关系项。
 ///
 /// `UserPatVo` / `UserHandVo` 继承的关系实体里 `userId` 是主页归属者,

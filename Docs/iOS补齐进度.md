@@ -9,9 +9,9 @@
 | --- | --- | --- |
 | 提现 | 提现申请/记录/详情、支付宝绑定、银行卡多卡管理、提现规则 | `Features/Withdraw/*` |
 | 搜索 | 房间/用户搜索 | `Features/Search/*` |
-| 公会补充 | 公会流水、公会房间；修正 `isJoin` 误当「已入会」；审核进度接口改 GET | `Features/GuildExtras/*`、`GuildModels`、`GuildApplication` |
+| 公会补充 | 公会流水、公会房间；修正 `isJoin` 误当「已入会」；审核进度接口改 GET；管理员列表/设置/取消（`unionManagerList`、`setManager`、`cancelManager`） | `Features/GuildExtras/*`、`Features/Guild/GuildManagers*`、`GuildModels`、`GuildApplication` |
 | 资料编辑 | 昵称/签名/头像/相册/标签/语音介绍；新增生日、省市区选择 | `Features/ProfileEdit/*`、`Features/ProfileExtras/*` |
-| 社交关系 | 用户主页（含 TA 的动态、TA 的礼物、拉黑、举报）、关注/粉丝/访客、好友申请、挚友/拍拍、情侣、搜索好友 | `Features/SocialRelations/*` |
+| 社交关系 | 用户主页（含 TA 的动态、TA 的礼物、拉黑、举报、挚友解除/取消解除）、关注/粉丝/访客、好友申请、挚友/拍拍、情侣、搜索好友 | `Features/SocialRelations/*` |
 | 客服/设置 | 客服、帮助、意见反馈/记录、隐私设置、黑名单、联系我们 | `Features/Support/*` |
 | 设置补充 | 账号安全、手机验证码改密码、换绑手机号、检查更新、平台教学 | `Features/SettingsExtras/*`、`Features/Auth/*`、`Features/Teaching/*` |
 | 消息/私信 | 互动消息；独立系统消息/公会消息页（分页、详情、入会/解约审批）；收到的赞/收到评论；已合入 `feat/im-chat` 的 IM 私信列表与单聊（文本/图片/历史消息/未读清零） | `Features/Message/*`、`Features/MessageExtras/*`、`Features/MessageSegments/*`、`Features/Chat/*` |
@@ -23,7 +23,7 @@
 | 房间玩法 | 心愿单（主播增删/观众送满）、红包（拼手气/口令、抢红包、倒计时）、送礼记录、背景、音乐（TRTC BGM + 跨端信令同步 + 本地音乐上传）、KTV（跨端点歌/演唱状态刷新）、节目单、竞拍/拍拍、牵手关系、换房型、游戏只读列表 | `Features/Wishlist/*`、`Features/RedPacket/*`、`Features/RoomGiftRecords/*`、`Features/RoomExtras/*` |
 | 房间常用语 | `direct/directStockWord/{stockList,addStock,editStock,deleteStock}`；房间更多 → 常用语，可新增/编辑/删除，点选发公屏 | `Features/RoomExtras/RoomStockWords*` |
 | 海底探险 | 完整玩法：露珠/海洋生物配置、50s 下注 + 10s 探险倒计时、批量下注（JSON body）、开奖结果、IM `sync_seabed_rewards` 同步、露珠兑换、消费/探险记录、规则 | `Features/RoomSeabed/*` |
-| 广场动态 | 点赞/关注、按用户筛选（我的动态/TA 的动态）、举报 | `Features/Square/*`、`Features/Report/*` |
+| 广场动态 | 点赞/关注、按用户筛选（我的动态/TA 的动态）、举报；评论回复（`queryCommentReply` / `writeReply`，展开/收起、回复某条评论或回复） | `Features/Square/*`、`Features/Report/*` |
 | 积分/礼物/靓号 | 积分明细、我的礼物（收到的礼物已点亮/未点亮）、设置称号 | `Features/PointDetails/*`、`Features/MyGifts/*`、`Features/KingName/*` |
 | 认证 | 换绑手机号、认证中心接银行卡/换绑入口 | `Features/Auth/*` |
 | 支付密码 | 设置/修改；已设置时先 `verPassword` 校验原密码，再 `setPassword`；入口在账号安全 | `Features/SettingsExtras/PayPasswordViewController.swift` |

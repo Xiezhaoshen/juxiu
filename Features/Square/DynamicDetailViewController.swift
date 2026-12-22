@@ -15,11 +15,21 @@ final class DynamicDetailViewController: BaseViewController {
     private let inputBar = UIView()
     private let inputField = UITextField()
     private let sendButton = UIButton(type: .system)
+    private let cancelReplyButton = UIButton(type: .system)
     private let emptyLabel = UILabel()
 
     private let post: DynamicPost
     private var comments: [DynamicComment] = []
+    private var replies: [String: [DynamicReply]] = [:]
+    private var expandedCommentIds: Set<String> = []
+    private var rows: [CommentRow] = []
+    private var replyingTo: (commentId: String, parentId: String, nickname: String)?
     private var isSending = false
+
+    private enum CommentRow {
+        case comment(DynamicComment)
+        case reply(DynamicReply, parentId: String)
+    }
 
     init(post: DynamicPost) {
         self.post = post
@@ -74,6 +84,15 @@ final class DynamicDetailViewController: BaseViewController {
         inputField.delegate = self
         inputField.translatesAutoresizingMaskIntoConstraints = false
         inputBar.addSubview(inputField)
+
+        cancelReplyButton.setTitle("取消", for: .normal)
+        cancelReplyButton.titleLabel?.font = Theme.Font.caption
+        cancelReplyButton.setTitleColor(Theme.Color.textTertiary, for: .normal)
+        cancelReplyButton.frame = CGRect(x: 0, y: 0, width: 48, height: 36)
+        cancelReplyButton.isHidden = true
+        cancelReplyButton.addTarget(self, action: #selector(cancelReplyTapped), for: .touchUpInside)
+        inputField.rightView = cancelReplyButton
+        inputField.rightViewMode = .always
 
         sendButton.setTitle("发送", for: .normal)
         sendButton.titleLabel?.font = Theme.Font.footnote
@@ -217,11 +236,18 @@ final class DynamicDetailViewController: BaseViewController {
     private func loadComments() async {
         do {
             let list = try await DynamicCommentService.fetch(dynamicId: post.id)
+            var loadedReplies: [String: [DynamicReply]] = [:]
+            for commentId in expandedCommentIds {
+                if let items = try? await DynamicCommentService.fetchReplies(commentId: commentId) {
+                    loadedReplies[commentId] = items
+                }
+            }
             await MainActor.run {
                 comments = list
+                replies = loadedReplies
                 refreshControl.endRefreshing()
-                tableView.reloadData()
                 emptyLabel.isHidden = !list.isEmpty
+                rebuildRows()
             }
         } catch {
             await MainActor.run {
@@ -230,6 +256,68 @@ final class DynamicDetailViewController: BaseViewController {
                 showError(error)
             }
         }
+    }
+
+    private func rebuildRows() {
+        var result: [CommentRow] = []
+        for comment in comments {
+            result.append(.comment(comment))
+            if expandedCommentIds.contains(comment.id) {
+                for reply in replies[comment.id] ?? [] {
+                    result.append(.reply(reply, parentId: comment.id))
+                }
+            }
+        }
+        rows = result
+        tableView.reloadData()
+    }
+
+    private func loadReplies(for commentId: String) async {
+        do {
+            let items = try await DynamicCommentService.fetchReplies(commentId: commentId)
+            await MainActor.run {
+                replies[commentId] = items
+                expandedCommentIds.insert(commentId)
+                rebuildRows()
+            }
+        } catch {
+            await MainActor.run { showError(error) }
+        }
+    }
+
+    private func toggleReplies(for comment: DynamicComment) {
+        if expandedCommentIds.contains(comment.id) {
+            expandedCommentIds.remove(comment.id)
+            rebuildRows()
+        } else {
+            Task { await loadReplies(for: comment.id) }
+        }
+    }
+
+    private func startReply(commentId: String, parentId: String, nickname: String) {
+        replyingTo = (commentId: commentId, parentId: parentId, nickname: nickname)
+        updateInputPlaceholder()
+        inputField.becomeFirstResponder()
+    }
+
+    private func updateInputPlaceholder() {
+        let text: String
+        if let replyingTo {
+            text = "回复 @\(replyingTo.nickname)"
+        } else {
+            text = "写评论…"
+        }
+        inputField.attributedPlaceholder = NSAttributedString(
+            string: text,
+            attributes: [.foregroundColor: Theme.Color.textTertiary]
+        )
+        cancelReplyButton.isHidden = replyingTo == nil
+    }
+
+    @objc private func cancelReplyTapped() {
+        replyingTo = nil
+        updateInputPlaceholder()
+        inputField.resignFirstResponder()
     }
 
     @objc private func reportTapped() {
@@ -251,14 +339,27 @@ final class DynamicDetailViewController: BaseViewController {
             return
         }
 
+        let replyTarget = replyingTo
         isSending = true
         Task {
             do {
-                try await DynamicCommentService.post(dynamicId: post.id, content: text)
+                if let replyTarget {
+                    try await DynamicCommentService.postReply(commentId: replyTarget.commentId,
+                                                              content: text)
+                } else {
+                    try await DynamicCommentService.post(dynamicId: post.id, content: text)
+                }
                 await MainActor.run {
                     self.isSending = false
                     self.inputField.text = ""
-                    self.showToast("已发表")
+                    self.replyingTo = nil
+                    self.updateInputPlaceholder()
+                    if let replyTarget {
+                        self.expandedCommentIds.insert(replyTarget.parentId)
+                        self.showToast("已回复")
+                    } else {
+                        self.showToast("已发表")
+                    }
                     Task { await self.loadComments() }
                 }
             } catch {
@@ -286,15 +387,37 @@ extension DynamicDetailViewController: UITextFieldDelegate {
 extension DynamicDetailViewController: UITableViewDataSource {
 
     func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
-        comments.count
+        rows.count
     }
 
     func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let cell = tableView.dequeueReusableCell(withIdentifier: CommentCell.reuseID, for: indexPath)
-        guard let cell = cell as? CommentCell, comments.indices.contains(indexPath.row) else {
+        guard let cell = cell as? CommentCell, rows.indices.contains(indexPath.row) else {
             return cell
         }
-        cell.configure(with: comments[indexPath.row])
+
+        switch rows[indexPath.row] {
+        case let .comment(comment):
+            cell.configure(comment: comment,
+                           replyCount: comment.replyCount,
+                           isExpanded: expandedCommentIds.contains(comment.id))
+            cell.onReply = { [weak self] in
+                self?.startReply(commentId: comment.id,
+                                 parentId: comment.id,
+                                 nickname: comment.nickname)
+            }
+            cell.onToggleReplies = { [weak self] in
+                self?.toggleReplies(for: comment)
+            }
+        case let .reply(reply, parentId):
+            cell.configure(reply: reply)
+            cell.onReply = { [weak self] in
+                self?.startReply(commentId: reply.id,
+                                 parentId: parentId,
+                                 nickname: reply.nickname)
+            }
+            cell.onToggleReplies = nil
+        }
         return cell
     }
 }
@@ -305,10 +428,17 @@ private final class CommentCell: UITableViewCell {
 
     static let reuseID = "CommentCell"
 
+    var onReply: (() -> Void)?
+    var onToggleReplies: (() -> Void)?
+
     private let avatarView = UIImageView()
     private let nameLabel = UILabel()
     private let contentLabel = UILabel()
     private let timeLabel = UILabel()
+    private let replyButton = UIButton(type: .system)
+    private let expandButton = UIButton(type: .system)
+    private let footerStack = UIStackView()
+    private var avatarLeading: NSLayoutConstraint?
 
     override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
         super.init(style: style, reuseIdentifier: reuseIdentifier)
@@ -343,32 +473,79 @@ private final class CommentCell: UITableViewCell {
 
         timeLabel.font = Theme.Font.caption
         timeLabel.textColor = Theme.Color.textTertiary
-        timeLabel.translatesAutoresizingMaskIntoConstraints = false
-        contentView.addSubview(timeLabel)
+
+        replyButton.setTitle("回复", for: .normal)
+        replyButton.titleLabel?.font = Theme.Font.caption
+        replyButton.setTitleColor(Theme.Color.brand, for: .normal)
+        replyButton.addTarget(self, action: #selector(replyTapped), for: .touchUpInside)
+
+        expandButton.titleLabel?.font = Theme.Font.caption
+        expandButton.setTitleColor(Theme.Color.textSecondary, for: .normal)
+        expandButton.addTarget(self, action: #selector(expandTapped), for: .touchUpInside)
+
+        footerStack.axis = .horizontal
+        footerStack.alignment = .center
+        footerStack.spacing = 12
+        footerStack.translatesAutoresizingMaskIntoConstraints = false
+        let spacer = UIView()
+        spacer.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        spacer.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        footerStack.addArrangedSubview(timeLabel)
+        footerStack.addArrangedSubview(spacer)
+        footerStack.addArrangedSubview(expandButton)
+        footerStack.addArrangedSubview(replyButton)
+        contentView.addSubview(footerStack)
+
+        let leading = avatarView.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 16)
+        avatarLeading = leading
 
         NSLayoutConstraint.activate([
-            avatarView.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 16),
+            leading,
             avatarView.topAnchor.constraint(equalTo: contentView.topAnchor, constant: 10),
             avatarView.widthAnchor.constraint(equalToConstant: 32),
             avatarView.heightAnchor.constraint(equalToConstant: 32),
 
             nameLabel.leadingAnchor.constraint(equalTo: avatarView.trailingAnchor, constant: 10),
             nameLabel.topAnchor.constraint(equalTo: avatarView.topAnchor),
+            nameLabel.trailingAnchor.constraint(lessThanOrEqualTo: contentView.trailingAnchor, constant: -16),
 
             contentLabel.leadingAnchor.constraint(equalTo: nameLabel.leadingAnchor),
             contentLabel.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -16),
             contentLabel.topAnchor.constraint(equalTo: nameLabel.bottomAnchor, constant: 2),
 
-            timeLabel.leadingAnchor.constraint(equalTo: contentLabel.leadingAnchor),
-            timeLabel.topAnchor.constraint(equalTo: contentLabel.bottomAnchor, constant: 4),
-            timeLabel.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -10)
+            footerStack.leadingAnchor.constraint(equalTo: contentLabel.leadingAnchor),
+            footerStack.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -16),
+            footerStack.topAnchor.constraint(equalTo: contentLabel.bottomAnchor, constant: 4),
+            footerStack.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -10),
+            footerStack.heightAnchor.constraint(greaterThanOrEqualToConstant: 24)
         ])
     }
 
-    func configure(with comment: DynamicComment) {
+    func configure(comment: DynamicComment, replyCount: Int, isExpanded: Bool) {
+        avatarLeading?.constant = 16
         nameLabel.text = comment.nickname
         contentLabel.text = comment.displayContent
         timeLabel.text = comment.relativeTime
         avatarView.setImage(url: comment.avatar.flatMap(URL.init(string:)))
+        expandButton.isHidden = replyCount <= 0 && !isExpanded
+        expandButton.setTitle(isExpanded ? "收起回复" : "展开 \(replyCount) 条回复", for: .normal)
+    }
+
+    func configure(reply: DynamicReply) {
+        avatarLeading?.constant = 44
+        nameLabel.text = reply.nickname
+        let prefix = reply.replyToName.map { "回复 @\($0)：" } ?? ""
+        contentLabel.text = prefix + reply.displayContent
+        timeLabel.text = reply.relativeTime
+        avatarView.setImage(url: reply.avatar.flatMap(URL.init(string:)))
+        expandButton.isHidden = true
+    }
+
+    @objc private func replyTapped() {
+        onReply?()
+    }
+
+    @objc private func expandTapped() {
+        onToggleReplies?()
     }
 }

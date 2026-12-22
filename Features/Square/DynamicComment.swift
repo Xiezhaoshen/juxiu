@@ -16,6 +16,9 @@ struct DynamicComment {
     var content: String { raw.string("content", "text") ?? "" }
     var createTime: String { raw.string("createTime", "create_time") ?? "" }
 
+    /// 回复数。主评论列表里可能是 `commentNum` / `replyNum`,回复项里是 `num`。
+    var replyCount: Int { raw.int("replyNum", "commentNum", "num") ?? 0 }
+
     /// 是否作者本人发的(用于「作者」角标)。由调用方注入。
     var isAuthor: Bool = false
 
@@ -25,6 +28,32 @@ struct DynamicComment {
     var displayContent: String {
         let trimmed = content.trimmingCharacters(in: .whitespacesAndNewlines)
         return trimmed.isEmpty ? "[空评论]" : trimmed
+    }
+}
+
+/// 评论回复(`ReplyVO` / `UserCommentVO.list`)。
+///
+/// 线上 `queryCommentReply` 返回 `UserCommentVO`,回复在 `list` 里;
+/// 安卓旧的 `DynamicCommentBean` 用的是 `rows`。这里两种都兼容。
+struct DynamicReply {
+
+    let raw: JSONObject
+
+    init(_ raw: JSONObject) { self.raw = raw }
+
+    var id: String { raw.string("commentId", "id") ?? "" }
+    var userId: String { raw.string("userId", "user_id") ?? "" }
+    var nickname: String { raw.string("nickName", "userNickName", "nickname", "userName") ?? "用户" }
+    var avatar: String? { raw.string("userAvatar", "avatar", "userImage", "headImg") }
+    var content: String { raw.string("content", "text") ?? "" }
+    var createTime: String { raw.string("createTime", "create_time") ?? "" }
+    var replyToName: String? { raw.string("replyCommentUserNickName") }
+
+    var relativeTime: String { DynamicPost.relativeTime(from: createTime) }
+
+    var displayContent: String {
+        let trimmed = content.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? "[空回复]" : trimmed
     }
 }
 
@@ -58,6 +87,43 @@ enum DynamicCommentService {
                     ("resourceId", dynamicId),
                     ("content", content),
                     ("type", 1)
+                )
+            )
+        )
+    }
+
+    /// 拉某条评论的回复列表。
+    ///
+    /// 线上签名 `queryCommentReply(commentId, pageNum, pageSize)`;
+    /// 返回 `UserCommentVO`,回复在 `list`;安卓旧包读 `rows`,一并兼容。
+    static func fetchReplies(commentId: String,
+                             page: Int = 1,
+                             pageSize: Int = 10) async throws -> [DynamicReply] {
+        let raw = try await APIClient.shared.requestOptional(
+            Endpoint(
+                path: API.Dynamic.commentReplies,
+                method: .get,
+                parameters: Endpoint.params(
+                    ("commentId", commentId),
+                    ("pageNum", page),
+                    ("pageSize", pageSize)
+                )
+            ),
+            as: JSONObject.self
+        )
+        guard let raw else { return [] }
+        let items = raw.array("list") ?? raw.array("rows") ?? []
+        return items.map(DynamicReply.init)
+    }
+
+    /// 写回复。线上签名 `writeReply(commentId, content)`。
+    static func postReply(commentId: String, content: String) async throws {
+        try await APIClient.shared.requestVoid(
+            Endpoint(
+                path: API.Dynamic.writeReply,
+                parameters: Endpoint.params(
+                    ("commentId", commentId),
+                    ("content", content)
                 )
             )
         )

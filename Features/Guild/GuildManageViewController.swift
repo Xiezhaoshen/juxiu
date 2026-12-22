@@ -30,8 +30,19 @@ final class GuildManageViewController: BaseViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         title = "公会管理"
+        navigationItem.rightBarButtonItem = UIBarButtonItem(
+            title: "管理员",
+            style: .plain,
+            target: self,
+            action: #selector(managersTapped)
+        )
         setupUI()
         Task { await load(tab: .members) }
+    }
+
+    @objc private func managersTapped() {
+        navigationController?.pushViewController(GuildManagerViewController(unionId: unionId),
+                                                 animated: true)
     }
 
     private func setupUI() {

@@ -37,6 +37,8 @@ final class UserProfileViewController: BaseViewController {
     private let detailLabel = UILabel()
     private let voiceButton = UIButton(type: .custom)
     private let friendEntry = UIButton(type: .custom)
+    private let relieveEntry = UIButton(type: .custom)
+    private var relieveStatus: BestFriendRelieveStatus?
     private var blacklistButton: UIButton?
     private var isShielding = false
 
@@ -147,6 +149,9 @@ final class UserProfileViewController: BaseViewController {
         contentStack.addArrangedSubview(makeDetailCard())
         contentStack.addArrangedSubview(makeVoiceButton())
         contentStack.addArrangedSubview(makeFriendEntry())
+        if !isSelf {
+            contentStack.addArrangedSubview(makeRelieveEntry())
+        }
         contentStack.addArrangedSubview(makeDynamicEntry())
         if !isSelf {
             contentStack.addArrangedSubview(makeGiftWallEntry())
@@ -271,6 +276,77 @@ final class UserProfileViewController: BaseViewController {
         let button = UIButton(type: .custom)
         configureEntryButton(button, title: "挚友 / 拍拍关系", action: #selector(friendTapped))
         return button
+    }
+
+    private func makeRelieveEntry() -> UIButton {
+        configureEntryButton(relieveEntry, title: "解除挚友关系", action: #selector(relieveTapped))
+        relieveEntry.isHidden = true
+        return relieveEntry
+    }
+
+    private func renderRelieveEntry() {
+        guard !isSelf, let status = relieveStatus else {
+            relieveEntry.isHidden = true
+            return
+        }
+        switch status.status {
+        case 2:
+            let suffix = status.surplusDuration.map { "（\($0)）" } ?? ""
+            setEntryTitle("取消解除挚友关系\(suffix)", on: relieveEntry)
+            relieveEntry.isHidden = false
+        case 1:
+            setEntryTitle("解除挚友关系", on: relieveEntry)
+            relieveEntry.isHidden = false
+        default:
+            relieveEntry.isHidden = true
+        }
+    }
+
+    @objc private func relieveTapped() {
+        guard let status = relieveStatus else { return }
+        if status.status == 2 {
+            let alert = UIAlertController(title: "取消解除挚友关系",
+                                          message: "确定取消解除申请吗？",
+                                          preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: "取消", style: .cancel))
+            alert.addAction(UIAlertAction(title: "确定", style: .default) { [weak self] _ in
+                guard let self else { return }
+                Task {
+                    do {
+                        try await SocialRelationsService.deleteBestFriendRelieve(userId: self.userId)
+                        await MainActor.run {
+                            self.showToast("已取消解除")
+                            self.reload()
+                        }
+                    } catch {
+                        await MainActor.run { self.showError(error) }
+                    }
+                }
+            })
+            present(alert, animated: true)
+        } else if status.status == 1 {
+            let alert = UIAlertController(
+                title: "解除挚友关系",
+                message: "解除关系会进入2小时冷静期，期间可以取消解除。2小时后会确定解除，对方将从你的挚友列表消失，是否确定解除？",
+                preferredStyle: .alert
+            )
+            alert.addAction(UIAlertAction(title: "取消", style: .cancel))
+            alert.addAction(UIAlertAction(title: "确定", style: .destructive) { [weak self] _ in
+                guard let self else { return }
+                Task {
+                    do {
+                        try await SocialRelationsService.addBestFriendRelieve(userId: self.userId)
+                        await MainActor.run {
+                            self.showToast("已申请解除挚友关系")
+                            self.reload()
+                        }
+                    } catch {
+                        await MainActor.run { self.showError(error) }
+                    }
+                }
+            })
+            present(alert, animated: true)
+        }
     }
 
     private func makeDynamicEntry() -> UIButton {
@@ -499,6 +575,19 @@ final class UserProfileViewController: BaseViewController {
                     self.isLoading = false
                     self.refreshControl.endRefreshing()
                     self.apply(profile)
+                }
+                if !isSelf {
+                    if let status = try? await SocialRelationsService.fetchBestFriendRelieveStatus(userId: userId) {
+                        await MainActor.run {
+                            self.relieveStatus = status
+                            self.renderRelieveEntry()
+                        }
+                    } else {
+                        await MainActor.run {
+                            self.relieveStatus = nil
+                            self.renderRelieveEntry()
+                        }
+                    }
                 }
                 await loadAlbum()
             } catch {

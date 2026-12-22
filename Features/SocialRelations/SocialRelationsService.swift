@@ -35,6 +35,13 @@ extension API {
 
         /// 挚友申请审核 → `bestFriendId` + `status`(1 同意 / 2 拒绝)
         static let bestAudit = "goods/goods/bestAudit"
+
+        /// 指定用户的挚友解除状态 → `toUserId`
+        static let relieveStatus = "user/userBestFriendRelieve/relieveStatus"
+        /// 申请解除挚友关系 → `toUserId`
+        static let addRelieve = "user/userBestFriendRelieve/addRelieve"
+        /// 取消解除挚友关系 → `toUserId`
+        static let deleteRelieve = "user/userBestFriendRelieve/deleteRelieve"
     }
 }
 
@@ -170,6 +177,44 @@ enum SocialRelationsService {
             as: JSONObject.self
         )
         return BestFriendSnapshot(raw)
+    }
+
+    // MARK: - 挚友解除
+
+    /// 查询与指定用户的挚友解除状态。
+    /// `status`:0 无挚友关系 / 1 挚友(可申请解除) / 2 解除冷静期(可取消解除)。
+    static func fetchBestFriendRelieveStatus(userId: String) async throws -> BestFriendRelieveStatus {
+        let raw = try await APIClient.shared.requestOptional(
+            Endpoint(
+                path: API.Social.relieveStatus,
+                method: .get,
+                parameters: Endpoint.params(("toUserId", userId))
+            ),
+            as: JSONObject.self
+        )
+        return BestFriendRelieveStatus(raw ?? JSONObject([:]))
+    }
+
+    /// 申请解除挚友关系(进入 2 小时冷静期)。
+    static func addBestFriendRelieve(userId: String) async throws {
+        try await APIClient.shared.requestVoid(
+            Endpoint(
+                path: API.Social.addRelieve,
+                method: .post,
+                parameters: Endpoint.params(("toUserId", userId))
+            )
+        )
+    }
+
+    /// 取消解除挚友关系。
+    static func deleteBestFriendRelieve(userId: String) async throws {
+        try await APIClient.shared.requestVoid(
+            Endpoint(
+                path: API.Social.deleteRelieve,
+                method: .post,
+                parameters: Endpoint.params(("toUserId", userId))
+            )
+        )
     }
 
     static func fetchPatRelations(userId: String,
