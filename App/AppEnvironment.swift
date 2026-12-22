@@ -21,6 +21,10 @@ enum AppEnvironment {
         // P0 阶段:恢复上次登录态。真正的静默登录在 P1 接 `/user/login`。
         AuthManager.shared.restoreSession()
 
+        // 私信走腾讯 IM 的会话/消息监听。先注册监听并补一次 IM 登录,
+        // 这样冷启动恢复登录态后也能收到私信和未读数变化。
+        ChatService.shared.start()
+
         // 能力开关:先用本地缓存立即可用,再后台刷新。
         // 断网或后端未部署时不会阻塞启动,也不会退化成「全开」。
         Task {

@@ -2,7 +2,8 @@ import UIKit
 
 /// 消息中心。
 ///
-/// 三个 Tab 对应三个接口,字段结构不同但展示一致,所以共用一个列表。
+/// 顶部的四个入口:私信 / 系统消息 / 互动消息 / 平台客服。
+/// 后三个走 HTTP 接口,私信走腾讯 IM 的会话列表(`Features/Chat`)。
 ///
 /// 与 Android `MessageFragment` 的差异:Android 把「会话 / 互动 / 系统」做成三个
 /// 独立的 Fragment 各自请求,切 Tab 会重新拉。这里切回已加载的 Tab 用缓存,
@@ -137,7 +138,8 @@ final class MessageViewController: BaseViewController {
         card.layer.cornerRadius = 12
 
         let entries: [(String, String, UInt32, Selector)] = [
-            ("系统消息", "bell.fill", 0x7FE8C0, #selector(openSystem)),
+            ("私信", "envelope.fill", 0x7FE8C0, #selector(openPrivateChat)),
+            ("系统消息", "bell.fill", 0xFFB86B, #selector(openSystem)),
             ("互动消息", "bubble.left.fill", 0xFF9FB2, #selector(openInteraction)),
             ("公会消息", "person.2.fill", 0xC9A8FF, #selector(openGuild)),
             ("平台客服", "headphones", 0x8FB8FF, #selector(openCustomerService))
@@ -207,6 +209,16 @@ final class MessageViewController: BaseViewController {
         let controller = SystemMessageListViewController(msgType: 0)
         controller.hidesBottomBarWhenPushed = true
         navigationController?.pushViewController(controller, animated: true)
+    }
+
+    @objc private func openPrivateChat() {
+        guard AuthManager.shared.isLoggedIn else {
+            showToast("请先登录")
+            return
+        }
+        let chatList = ChatListViewController()
+        chatList.hidesBottomBarWhenPushed = true
+        navigationController?.pushViewController(chatList, animated: true)
     }
 
     @objc private func openInteraction() {
