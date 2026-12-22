@@ -312,8 +312,15 @@ final class RoomViewController: BaseViewController {
         LiveService.shared.enterRoom(roomId,
                                      userId: TokenStore.shared.userId ?? anchor,
                                      userSig: sig,
-                                     role: .audience)
+                                     role: permissions.isRoomOwner ? .anchor : .audience)
         isEnteredRoom = true
+
+        // 房主自己开播:开本地摄像头预览 + 推本地音频。
+        // 观众只需要等远端流,这里不做本地采集。
+        if permissions.isRoomOwner {
+            LiveService.shared.startLocalPreview(in: videoContainer)
+            LiveService.shared.startLocalAudio()
+        }
         startHeartbeat()
         enterIM()
     }
@@ -413,6 +420,8 @@ final class RoomViewController: BaseViewController {
     private func bindServices() {
         LiveService.shared.onRemoteVideoAvailable = { [weak self] userId, available in
             guard let self, available else { return }
+            // 房主自己就是本地预览,不对自己拉远端流。
+            if userId == TokenStore.shared.userId { return }
             DispatchQueue.main.async {
                 // PK 进行中:本房主播进左格,对方主播进右格。
                 // 非 PK 状态一律进主画面容器。
