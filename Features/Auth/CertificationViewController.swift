@@ -100,8 +100,16 @@ final class CertificationViewController: BaseViewController {
             action: #selector(phoneTapped)
         ))
 
-        // 安卓其余入口:都要求先实名;绑定类页面本身尚未实现,标「待接入」
-        for title in ["微信认证", "支付宝认证", "绑定银行卡", "主播签约"] {
+        // 绑定银行卡其实已经在提现模块里实现,这里直接跳过去。
+        rows.addArrangedSubview(makeRow(
+            title: "绑定银行卡",
+            detail: certified ? "去绑定" : "需先实名",
+            highlighted: false,
+            action: #selector(bankCardTapped)
+        ))
+
+        // 安卓其余入口:都要求先实名;微信/支付宝认证与主播签约页面尚未实现。
+        for title in ["微信认证", "支付宝认证", "主播签约"] {
             rows.addArrangedSubview(makeRow(
                 title: title,
                 detail: certified ? "待接入" : "需先实名",
@@ -175,7 +183,11 @@ final class CertificationViewController: BaseViewController {
     }
 
     @objc private func phoneTapped() {
-        showToast("换绑手机暂未开放")
+        guard AuthManager.shared.isLoggedIn else {
+            showToast("请先登录")
+            return
+        }
+        navigationController?.pushViewController(ChangePhoneViewController(), animated: true)
     }
 
     @objc private func othersTapped() {
@@ -184,5 +196,13 @@ final class CertificationViewController: BaseViewController {
             return
         }
         showToast("该功能暂未接入")
+    }
+
+    @objc private func bankCardTapped() {
+        guard snapshot?.isCertification == true else {
+            showToast("请先完成实名认证")
+            return
+        }
+        navigationController?.pushViewController(BankCardListViewController(), animated: true)
     }
 }

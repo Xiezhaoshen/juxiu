@@ -224,8 +224,14 @@ extension BlacklistViewController: UITableViewDataSource, UITableViewDelegate {
     func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         tableView.deselectRow(at: indexPath, animated: true)
         guard users.indices.contains(indexPath.row) else { return }
-        // Android 这里会进用户详情页;iOS 侧用户详情尚未接入,明确提示而不是空跳
-        showToast("用户详情页暂未接入")
+        let user = users[indexPath.row]
+        guard !user.userId.isEmpty else {
+            showToast("用户信息无效")
+            return
+        }
+        let controller = UserProfileViewController(userId: user.userId)
+        controller.hidesBottomBarWhenPushed = true
+        navigationController?.pushViewController(controller, animated: true)
     }
 
     func tableView(_ tableView: UITableView,

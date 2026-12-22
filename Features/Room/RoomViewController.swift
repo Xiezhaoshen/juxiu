@@ -27,6 +27,7 @@ final class RoomViewController: BaseViewController {
     private let auditButton = UIButton(type: .system)
     private let wishButton = UIButton(type: .system)
     private let redPacketButton = UIButton(type: .system)
+    private let giftRecordButton = UIButton(type: .system)
     private let chatTableView = UITableView(frame: .zero, style: .plain)
     private let inputField = UITextField()
     private let giftButton = UIButton(type: .system)
@@ -147,6 +148,15 @@ final class RoomViewController: BaseViewController {
         redPacketButton.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(redPacketButton)
 
+        giftRecordButton.setTitle("记录", for: .normal)
+        giftRecordButton.titleLabel?.font = Theme.Font.caption
+        giftRecordButton.setTitleColor(.white, for: .normal)
+        giftRecordButton.backgroundColor = UIColor(hex: 0x3A3F55, alpha: 0.9)
+        giftRecordButton.layer.cornerRadius = 12
+        giftRecordButton.addTarget(self, action: #selector(giftRecordButtonTapped), for: .touchUpInside)
+        giftRecordButton.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(giftRecordButton)
+
         // 上下滑切房的手势挂在整个视图上(而不是只挂公屏),
         // 否则用户在视频区滑动时切不了房。`cancelsTouchesInView = false`
         // 保证不影响按钮点击与麦位点击。
@@ -221,6 +231,11 @@ final class RoomViewController: BaseViewController {
             redPacketButton.topAnchor.constraint(equalTo: wishButton.bottomAnchor, constant: 6),
             redPacketButton.widthAnchor.constraint(equalToConstant: 64),
             redPacketButton.heightAnchor.constraint(equalToConstant: 24),
+
+            giftRecordButton.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -12),
+            giftRecordButton.topAnchor.constraint(equalTo: redPacketButton.bottomAnchor, constant: 6),
+            giftRecordButton.widthAnchor.constraint(equalToConstant: 64),
+            giftRecordButton.heightAnchor.constraint(equalToConstant: 24),
 
             chatTableView.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 12),
             chatTableView.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -80),
@@ -617,6 +632,16 @@ final class RoomViewController: BaseViewController {
 
     @objc private func auditButtonTapped() {
         seatCoordinator?.presentAuditSheet()
+    }
+
+    @objc private func giftRecordButtonTapped() {
+        let controller = RoomGiftRecordsViewController(roomId: roomId)
+        let nav = UINavigationController(rootViewController: controller)
+        if let sheet = nav.sheetPresentationController {
+            sheet.detents = [.medium(), .large()]
+            sheet.prefersGrabberVisible = true
+        }
+        present(nav, animated: true)
     }
 
     @objc private func redPacketButtonTapped() {
