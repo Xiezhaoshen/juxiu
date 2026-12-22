@@ -145,6 +145,7 @@ final class UserProfileViewController: BaseViewController {
         contentStack.addArrangedSubview(makeDetailCard())
         contentStack.addArrangedSubview(makeVoiceButton())
         contentStack.addArrangedSubview(makeFriendEntry())
+        contentStack.addArrangedSubview(makeDynamicEntry())
         contentStack.addArrangedSubview(makeAlbumSection())
         albumSection?.isHidden = true
     }
@@ -263,6 +264,22 @@ final class UserProfileViewController: BaseViewController {
         let button = UIButton(type: .custom)
         configureEntryButton(button, title: "挚友 / 拍拍关系", action: #selector(friendTapped))
         return button
+    }
+
+    private func makeDynamicEntry() -> UIButton {
+        let button = UIButton(type: .custom)
+        configureEntryButton(button, title: "TA 的动态", action: #selector(dynamicTapped))
+        return button
+    }
+
+    @objc private func dynamicTapped() {
+        guard !userId.isEmpty else {
+            showToast("用户信息无效")
+            return
+        }
+        let controller = SquareViewController(userId: userId, showsFeedTabs: false, showsCompose: false)
+        controller.hidesBottomBarWhenPushed = true
+        navigationController?.pushViewController(controller, animated: true)
     }
 
     private func makeAlbumSection() -> UIView {

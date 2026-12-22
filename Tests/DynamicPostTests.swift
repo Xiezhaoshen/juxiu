@@ -8,6 +8,36 @@ import XCTest
 /// 2. 相对时间在边界上的行为(刚刚 / 分钟 / 小时 / 天 / 周 / 日期)
 final class DynamicPostTests: XCTestCase {
 
+    // MARK: - 点赞 / 关注
+
+    func testIsFollowingReadsBackendField() {
+        XCTAssertTrue(DynamicPost(JSONObject(["isAtt": 1])).isFollowing)
+        XCTAssertFalse(DynamicPost(JSONObject(["isAtt": 0])).isFollowing)
+        XCTAssertTrue(DynamicPost(JSONObject(["isAttention": 1])).isFollowing)
+        XCTAssertFalse(DynamicPost(JSONObject([:])).isFollowing)
+    }
+
+    func testToggleLike() {
+        let post = DynamicPost(JSONObject(["id": "d1", "praiseNum": 2, "isPraise": 0]))
+        let liked = post.toggledLike()
+        XCTAssertTrue(liked.isLiked)
+        XCTAssertEqual(liked.likeCount, 3)
+        let unliked = liked.toggledLike()
+        XCTAssertFalse(unliked.isLiked)
+        XCTAssertEqual(unliked.likeCount, 2)
+    }
+
+    func testToggleFollow() {
+        let post = DynamicPost(JSONObject(["id": "d1", "isAtt": 0]))
+        XCTAssertTrue(post.toggledFollow().isFollowing)
+        XCTAssertFalse(DynamicPost(JSONObject(["id": "d1", "isAtt": 1])).toggledFollow().isFollowing)
+    }
+
+    func testLikeNeverGoesNegative() {
+        let post = DynamicPost(JSONObject(["id": "d1", "praiseNum": 0, "isPraise": 1]))
+        XCTAssertEqual(post.toggledLike().likeCount, 0)
+    }
+
     // MARK: - 图片解析
 
     func testImagesCommaSeparated() {

@@ -555,7 +555,14 @@ final class ProfileViewController: BaseViewController {
             }
             navigationController?.pushViewController(BroadcastRecordsViewController(), animated: true)
         case 7:
-            showToast("我的动态暂未接入")
+            guard AuthManager.shared.isLoggedIn else {
+                showToast("请先登录")
+                return
+            }
+            navigationController?.pushViewController(
+                SquareViewController(userId: "", showsFeedTabs: false, showsCompose: true),
+                animated: true
+            )
         default:
             break
         }

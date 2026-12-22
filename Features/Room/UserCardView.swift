@@ -97,12 +97,12 @@ final class UserCardView: UIView {
         actionStack.translatesAutoresizingMaskIntoConstraints = false
         card.addSubview(actionStack)
 
-        for (index, title) in ["关注", "私信", "送礼"].enumerated() {
+        for (index, title) in ["关注", "私信", "主页", "送礼"].enumerated() {
             let button = UIButton(type: .system)
             button.setTitle(title, for: .normal)
             button.titleLabel?.font = Theme.Font.bodyMedium
-            button.setTitleColor(index == 2 ? .white : Theme.Color.textPrimary, for: .normal)
-            button.backgroundColor = index == 2 ? Theme.Color.brand : Theme.Color.surfaceElevated
+            button.setTitleColor(index == 3 ? .white : Theme.Color.textPrimary, for: .normal)
+            button.backgroundColor = index == 3 ? Theme.Color.brand : Theme.Color.surfaceElevated
             button.layer.cornerRadius = 18
             button.tag = index
             button.addTarget(self, action: #selector(actionTapped(_:)), for: .touchUpInside)
@@ -183,6 +183,8 @@ final class UserCardView: UIView {
         case 1:
             closeAndForward("message")
         case 2:
+            closeAndForward("profile")
+        case 3:
             closeAndForward("gift")
         default:
             break

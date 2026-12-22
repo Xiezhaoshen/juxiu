@@ -20,4 +20,14 @@ enum DynamicService {
             Endpoint(path: API.Dynamic.remove, parameters: Endpoint.params(("id", id)))
         )
     }
+
+    /// 点赞 / 取消点赞。两个接口的入参名都是 `dynamicId`。
+    static func setPraise(id: String, liked: Bool) async throws {
+        guard !id.isEmpty else { return }
+        try await APIClient.shared.requestVoid(
+            Endpoint(path: liked ? API.Dynamic.like : API.Dynamic.unlike,
+                     method: .get,
+                     parameters: Endpoint.params(("dynamicId", id)))
+        )
+    }
 }

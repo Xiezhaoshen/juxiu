@@ -71,7 +71,23 @@ struct DynamicPost {
     var commentCount: Int { raw.int("discussNum", "commentNum", "commentCount") ?? 0 }
     var isLiked: Bool { raw.bool("isPraise", "isLike", "liked") ?? false }
     /// 是否已关注作者
-    var isFollowing: Bool { raw.bool("isAttention", "isFollow") ?? false }
+    var isFollowing: Bool { raw.bool("isAtt", "isAttention", "isFollow") ?? false }
+
+    /// 点赞状态切换(乐观更新用):复制一份 raw,改 `isPraise` / `praiseNum`。
+    func toggledLike() -> DynamicPost {
+        var dict = raw.raw
+        let target = !isLiked
+        dict["isPraise"] = target ? 1 : 0
+        dict["praiseNum"] = max(0, likeCount + (target ? 1 : -1))
+        return DynamicPost(JSONObject(dict))
+    }
+
+    /// 关注状态切换(乐观更新用)。
+    func toggledFollow() -> DynamicPost {
+        var dict = raw.raw
+        dict["isAtt"] = isFollowing ? 0 : 1
+        return DynamicPost(JSONObject(dict))
+    }
 
     // MARK: - 展示
 

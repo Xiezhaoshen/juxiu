@@ -159,7 +159,9 @@ enum API {
         static let detail = "dynamic/dynamic/queryById"
         static let publish = "dynamic/dynamic/save"
         static let remove = "dynamic/dynamic/remove"
-        /// 取消点赞(只有 delete,没有 add)
+        /// 点赞(`dynamic/dynamicPraise/add`,GET,`dynamicId`)
+        static let like = "dynamic/dynamicPraise/add"
+        /// 取消点赞(`dynamic/dynamicPraise/delete`)
         static let unlike = "dynamic/dynamicPraise/delete"
         static let comments = "dynamic/dynamicComment/list"
         static let comment = "dynamic/dynamicComment/writeComment"

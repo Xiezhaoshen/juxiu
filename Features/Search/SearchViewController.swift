@@ -291,6 +291,9 @@ final class SearchViewController: BaseViewController {
             switch action {
             case "message":
                 self?.showToast("私信入口在另一分支接入")
+            case "profile":
+                let controller = UserProfileViewController(userId: user.id)
+                self?.navigationController?.pushViewController(controller, animated: true)
             case "gift":
                 self?.showToast("进入 TA 的直播间再送礼")
             default:

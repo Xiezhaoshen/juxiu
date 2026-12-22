@@ -23,9 +23,11 @@ BACKEND_APP = Path(
 )
 
 MAPPING_RE = re.compile(
-    r'@(Get|Post|Put|Delete)Mapping\(\s*(?:value\s*=\s*)?"([^"]+)"'
+    r'@(Get|Post|Put|Delete)Mapping\s*\(\s*(?:value\s*=\s*)?"([^"]+)"'
 )
-CLASS_MAPPING_RE = re.compile(r'@RequestMapping\(\s*(?:value\s*=\s*)?"([^"]+)"')
+CLASS_MAPPING_RE = re.compile(
+    r'@RequestMapping\s*\(\s*(?:value\s*=\s*)?"([^"]+)"'
+)
 
 # 返回类型里会出现泛型与通配符(`RestResult<?>`),字符类必须把它们都包含进去
 METHOD_RE = re.compile(

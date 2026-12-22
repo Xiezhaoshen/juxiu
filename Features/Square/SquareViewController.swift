@@ -9,6 +9,23 @@ import UIKit
 /// 发布 / 评论 / 点赞交互排在后面(点赞需要 `dynamic/dynamicPraise/add`)。
 final class SquareViewController: BaseViewController {
 
+    /// 只展示某个用户的动态(为空表示广场全部);设置后隐藏顶部 tab 栏。
+    private let userIdFilter: String
+    private let showsFeedTabs: Bool
+    private let showsCompose: Bool
+    private var busyIds: Set<String> = []
+
+    init(userId: String = "", showsFeedTabs: Bool = true, showsCompose: Bool = true) {
+        self.userIdFilter = userId
+        self.showsFeedTabs = showsFeedTabs
+        self.showsCompose = showsCompose
+        super.init(nibName: nil, bundle: nil)
+    }
+
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
     private let tableView = UITableView(frame: .zero, style: .plain)
     private let refreshControl = UIRefreshControl()
     private let emptyLabel = UILabel()
@@ -24,6 +41,14 @@ final class SquareViewController: BaseViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        if !showsFeedTabs {
+            title = userIdFilter.isEmpty ? "我的动态" : "TA 的动态"
+            if showsCompose {
+                navigationItem.rightBarButtonItem = UIBarButtonItem(
+                    barButtonSystemItem: .add, target: self, action: #selector(composeTapped)
+                )
+            }
+        }
         setupUI()
         setupTopBar()
         Task { await reload() }
@@ -32,7 +57,7 @@ final class SquareViewController: BaseViewController {
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         // 安卓广场没有系统导航栏,顶部由 关注/全部/最新 + 右侧按钮占据
-        navigationController?.setNavigationBarHidden(true, animated: animated)
+        navigationController?.setNavigationBarHidden(showsFeedTabs, animated: animated)
     }
 
     override func viewWillDisappear(_ animated: Bool) {
@@ -64,6 +89,7 @@ final class SquareViewController: BaseViewController {
         // 「Unable to activate constraint ... no common ancestor」并崩溃。
         topBar.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(topBar)
+        if !showsFeedTabs { topBar.isHidden = true }
 
         tableView.backgroundColor = .clear
         tableView.separatorStyle = .none
@@ -133,7 +159,7 @@ final class SquareViewController: BaseViewController {
             topBar.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
             topBar.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             topBar.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            topBar.heightAnchor.constraint(equalToConstant: 46),
+            topBar.heightAnchor.constraint(equalToConstant: showsFeedTabs ? 46 : 0),
 
             squareTabs.leadingAnchor.constraint(equalTo: topBar.leadingAnchor, constant: 16),
             squareTabs.centerYAnchor.constraint(equalTo: topBar.centerYAnchor),
@@ -178,7 +204,9 @@ final class SquareViewController: BaseViewController {
     }
 
     @objc private func searchTapped() {
-        showToast("搜索功能开发中")
+        let controller = SearchViewController()
+        controller.hidesBottomBarWhenPushed = true
+        navigationController?.pushViewController(controller, animated: true)
     }
 
     // MARK: - 数据
@@ -210,8 +238,11 @@ final class SquareViewController: BaseViewController {
                     path: API.Dynamic.list, method: .get,
                     parameters: Endpoint.params(
                         ("pageNum", reset ? 1 : pageNum),
-                        ("pageSize", pageSize)
-                    )
+                        ("pageSize", pageSize),
+                        ("type", feedType),
+                        ("toUserId", userIdFilter)
+                    ),
+                    requiresAuth: AuthManager.shared.isLoggedIn
                 ),
                 as: PageResult<JSONObject>.self
             )
@@ -241,6 +272,72 @@ final class SquareViewController: BaseViewController {
         }
     }
 
+    /// tab -> 后端 type:关注 2 / 全部 1 / 最新 3。
+    private var feedType: Int {
+        switch selectedTab {
+        case 0: return 2
+        case 1: return 1
+        default: return 3
+        }
+    }
+
+    private func toggleLike(for post: DynamicPost) {
+        guard AuthManager.shared.isLoggedIn else {
+            showToast("请先登录")
+            return
+        }
+        guard !busyIds.contains(post.id) else { return }
+        busyIds.insert(post.id)
+        let target = !post.isLiked
+        apply(post.toggledLike())
+        Task {
+            do {
+                try await DynamicService.setPraise(id: post.id, liked: target)
+                await MainActor.run { self.busyIds.remove(post.id) }
+            } catch {
+                await MainActor.run {
+                    self.busyIds.remove(post.id)
+                    self.apply(post)
+                    self.showError(error)
+                }
+            }
+        }
+    }
+
+    private func toggleFollow(for post: DynamicPost) {
+        guard AuthManager.shared.isLoggedIn else {
+            showToast("请先登录")
+            return
+        }
+        guard !post.userId.isEmpty, !busyIds.contains(post.id) else { return }
+        busyIds.insert(post.id)
+        let target = !post.isFollowing
+        apply(post.toggledFollow())
+        Task {
+            do {
+                _ = try await SocialService.toggleFollow(userId: post.userId,
+                                                        currentlyFollowing: !target)
+                await MainActor.run { self.busyIds.remove(post.id) }
+            } catch {
+                await MainActor.run {
+                    self.busyIds.remove(post.id)
+                    self.apply(post)
+                    self.showError(error)
+                }
+            }
+        }
+    }
+
+    private func apply(_ post: DynamicPost) {
+        guard let index = posts.firstIndex(where: { $0.id == post.id }) else { return }
+        posts[index] = post
+        // 只更新这一行,避免整表重绘导致滚动跳动。
+        let indexPath = IndexPath(row: index, section: 0)
+        if tableView.indexPathsForVisibleRows?.contains(indexPath) == true {
+            tableView.reloadRows(at: [indexPath], with: .none)
+        }
+    }
+
     /// 空态文案。
     ///
     /// `dynamic/dynamic/list` 需要登录：未登录时返回 code 2，列表必然为空。
@@ -266,7 +363,10 @@ extension SquareViewController: UITableViewDataSource, UITableViewDelegate {
     func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let cell = tableView.dequeueReusableCell(withIdentifier: DynamicPostCell.reuseID, for: indexPath)
         if let cell = cell as? DynamicPostCell {
-            cell.configure(with: posts[indexPath.row])
+            let post = posts[indexPath.row]
+            cell.configure(with: post)
+            cell.onLike = { [weak self] in self?.toggleLike(for: post) }
+            cell.onFollow = { [weak self] in self?.toggleFollow(for: post) }
         }
         return cell
     }
@@ -291,6 +391,10 @@ private final class DynamicPostCell: UITableViewCell {
 
     static let reuseID = "DynamicPostCell"
 
+    var onLike: (() -> Void)?
+    var onFollow: (() -> Void)?
+
+    private let likeButton = UIButton(type: .custom)
     private let card = UIView()
     private let avatarView = UIImageView()
     private let nameLabel = UILabel()
@@ -349,6 +453,7 @@ private final class DynamicPostCell: UITableViewCell {
         followButton.setTitleColor(UIColor(white: 1, alpha: 0.85), for: .normal)
         followButton.backgroundColor = UIColor(white: 1, alpha: 0.12)
         followButton.layer.cornerRadius = 15
+        followButton.addTarget(self, action: #selector(followTapped), for: .touchUpInside)
         followButton.translatesAutoresizingMaskIntoConstraints = false
         card.addSubview(followButton)
 
@@ -385,6 +490,11 @@ private final class DynamicPostCell: UITableViewCell {
             label.translatesAutoresizingMaskIntoConstraints = false
             card.addSubview(label)
         }
+
+        likeButton.backgroundColor = .clear
+        likeButton.addTarget(self, action: #selector(likeTapped), for: .touchUpInside)
+        likeButton.translatesAutoresizingMaskIntoConstraints = false
+        card.addSubview(likeButton)
 
         NSLayoutConstraint.activate([
             card.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 12),
@@ -429,6 +539,11 @@ private final class DynamicPostCell: UITableViewCell {
             likeIcon.centerYAnchor.constraint(equalTo: timeLabel.centerYAnchor),
             likeIcon.trailingAnchor.constraint(equalTo: likeLabel.leadingAnchor, constant: -4),
 
+            likeButton.leadingAnchor.constraint(equalTo: likeIcon.leadingAnchor),
+            likeButton.trailingAnchor.constraint(equalTo: likeLabel.trailingAnchor),
+            likeButton.topAnchor.constraint(equalTo: likeIcon.topAnchor, constant: -10),
+            likeButton.bottomAnchor.constraint(equalTo: likeIcon.bottomAnchor, constant: 10),
+
             timeLabel.bottomAnchor.constraint(equalTo: card.bottomAnchor, constant: -14)
         ])
 
@@ -444,6 +559,14 @@ private final class DynamicPostCell: UITableViewCell {
         avatarView.setImage(url: post.avatar.flatMap(URL.init(string:)))
         likeLabel.text = "\(post.likeCount)"
         commentLabel.text = "\(post.commentCount)"
+        likeIcon.image = UIImage(systemName: post.isLiked ? "heart.fill" : "heart")
+        likeIcon.tintColor = post.isLiked
+            ? UIColor(hex: 0xFF5A7A)
+            : UIColor(white: 1, alpha: 0.45)
+        likeLabel.textColor = post.isLiked
+            ? UIColor(hex: 0xFF5A7A)
+            : UIColor(white: 1, alpha: 0.45)
+        followButton.setTitle(post.isFollowing ? "已关注" : "关注", for: .normal)
 
         // 安卓沿用 ♂ / ♀ 字符
         switch post.sex {
@@ -481,5 +604,10 @@ private final class DynamicPostCell: UITableViewCell {
         imagesStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
         imagesStack.isHidden = false
         imagesHeightConstraint?.constant = 110
+        onLike = nil
+        onFollow = nil
     }
+
+    @objc private func likeTapped() { onLike?() }
+    @objc private func followTapped() { onFollow?() }
 }

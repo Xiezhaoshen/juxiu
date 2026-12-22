@@ -665,6 +665,9 @@ final class RoomViewController: BaseViewController {
                 self?.giftTapped()
             case "message":
                 self?.showToast("私信在 P2 后半段接入")
+            case "profile":
+                let controller = UserProfileViewController(userId: userId)
+                self?.navigationController?.pushViewController(controller, animated: true)
             case "follow":
                 self?.showToast("关注接口待接入")
             default:
