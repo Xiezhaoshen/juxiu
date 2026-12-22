@@ -40,7 +40,7 @@ final class RankingExtrasTests: XCTestCase {
         XCTAssertEqual(entry.userId, "u9")
         XCTAssertEqual(entry.userName, "主播A")
         XCTAssertEqual(entry.rank, 2)
-        XCTAssertEqual(entry.score, 55.5)
+        XCTAssertEqual(entry.integralNum, 55.5)
         XCTAssertEqual(entry.hourDate, "2026-12-22 16")
     }
 
