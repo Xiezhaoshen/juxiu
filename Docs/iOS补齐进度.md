@@ -14,13 +14,14 @@
 | 社交关系 | 用户主页（含 TA 的动态、TA 的礼物、拉黑、举报）、关注/粉丝/访客、好友申请、挚友/拍拍、情侣、搜索好友 | `Features/SocialRelations/*` |
 | 客服/设置 | 客服、帮助、意见反馈/记录、隐私设置、黑名单、联系我们 | `Features/Support/*` |
 | 设置补充 | 账号安全、手机验证码改密码、换绑手机号、检查更新、平台教学 | `Features/SettingsExtras/*`、`Features/Auth/*`、`Features/Teaching/*` |
-| 消息 | 互动消息；独立系统消息/公会消息页（分页、详情、入会/解约审批）；收到的赞/收到评论 | `Features/Message/*`、`Features/MessageExtras/*`、`Features/MessageSegments/*` |
+| 消息/私信 | 互动消息；独立系统消息/公会消息页（分页、详情、入会/解约审批）；收到的赞/收到评论；已合入 `feat/im-chat` 的 IM 私信列表与单聊（文本/图片/历史消息/未读清零） | `Features/Message/*`、`Features/MessageExtras/*`、`Features/MessageSegments/*`、`Features/Chat/*` |
 | 邀请推广 | 推广中心（我的邀请/账单明细、今日/累计）、邀请收益、分享图/二维码、邀请规则 | `Features/Invite/*`、`Features/WalletExtras/InvitationEarningsViewController.swift` |
 | 星钻兑换 | 星钻→星币，档位/比例/全部/余额校验 | `Features/Exchange/*` |
 | 商品中心 | 装扮商城、分类商品列表、价格档位购买 | `Features/GoodsShop/*` |
 | 榜单补充 | 公会实时榜、小时榜（本期/上期，直播/语聊） | `Features/RankingExtras/*` |
 | 我的房间/主播 | 主播中心、我的房间、开播记录（按天、时间筛选） | `Features/AnchorCenter/*`、`Features/MyRooms/*` |
-| 房间玩法 | 心愿单（主播增删/观众送满）、红包（拼手气/口令、抢红包、倒计时）、送礼记录、背景、音乐、KTV、节目单、竞拍/拍拍、牵手关系、换房型、游戏只读列表 | `Features/Wishlist/*`、`Features/RedPacket/*`、`Features/RoomGiftRecords/*`、`Features/RoomExtras/*` |
+| 房间玩法 | 心愿单（主播增删/观众送满）、红包（拼手气/口令、抢红包、倒计时）、送礼记录、背景、音乐（TRTC BGM + 跨端信令同步 + 本地音乐上传）、KTV（跨端点歌/演唱状态刷新）、节目单、竞拍/拍拍、牵手关系、换房型、游戏只读列表 | `Features/Wishlist/*`、`Features/RedPacket/*`、`Features/RoomGiftRecords/*`、`Features/RoomExtras/*` |
+| 海底探险 | 完整玩法：露珠/海洋生物配置、50s 下注 + 10s 探险倒计时、批量下注（JSON body）、开奖结果、IM `sync_seabed_rewards` 同步、露珠兑换、消费/探险记录、规则 | `Features/RoomSeabed/*` |
 | 广场动态 | 点赞/关注、按用户筛选（我的动态/TA 的动态）、举报 | `Features/Square/*`、`Features/Report/*` |
 | 积分/礼物/靓号 | 积分明细、我的礼物（收到的礼物已点亮/未点亮）、设置称号 | `Features/PointDetails/*`、`Features/MyGifts/*`、`Features/KingName/*` |
 | 认证 | 换绑手机号、认证中心接银行卡/换绑入口 | `Features/Auth/*` |
@@ -44,8 +45,8 @@
 
 1. **实名活体**：需要腾讯慧眼私有 CocoaPod（`WbCloudFaceVerifySdk`）。UI、校验、
    `faceRecognition` 下单都已就绪，仅缺 SDK 拉起后回调 `recognitionResult`。
-2. **客服会话 / 私信**：安卓用 TUIKit 会话；iOS 尚无 TUIKit/IM 单聊页。
-   私信聊天页在 `feat/im-chat`（PR #1）。客服页当前展示并复制账号，另提供联系我们/意见反馈。
+2. **客服会话**：安卓用 TUIKit 打开平台客服账号；iOS 的私信已用自研 IM 单聊页实现（`Features/Chat`），
+   但客服账号没有接入该单聊页，当前展示并复制客服账号，另提供联系我们/意见反馈。
 3. **微信/支付宝认证、主播签约、修改支付密码、修改邮箱**：后端无对应可用接口
    （`sby/*`、`user/user-account/updatePayPasswordByOld`、`userWithdraw/changePayPassword` 等均不存在）。
 4. **谁邀请了我 / 解绑邀请 / 邀请收益排行 / 我赠送的礼物**：后端无
@@ -54,12 +55,14 @@
    `individual/revenueInformation`、VIP 配置/购买接口；iOS 充值只能走 IAP。
 6. **消息新增关注/收藏**：后端无 `message/queryUserMessage`，互动消息里也没有对应类型。
 7. **消息通知、语言切换**：安卓仅本地存储，无后端接口；iOS 暂无本地化资源，未做。
-8. **游戏类**（大转盘、钓鱼、种田、狼人杀、狼人杀/海底、三角游戏等）：接口存在但属于
-   概率/投注玩法，上架版不能直接放，需按合规方案单独裁剪；当前仅提供不涉及投注的房间
-   游戏只读列表 `direct/directGame/list`。
-9. **房间音乐/KTV 的跨端同步**：后端切歌/点歌已实现，但 iOS 既有 IM/房间层尚未消费
-   `start_play`/`stop_play` 信令，其他端不会跟随切歌；未接 TRTC BGM、未做本地音乐上传、
-   未做 `directUserOriginal/chooseSong` 点唱厅链路。KTV/音乐页使用本机 `AVPlayer`。
+8. **其它概率/投注游戏**（大转盘、钓鱼、种田、狼人杀、三角游戏等）：接口存在但属于
+   概率/投注玩法，上架版有被拒风险；本轮按完整镜像要求只补了**海底探险**，其余游戏
+   暂未实现，当前仅提供不涉及投注的房间游戏只读列表 `direct/directGame/list`。
+9. **房间音乐/KTV**：跨端 `start_play`/`stop_play`（音乐）与 `start_sing`/`stop_sing`（KTV，
+   刷新已点/演唱状态）已接入；房主端 BGM 走 TRTC `TXAudioEffectManager` 混音发布，
+   本地音乐上传走 `common/fileUploadAli` + `music/music/addMusic`。KTV 后端没有伴奏音频
+   地址，因此只同步点歌/演唱状态，不做 KTV 伴奏播放；`directUserOriginal/chooseSong`
+   点唱厅链路未接。
 10. **iOS 弹幕/隐藏守护榜**：`user/userPower` 无对应字段，页面已注明暂不支持。
 11. **TRTC 真机联调**：本机无 macOS/Xcode，推拉流、跨房 PK、美颜等只能在 CI/真机验证。
 

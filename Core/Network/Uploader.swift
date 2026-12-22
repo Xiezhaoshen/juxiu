@@ -26,6 +26,14 @@ enum Uploader {
         }
     }
 
+    /// 上传任意文件(图片/音频等),返回可访问的 URL 字符串。
+    /// 后端 `common/fileUploadAli` 是通用的单文件 multipart 接口。
+    static func uploadFile(_ data: Data,
+                           fileName: String,
+                           mimeType: String) async throws -> String {
+        try await uploadImage(data, fileName: fileName, mimeType: mimeType)
+    }
+
     /// 上传一张图片,返回可访问的 URL 字符串。
     static func uploadImage(_ data: Data,
                             fileName: String = "upload.jpg",

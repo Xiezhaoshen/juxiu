@@ -141,6 +141,61 @@ final class LiveService: NSObject {
         #endif
     }
 
+    // MARK: - 背景音乐(BGM)
+
+    /// 播放背景音乐。对应安卓 `TRTCAudioManagerUtils.startMusic`.
+    /// - Parameters:
+    ///   - url: 音乐地址(后端 `musicUrl`,TRTC 支持直接传网络 URL)
+    ///   - publish: 是否混音后推给远端。主播/房间音乐应传 true,观众端只本地播放。
+    ///   - id: 音乐 ID,多次切歌必须复用同一个 ID。
+    func startBGM(url: String,
+                  loopCount: Int = 1000,
+                  publish: Bool = true,
+                  id: Int32 = 60) {
+        #if canImport(TXLiteAVSDK_TRTC)
+        let param = TXAudioMusicParam()
+        param.id = id
+        param.path = url
+        param.loopCount = loopCount
+        param.publish = publish
+        let manager = TRTCCloud.sharedInstance().getAudioEffectManager()
+        manager.startPlayMusic(param,
+                               onStart: { _ in },
+                               onProgress: { _, _ in },
+                               onComplete: { _ in })
+        Log.liveLog("BGM 播放 id=\(id) publish=\(publish) url=\(url)")
+        #else
+        Log.warn("TRTC 未安装,跳过 BGM 播放")
+        #endif
+    }
+
+    func stopBGM(id: Int32 = 60) {
+        #if canImport(TXLiteAVSDK_TRTC)
+        TRTCCloud.sharedInstance().getAudioEffectManager().stopPlayMusic(id)
+        #endif
+    }
+
+    func pauseBGM(id: Int32 = 60) {
+        #if canImport(TXLiteAVSDK_TRTC)
+        TRTCCloud.sharedInstance().getAudioEffectManager().pausePlayMusic(id)
+        #endif
+    }
+
+    func resumeBGM(id: Int32 = 60) {
+        #if canImport(TXLiteAVSDK_TRTC)
+        TRTCCloud.sharedInstance().getAudioEffectManager().resumePlayMusic(id)
+        #endif
+    }
+
+    /// 设置 BGM 的本地播放与远端混音音量(0~100)。
+    func setBGMVolume(id: Int32 = 60, playout: Int = 60, publish: Int = 60) {
+        #if canImport(TXLiteAVSDK_TRTC)
+        let manager = TRTCCloud.sharedInstance().getAudioEffectManager()
+        manager.setMusicPlayoutVolume(id, volume: playout)
+        manager.setMusicPublishVolume(id, volume: publish)
+        #endif
+    }
+
     // MARK: - 跨房 PK
 
     /// 连麦对方房间(跨房 PK)。

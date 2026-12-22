@@ -341,6 +341,8 @@ final class RoomViewController: BaseViewController {
             && (TokenStore.shared.userId == detail.ownerUserId)
         let permissions = RoomPermissions(role: role,
                                           isRoomOwner: role == .host || isOwnerByUser)
+        // 房间 BGM 只由房主端混音推送;观众只同步 UI,避免与 TRTC 远端流叠音。
+        RoomMusicPlayback.shared.isRoomHost = permissions.isRoomOwner
 
         setupSeatCoordinator(ability: ability, permissions: permissions, detail: detail)
         canSwipeRoom = permissions.canSwipeSwitchRoom
@@ -593,6 +595,18 @@ final class RoomViewController: BaseViewController {
                 self.pkCoordinator.dismiss()
             }
 
+        case IMService.Cmd.startPlay.rawValue:
+            let track = RoomMusicTrack(JSONObject(payload))
+            DispatchQueue.main.async { RoomMusicPlayback.shared.handleStart(track) }
+
+        case IMService.Cmd.stopPlay.rawValue:
+            let playStatus = Self.intValue(payload["playStatus"]) ?? 0
+            DispatchQueue.main.async { RoomMusicPlayback.shared.handleStop(playStatus: playStatus) }
+
+        case IMService.Cmd.startSing.rawValue, IMService.Cmd.stopSing.rawValue:
+            let clickId = payload["originalClickId"] as? String
+            RoomKTVSync.shared.notify(originalClickId: clickId)
+
         case IMService.Cmd.kickRoom.rawValue:
             DispatchQueue.main.async {
                 self.showToast("你已被移出房间")
@@ -654,6 +668,7 @@ final class RoomViewController: BaseViewController {
             LiveService.shared.disconnectOtherRoom()
         }
         LiveService.shared.exitRoom()
+        RoomMusicPlayback.shared.reset()
         IMService.shared.leaveRoom(roomId)
         comboQueue.clear()
         pkCoordinator.dismiss()

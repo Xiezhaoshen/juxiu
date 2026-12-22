@@ -162,6 +162,22 @@ enum RoomExtrasService {
         )
     }
 
+    /// 把本地音乐加入我的音乐库。`musicUrl` 必须是先上传后的可访问地址。
+    static func addMusic(name: String,
+                         url: String,
+                         singer: String,
+                         musicNum: String) async throws {
+        try await APIClient.shared.requestVoid(
+            Endpoint(path: API.RoomMusic.addMusic,
+                     parameters: Endpoint.params(
+                        ("musicName", name),
+                        ("musicUrl", url),
+                        ("singer", singer),
+                        ("musicNum", musicNum)
+                     ))
+        )
+    }
+
     // MARK: - KTV 点歌
 
     static func fetchKTVSongs(roomId: String,

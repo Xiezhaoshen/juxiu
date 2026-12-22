@@ -39,10 +39,19 @@ final class RoomKTVViewController: BaseViewController {
         fatalError("init(coder:) has not been implemented")
     }
 
+    deinit {
+        RoomKTVSync.shared.onChange = nil
+    }
+
     override func viewDidLoad() {
         super.viewDidLoad()
         title = "KTV 点歌"
         setupUI()
+        // 其他端点歌 / 开始演唱 / 结束演唱时,服务端会往房间群发
+        // start_sing / stop_sing;收到后刷新已点列表与"正在唱"。
+        RoomKTVSync.shared.onChange = { [weak self] _ in
+            self?.load(showSpinner: false)
+        }
         if canManageSongs {
             navigationItem.rightBarButtonItem = UIBarButtonItem(title: "新增歌曲",
                                                                 style: .plain,

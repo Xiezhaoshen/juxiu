@@ -38,6 +38,8 @@ extension API {
         static let start = "music/music/startPlay"
         /// 停止 / 暂停(POST，`directId / playStatus`，0 停止，2 暂停)。
         static let stop = "music/music/stopPlay"
+        /// 上传本地音乐到我的音乐库(POST，`musicName / musicUrl / singer / musicNum / musicCover / sort`)。
+        static let addMusic = "music/music/addMusic"
     }
 
     enum RoomKTV {

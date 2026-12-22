@@ -221,6 +221,12 @@ extension IMService {
         case inviteUpWheat = "invite_up_wheat"
         case refreshUpWheat = "refresh_up_wheat"
 
+        // 房间音乐 / KTV 状态同步
+        case startPlay = "start_play"
+        case stopPlay = "stop_play"
+        case startSing = "start_sing"
+        case stopSing = "stop_sing"
+
         // PK
         case inviteRoomPk = "invite_room_pk"
         case agreeRoomPk = "agree_room_pk"

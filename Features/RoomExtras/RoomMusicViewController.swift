@@ -22,7 +22,6 @@ final class RoomMusicViewController: BaseViewController {
     private var library: [RoomMusicTrack] = []
     private var current: RoomMusicTrack?
 
-    private var player: AVPlayer?
     private var requestId = 0
     private var isLoading = false
 
@@ -47,13 +46,17 @@ final class RoomMusicViewController: BaseViewController {
     }
 
     deinit {
-        player?.pause()
+        RoomMusicPlayback.shared.onChange = nil
     }
 
     override func viewDidLoad() {
         super.viewDidLoad()
         title = "房间音乐"
+        navigationItem.rightBarButtonItem = UIBarButtonItem(
+            title: "上传本地音乐", style: .plain, target: self, action: #selector(uploadMusicTapped)
+        )
         setupUI()
+        bindPlayback()
         guard AuthManager.shared.isLoggedIn else {
             notice.show("请先登录后再使用房间音乐", retryTitle: nil)
             updateHeader()
@@ -193,6 +196,32 @@ final class RoomMusicViewController: BaseViewController {
         updateNotice()
     }
 
+    // MARK: - 播放状态同步
+
+    private func bindPlayback() {
+        RoomMusicPlayback.shared.onChange = { [weak self] track, status in
+            self?.applyPlayback(track, status)
+        }
+        if let track = RoomMusicPlayback.shared.current {
+            applyPlayback(track, RoomMusicPlayback.shared.status)
+        }
+    }
+
+    private func applyPlayback(_ track: RoomMusicTrack?, _ status: Int) {
+        if let track {
+            current = track.settingPlayStatus(status)
+            playlist = playlist.map { item in
+                item.settingPlayStatus(item.id == track.id ? status : 0)
+            }
+        } else {
+            current = nil
+            playlist = playlist.map { $0.settingPlayStatus(0) }
+        }
+        tableView.reloadData()
+        updateHeader()
+        updateNotice()
+    }
+
     private var showingPlaylist: Bool { segmentedControl.selectedSegmentIndex == 0 }
 
     private var visibleTracks: [RoomMusicTrack] {
@@ -222,7 +251,7 @@ final class RoomMusicViewController: BaseViewController {
                     self.refreshControl.endRefreshing()
                     self.playlist = playlistResult.items
                     self.library = libraryResult.items
-                    self.current = currentTrack
+                    self.current = RoomMusicPlayback.shared.current ?? currentTrack
                     self.tableView.reloadData()
                     self.updateHeader()
                     self.updateNotice()
@@ -336,7 +365,7 @@ final class RoomMusicViewController: BaseViewController {
                     self.playlist = self.playlist.map { track in
                         track.settingPlayStatus(track.id == pausedId ? 2 : 0)
                     }
-                    self.player?.pause()
+                    RoomMusicPlayback.shared.pause()
                     self.tableView.reloadData()
                     self.updateHeader()
                 }
@@ -379,26 +408,101 @@ final class RoomMusicViewController: BaseViewController {
     }
 
     private func playLocal(_ track: RoomMusicTrack) {
-        guard let urlString = track.musicURL, let url = URL(string: urlString) else {
-            Log.warn("歌曲 \(track.name) 缺少 musicUrl，无法本地播放")
-            return
-        }
-        if let player {
-            player.replaceCurrentItem(with: AVPlayerItem(url: url))
-            player.play()
-        } else {
-            let newPlayer = AVPlayer(url: url)
-            newPlayer.play()
-            player = newPlayer
-        }
+        // 原实现用本机 AVPlayer 播放,只有自己听得到。
+        // 现在统一走 `RoomMusicPlayback`(TRTC BGM publish=true),其他端通过 `start_play`
+        // 信令同步同一首歌,主播播放的 BGM 会混进 TRTC 音频流。
+        RoomMusicPlayback.shared.handleStart(track)
     }
 
     private func stopLocalPlayback() {
-        player?.pause()
-        player?.replaceCurrentItem(with: nil)
+        RoomMusicPlayback.shared.stop()
     }
 
-    // MARK: - 播放列表操作
+    // MARK: - 本地音乐上传
+
+    @objc private func uploadMusicTapped() {
+        guard AuthManager.shared.isLoggedIn else {
+            showToast("请先登录")
+            return
+        }
+        let picker = UIDocumentPickerViewController(documentTypes: ["public.audio"], in: .import)
+        picker.delegate = self
+        picker.allowsMultipleSelection = false
+        present(picker, animated: true)
+    }
+
+    private func uploadLocalMusic(at url: URL) {
+        let fileName = url.deletingPathExtension().lastPathComponent
+        guard !fileName.isEmpty else {
+            showToast("文件名无效")
+            return
+        }
+
+        showLoading("上传中")
+        Task {
+            let accessing = url.startAccessingSecurityScopedResource()
+            defer { if accessing { url.stopAccessingSecurityScopedResource() } }
+
+            do {
+                let data = try Data(contentsOf: url)
+                let ext = url.pathExtension.lowercased()
+                let mimeType: String
+                switch ext {
+                case "mp3": mimeType = "audio/mpeg"
+                case "m4a": mimeType = "audio/mp4"
+                case "aac": mimeType = "audio/aac"
+                case "wav": mimeType = "audio/wav"
+                default: mimeType = "application/octet-stream"
+                }
+
+                let remoteURL = try await Uploader.uploadFile(
+                    data,
+                    fileName: "music_\(UUID().uuidString).\(ext.isEmpty ? "mp3" : ext)",
+                    mimeType: mimeType
+                )
+
+                let durationText: String
+                let asset = AVURLAsset(url: url)
+                let duration = asset.duration.seconds
+                if duration.isFinite, duration > 0 {
+                    let total = Int(duration.rounded())
+                    durationText = String(format: "%02d:%02d", total / 60, total % 60)
+                } else {
+                    durationText = "00:00"
+                }
+
+                try await RoomExtrasService.addMusic(name: fileName,
+                                                    url: remoteURL,
+                                                    singer: "",
+                                                    musicNum: durationText)
+                await MainActor.run {
+                    self.hideLoading()
+                    self.showToast("上传成功，已加入音乐库")
+                    self.segmentedControl.selectedSegmentIndex = 1
+                    self.tableView.reloadData()
+                    self.load(showSpinner: false)
+                }
+            } catch {
+                await MainActor.run {
+                    self.hideLoading()
+                    self.showError(error)
+                }
+            }
+        }
+    }
+
+    // MARK: - 本地文件选择
+
+extension RoomMusicViewController: UIDocumentPickerDelegate {
+
+    func documentPicker(_ controller: UIDocumentPickerViewController,
+                        didPickDocumentsAt urls: [URL]) {
+        guard let url = urls.first else { return }
+        uploadLocalMusic(at: url)
+    }
+}
+
+// MARK: - 播放列表操作
 
     private func addToPlaylist(_ track: RoomMusicTrack) {
         guard !track.isInPlaylist else {
