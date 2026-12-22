@@ -711,7 +711,8 @@ final class RoomViewController: BaseViewController {
             roomId: roomId,
             isHost: isHost,
             isAdmin: isAdmin,
-            currentBackdropId: detail.raw.string("directBackdropId", "backdropId")
+            currentBackdropId: detail.raw.string("directBackdropId", "backdropId"),
+            currentDetail: detail.raw
         )
         menu.onClearScreen = { [weak self] in
             self?.messages.removeAll()
@@ -910,9 +911,23 @@ final class RoomViewController: BaseViewController {
         }
 
         appendMessage(ChatMessage(sender: TokenStore.shared.userId ?? "me", text: text, isSelf: true))
+        let payload: [String: Any] = ["content": text]
         IMService.shared.sendRoomMessage(roomId: roomId,
                                          cmd: IMService.Cmd.chatMessage.rawValue,
-                                         payload: ["content": text])
+                                         payload: payload)
+
+        // 安卓 IMUtils 在发送成功后会把整条自定义消息 JSON 记到服务端,
+        // 供新进房用户回放最近 1 分钟公屏。iOS 同样补一条。
+        if let data = try? JSONSerialization.data(withJSONObject: payload),
+           let json = String(data: data, encoding: .utf8) {
+            Task {
+                do {
+                    try await RoomManageService.recordChat(roomId: self.roomId, message: json)
+                } catch {
+                    Log.warn("记录公屏失败:\((error as? LocalizedError)?.errorDescription ?? "")")
+                }
+            }
+        }
     }
 
     /// 更新发言权限。进房时按角色初始化,运行中由 IM 的禁言/解禁信令驱动。

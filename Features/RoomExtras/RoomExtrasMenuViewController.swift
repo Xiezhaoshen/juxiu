@@ -11,6 +11,7 @@ final class RoomExtrasMenuViewController: BaseViewController {
     private let isHost: Bool
     private let isAdmin: Bool
     private let currentBackdropId: String?
+    private let currentDetail: JSONObject
 
     /// 背景设置成功后回调给房间，方便接线者把背景图应用到视频容器。
     /// 不接也不影响接口调用，但背景变化不会即时反映到已打开的房间画面上。
@@ -27,11 +28,13 @@ final class RoomExtrasMenuViewController: BaseViewController {
     init(roomId: String,
          isHost: Bool,
          isAdmin: Bool,
-         currentBackdropId: String?) {
+         currentBackdropId: String?,
+         currentDetail: JSONObject) {
         self.roomId = roomId
         self.isHost = isHost
         self.isAdmin = isAdmin
         self.currentBackdropId = currentBackdropId
+        self.currentDetail = currentDetail
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -83,11 +86,31 @@ final class RoomExtrasMenuViewController: BaseViewController {
         roomHandlers.append { [weak self] in self?.openBackdrop() }
 
         if isHost {
+            roomItems.append(.init(title: "房间设置"))
+            roomHandlers.append { [weak self] in self?.openRoomSettings() }
+
             roomItems.append(.init(title: "更换房型 / 转 KTV"))
             roomHandlers.append { [weak self] in self?.openRoomType() }
 
             roomItems.append(.init(title: "清除全麦魅力值", showsChevron: false))
             roomHandlers.append { [weak self] in self?.confirmClearGiftNum() }
+
+            roomItems.append(.init(title: "房间流水"))
+            roomHandlers.append { [weak self] in self?.openRoomWater() }
+        }
+
+        if isManager {
+            roomItems.append(.init(title: "管理员"))
+            roomHandlers.append { [weak self] in self?.openEmcees() }
+
+            roomItems.append(.init(title: "禁言用户"))
+            roomHandlers.append { [weak self] in self?.openBannedUsers() }
+
+            roomItems.append(.init(title: "发送弹幕", showsChevron: false))
+            roomHandlers.append { [weak self] in self?.promptTrumpet() }
+
+            roomItems.append(.init(title: "清除用户礼物值", showsChevron: false))
+            roomHandlers.append { [weak self] in self?.chooseUserToClearGift() }
         }
 
         if isManager {
@@ -186,6 +209,116 @@ final class RoomExtrasMenuViewController: BaseViewController {
     private func openRoomType() {
         let controller = RoomChangeTypeViewController(roomId: roomId, isHost: isHost)
         push(controller)
+    }
+
+    private func openRoomSettings() {
+        push(RoomSettingsViewController(roomId: roomId, current: currentDetail))
+    }
+
+    private func openEmcees() {
+        push(RoomEmceeViewController(roomId: roomId))
+    }
+
+    private func openBannedUsers() {
+        push(RoomBannedListViewController(roomId: roomId))
+    }
+
+    private func openRoomWater() {
+        push(RoomWaterViewController(roomId: roomId))
+    }
+
+    private func promptTrumpet() {
+        let alert = UIAlertController(title: "发送弹幕",
+                                      message: "弹幕内容会发送到当前房间",
+                                      preferredStyle: .alert)
+        alert.addTextField { field in
+            field.placeholder = "输入弹幕内容"
+            field.clearButtonMode = .whileEditing
+        }
+        alert.addAction(UIAlertAction(title: "取消", style: .cancel))
+        alert.addAction(UIAlertAction(title: "发送", style: .default) { [weak self, weak alert] _ in
+            guard let self else { return }
+            let text = (alert?.textFields?.first?.text ?? "")
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !text.isEmpty else {
+                self.showToast("弹幕内容不能为空")
+                return
+            }
+            self.showLoading("发送中")
+            Task {
+                do {
+                    try await RoomManageService.sendTrumpet(roomId: self.roomId, data: text)
+                    await MainActor.run {
+                        self.hideLoading()
+                        self.showToast("弹幕已发送")
+                    }
+                } catch {
+                    await MainActor.run {
+                        self.hideLoading()
+                        self.showError(error)
+                    }
+                }
+            }
+        })
+        present(alert, animated: true)
+    }
+
+    private func chooseUserToClearGift() {
+        showLoading("读取观众")
+        Task {
+            do {
+                let viewers = try await RoomManageService.fetchViewers(roomId: roomId)
+                await MainActor.run {
+                    self.hideLoading()
+                    let candidates = viewers.filter { !$0.userId.isEmpty }
+                    guard !candidates.isEmpty else {
+                        self.showToast("当前没有可操作的观众")
+                        return
+                    }
+                    let alert = UIAlertController(title: "清除用户礼物值",
+                                                  message: nil,
+                                                  preferredStyle: .actionSheet)
+                    for viewer in candidates {
+                        alert.addAction(UIAlertAction(title: viewer.nickname, style: .default) { [weak self] _ in
+                            self?.clearGift(for: viewer)
+                        })
+                    }
+                    alert.addAction(UIAlertAction(title: "取消", style: .cancel))
+                    if let popover = alert.popoverPresentationController {
+                        popover.sourceView = self.view
+                        popover.sourceRect = CGRect(x: self.view.bounds.midX,
+                                                    y: self.view.bounds.midY,
+                                                    width: 1,
+                                                    height: 1)
+                        popover.permittedArrowDirections = []
+                    }
+                    self.present(alert, animated: true)
+                }
+            } catch {
+                await MainActor.run {
+                    self.hideLoading()
+                    self.showError(error)
+                }
+            }
+        }
+    }
+
+    private func clearGift(for viewer: RoomViewer) {
+        showLoading("处理中")
+        Task {
+            do {
+                try await RoomManageService.clearUserGiftNum(roomId: roomId, userId: viewer.userId)
+                await MainActor.run {
+                    self.hideLoading()
+                    self.showToast("已清除「\(viewer.nickname)」的礼物值")
+                }
+            } catch {
+                await MainActor.run {
+                    self.hideLoading()
+                    self.showError(error)
+                }
+            }
+        }
     }
 
     private func openStockWords() {
