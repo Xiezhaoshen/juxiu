@@ -306,11 +306,28 @@ final class TeenModeViewController: BaseViewController {
     private let openButton = UIButton(type: .system)
     private let closeButton = UIButton(type: .system)
     private let descriptionLabel = UILabel()
+    private let statusLabel = UILabel()
 
     override func viewDidLoad() {
         super.viewDidLoad()
         title = "青少年模式"
         setupUI()
+        loadStatus()
+    }
+
+    private func loadStatus() {
+        Task {
+            do {
+                let on = try await UserExtendService.isTeenager()
+                await MainActor.run {
+                    self.statusLabel.text = "当前状态：\(on ? "已开启" : "未开启")"
+                }
+            } catch {
+                await MainActor.run {
+                    self.statusLabel.text = "当前状态：读取失败"
+                }
+            }
+        }
     }
 
     private func setupUI() {
@@ -334,6 +351,11 @@ final class TeenModeViewController: BaseViewController {
         请设置 4~6 位数字密码,关闭时需要输入同一密码。
         """
         stack.addArrangedSubview(descriptionLabel)
+
+        statusLabel.font = Theme.Font.bodyMedium
+        statusLabel.textColor = Theme.Color.textPrimary
+        statusLabel.text = "当前状态：读取中…"
+        stack.addArrangedSubview(statusLabel)
 
         passwordField.isSecureTextEntry = true
         passwordField.keyboardType = .numberPad
@@ -395,6 +417,7 @@ final class TeenModeViewController: BaseViewController {
                     hideLoading()
                     showToast(successText)
                     passwordField.text = ""
+                    loadStatus()
                 }
             } catch {
                 await MainActor.run {

@@ -856,11 +856,29 @@ final class RoomViewController: BaseViewController {
             return
         }
 
-        let detail = ChatDetailViewController(peerId: userId,
-                                              peerName: nickname,
-                                              peerAvatar: avatar)
-        detail.hidesBottomBarWhenPushed = true
-        navigationController?.pushViewController(detail, animated: true)
+        showLoading("检查私信权限")
+        Task {
+            do {
+                let blocked = try await UserExtendService.isChatBlocked(toUserId: userId)
+                await MainActor.run {
+                    self.hideLoading()
+                    if blocked {
+                        self.showToast("对方已禁止私信")
+                        return
+                    }
+                    let detail = ChatDetailViewController(peerId: userId,
+                                                          peerName: nickname,
+                                                          peerAvatar: avatar)
+                    detail.hidesBottomBarWhenPushed = true
+                    self.navigationController?.pushViewController(detail, animated: true)
+                }
+            } catch {
+                await MainActor.run {
+                    self.hideLoading()
+                    self.showError(error)
+                }
+            }
+        }
     }
 
     @objc private func giftTapped() {

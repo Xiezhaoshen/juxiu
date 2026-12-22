@@ -27,6 +27,7 @@
 | 麦位 / 电台 | 主持人上麦、邀请上麦、上麦申请审核、摄像头开关、电台麦位价格/购买 | `Features/VoiceRoom/RoomSeatAdminViewController.swift`、`SeatService.swift` |
 | 房间更多 | 热度卡列表/使用、福袋礼物、已结束歌单、我的房间详情、房间号生成、房间类型回退 | `Features/RoomExtras/RoomHotCard*`、`RoomLuckyBox*`、`RoomFinishedSongs*`、`RoomRecordDetails*`、`BroadcastSetupViewController.swift` |
 | 红包详情 | 红包领取记录 `packetDetails` | `Features/RedPacket/*` |
+| 用户扩展/安全 | 青少年状态、游戏入口开关、私信禁言检查、清除等级权限与清除、心动连线用户列表、关注备注、房间拉黑列表、忘记密码 | `Features/SettingsExtras/UserExtendService.swift`、`Features/Settings/*`、`Features/Level/*`、`Features/SocialRelations/*`、`Features/Login/*`、`Features/RoomExtras/RoomShieldingList*` |
 | 海底探险 | 完整玩法：露珠/海洋生物配置、50s 下注 + 10s 探险倒计时、批量下注（JSON body）、开奖结果、IM `sync_seabed_rewards` 同步、露珠兑换、消费/探险记录、规则 | `Features/RoomSeabed/*` |
 | 广场动态 | 点赞/关注、按用户筛选（我的动态/TA 的动态）、举报；评论回复（`queryCommentReply` / `writeReply`，展开/收起、回复某条评论或回复） | `Features/Square/*`、`Features/Report/*` |
 | 积分/礼物/靓号 | 积分明细、我的礼物（收到的礼物已点亮/未点亮）、设置称号 | `Features/PointDetails/*`、`Features/MyGifts/*`、`Features/KingName/*` |

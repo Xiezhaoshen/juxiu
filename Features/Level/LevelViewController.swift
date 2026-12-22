@@ -22,6 +22,45 @@ final class LevelViewController: BaseViewController {
         title = "我的等级"
         setupUI()
         Task { await load(kind: .wealth) }
+        Task {
+            if let can = try? await UserExtendService.canClearLevel(), can {
+                await MainActor.run {
+                    self.navigationItem.rightBarButtonItem = UIBarButtonItem(
+                        title: "清除等级",
+                        style: .plain,
+                        target: self,
+                        action: #selector(clearLevelTapped)
+                    )
+                }
+            }
+        }
+    }
+
+    @objc private func clearLevelTapped() {
+        let alert = UIAlertController(title: "清除等级",
+                                      message: "确定清除当前\(currentKind == .wealth ? "财富" : "魅力")等级吗？",
+                                      preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "取消", style: .cancel))
+        alert.addAction(UIAlertAction(title: "确定", style: .destructive) { [weak self] _ in
+            guard let self else { return }
+            self.showLoading("清除中")
+            Task {
+                do {
+                    try await UserExtendService.clearLevel(kind: self.currentKind)
+                    await MainActor.run {
+                        self.hideLoading()
+                        self.showToast("等级已清除")
+                        Task { await self.load(kind: self.currentKind) }
+                    }
+                } catch {
+                    await MainActor.run {
+                        self.hideLoading()
+                        self.showError(error)
+                    }
+                }
+            }
+        })
+        present(alert, animated: true)
     }
 
     private func setupUI() {

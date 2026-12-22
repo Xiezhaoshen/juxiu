@@ -202,6 +202,49 @@ final class RoomHeartConnectViewController: BaseViewController {
 
     @objc private func relationTapped() {
         guard !isMutating else { return }
+        showLoading("读取心动连线用户")
+        Task {
+            do {
+                let users = try await UserExtendService.fetchLigatureUsers()
+                await MainActor.run {
+                    self.hideLoading()
+                    let candidates = users.filter {
+                        !($0.string("id", "userId", "goodFateId") ?? "").isEmpty
+                    }
+                    if candidates.isEmpty {
+                        self.promptRelationId()
+                    } else {
+                        self.presentRelationPicker(candidates)
+                    }
+                }
+            } catch {
+                await MainActor.run {
+                    self.hideLoading()
+                    self.showError(error)
+                }
+            }
+        }
+    }
+
+    private func presentRelationPicker(_ users: [JSONObject]) {
+        let alert = UIAlertController(title: "设置良缘关系", message: nil, preferredStyle: .actionSheet)
+        for user in users {
+            let id = user.string("id", "userId", "goodFateId") ?? ""
+            let name = user.string("nickname", "nickName", "userName") ?? id
+            alert.addAction(UIAlertAction(title: name, style: .default) { [weak self] _ in
+                self?.setRelation(goodFateId: id)
+            })
+        }
+        alert.addAction(UIAlertAction(title: "取消", style: .cancel))
+        if let popover = alert.popoverPresentationController {
+            popover.sourceView = view
+            popover.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.midY, width: 1, height: 1)
+            popover.permittedArrowDirections = []
+        }
+        present(alert, animated: true)
+    }
+
+    private func promptRelationId() {
         let alert = UIAlertController(title: "设置良缘关系",
                                       message: "请输入良缘关系 ID",
                                       preferredStyle: .alert)
@@ -211,32 +254,37 @@ final class RoomHeartConnectViewController: BaseViewController {
         }
         alert.addAction(UIAlertAction(title: "取消", style: .cancel))
         alert.addAction(UIAlertAction(title: "确定", style: .default) { [weak self, weak alert] _ in
-            guard let self, !self.isMutating else { return }
+            guard let self else { return }
             let value = (alert?.textFields?.first?.text ?? "")
                 .trimmingCharacters(in: .whitespacesAndNewlines)
             guard !value.isEmpty else {
                 self.showToast("请输入良缘关系 ID")
                 return
             }
-            self.isMutating = true
-            self.showLoading("设置中")
-            Task {
-                do {
-                    try await RoomHeartService.setRelation(roomId: self.roomId, goodFateId: value)
-                    await MainActor.run {
-                        self.isMutating = false
-                        self.hideLoading()
-                        self.showToast("已设置良缘关系")
-                    }
-                } catch {
-                    await MainActor.run {
-                        self.isMutating = false
-                        self.hideLoading()
-                        self.showError(error)
-                    }
-                }
-            }
+            self.setRelation(goodFateId: value)
         })
         present(alert, animated: true)
+    }
+
+    private func setRelation(goodFateId: String) {
+        guard !isMutating else { return }
+        isMutating = true
+        showLoading("设置中")
+        Task {
+            do {
+                try await RoomHeartService.setRelation(roomId: roomId, goodFateId: goodFateId)
+                await MainActor.run {
+                    self.isMutating = false
+                    self.hideLoading()
+                    self.showToast("已设置良缘关系")
+                }
+            } catch {
+                await MainActor.run {
+                    self.isMutating = false
+                    self.hideLoading()
+                    self.showError(error)
+                }
+            }
+        }
     }
 }

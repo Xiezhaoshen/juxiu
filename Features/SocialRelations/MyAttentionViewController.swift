@@ -218,4 +218,51 @@ extension MyAttentionViewController: UITableViewDataSource, UITableViewDelegate 
             loadNextPage()
         }
     }
+
+    func tableView(_ tableView: UITableView,
+                   trailingSwipeActionsConfigurationForRowAt indexPath: IndexPath)
+        -> UISwipeActionsConfiguration? {
+        guard isOwnList, items.indices.contains(indexPath.row) else { return nil }
+        let user = items[indexPath.row]
+        guard !user.id.isEmpty else { return nil }
+        let action = UIContextualAction(style: .normal, title: "备注") { [weak self] _, _, completion in
+            self?.promptRemark(for: user)
+            completion(true)
+        }
+        action.backgroundColor = Theme.Color.surfaceElevated
+        return UISwipeActionsConfiguration(actions: [action])
+    }
+
+    private func promptRemark(for user: SocialUser) {
+        let alert = UIAlertController(title: "设置备注",
+                                      message: user.nickname,
+                                      preferredStyle: .alert)
+        alert.addTextField { field in
+            field.placeholder = "备注名"
+            field.clearButtonMode = .whileEditing
+        }
+        alert.addAction(UIAlertAction(title: "取消", style: .cancel))
+        alert.addAction(UIAlertAction(title: "保存", style: .default) { [weak self, weak alert] _ in
+            guard let self else { return }
+            let descr = (alert?.textFields?.first?.text ?? "")
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            self.showLoading("保存中")
+            Task {
+                do {
+                    try await UserExtendService.setRemark(followUserId: user.id, descr: descr)
+                    await MainActor.run {
+                        self.hideLoading()
+                        self.showToast("备注已保存")
+                        self.reloadFromFirstPage()
+                    }
+                } catch {
+                    await MainActor.run {
+                        self.hideLoading()
+                        self.showError(error)
+                    }
+                }
+            }
+        })
+        present(alert, animated: true)
+    }
 }

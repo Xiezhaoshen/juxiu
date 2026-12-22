@@ -24,6 +24,7 @@ final class RoomExtrasMenuViewController: BaseViewController {
     private let scrollView = UIScrollView()
     private let contentStack = UIStackView()
     private var sections: [UIView] = []
+    private var showsGameEntry = true
 
     init(roomId: String,
          isHost: Bool,
@@ -47,6 +48,14 @@ final class RoomExtrasMenuViewController: BaseViewController {
         title = "房间更多"
         setupLayout()
         rebuildSections()
+        Task {
+            if let show = try? await UserExtendService.isShowGame() {
+                await MainActor.run {
+                    self.showsGameEntry = show
+                    self.rebuildSections()
+                }
+            }
+        }
     }
 
     private var isManager: Bool { isHost || isAdmin }
@@ -112,6 +121,9 @@ final class RoomExtrasMenuViewController: BaseViewController {
             roomItems.append(.init(title: "麦位管理"))
             roomHandlers.append { [weak self] in self?.openSeatAdmin() }
 
+            roomItems.append(.init(title: "房间拉黑"))
+            roomHandlers.append { [weak self] in self?.openShieldingList() }
+
             roomItems.append(.init(title: "发送弹幕", showsChevron: false))
             roomHandlers.append { [weak self] in self?.promptTrumpet() }
 
@@ -171,8 +183,10 @@ final class RoomExtrasMenuViewController: BaseViewController {
         contentItems.append(.init(title: "海底探险"))
         contentHandlers.append { [weak self] in self?.openSeabed() }
 
-        contentItems.append(.init(title: "开黑游戏（只读）"))
-        contentHandlers.append { [weak self] in self?.openGames() }
+        if showsGameEntry {
+            contentItems.append(.init(title: "开黑游戏（只读）"))
+            contentHandlers.append { [weak self] in self?.openGames() }
+        }
 
         if !contentItems.isEmpty {
             addSection(title: "房间内容", items: contentItems, handlers: contentHandlers)
@@ -248,6 +262,10 @@ final class RoomExtrasMenuViewController: BaseViewController {
 
     private func openSeatAdmin() {
         push(RoomSeatAdminViewController(roomId: roomId))
+    }
+
+    private func openShieldingList() {
+        push(RoomShieldingListViewController(roomId: roomId))
     }
 
     private func openRoomWater() {

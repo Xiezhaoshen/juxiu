@@ -16,6 +16,7 @@ final class LoginViewController: BaseViewController {
     private let passwordField = UITextField()
     private let loginButton = UIButton(type: .system)
     private let smsLoginButton = UIButton(type: .system)
+    private let forgotButton = UIButton(type: .system)
     private let contentStack = UIStackView()
 
     override func viewDidLoad() {
@@ -80,6 +81,12 @@ final class LoginViewController: BaseViewController {
         style(smsLoginButton, title: "验证码登录", filled: false)
         smsLoginButton.addTarget(self, action: #selector(smsLoginTapped), for: .touchUpInside)
         contentStack.addArrangedSubview(smsLoginButton)
+
+        forgotButton.setTitle("忘记密码", for: .normal)
+        forgotButton.titleLabel?.font = Theme.Font.footnote
+        forgotButton.setTitleColor(Theme.Color.textSecondary, for: .normal)
+        forgotButton.addTarget(self, action: #selector(forgotTapped), for: .touchUpInside)
+        contentStack.addArrangedSubview(forgotButton)
 
         let hint = UILabel()
         hint.font = Theme.Font.caption
@@ -161,6 +168,10 @@ final class LoginViewController: BaseViewController {
 
     @objc private func smsLoginTapped() {
         navigationController?.pushViewController(SMSLoginViewController(), animated: true)
+    }
+
+    @objc private func forgotTapped() {
+        navigationController?.pushViewController(ForgotPasswordViewController(), animated: true)
     }
 
     @objc private func appleTapped() {
