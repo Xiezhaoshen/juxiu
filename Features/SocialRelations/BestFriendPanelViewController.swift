@@ -216,46 +216,58 @@ final class BestFriendPanelViewController: BaseViewController, SocialReloadable 
     }
 
     private func makeRelationRow(_ friend: BestFriendRelation) -> UIView {
-        let button = UIButton(type: .custom)
-        button.backgroundColor = Theme.Color.surface
-        button.layer.cornerRadius = Theme.Metric.cornerMedium
-        button.heightAnchor.constraint(equalToConstant: 62).isActive = true
+        let container = UIView()
+        container.backgroundColor = Theme.Color.surface
+        container.layer.cornerRadius = Theme.Metric.cornerMedium
+        container.heightAnchor.constraint(equalToConstant: 62).isActive = true
+
+        let profileButton = UIButton(type: .custom)
+        profileButton.translatesAutoresizingMaskIntoConstraints = false
+        container.addSubview(profileButton)
 
         let imageView = UIImageView()
         imageView.clipsToBounds = true
         imageView.layer.cornerRadius = 21
         imageView.backgroundColor = Theme.Color.surfaceElevated
         setAvatar(imageView, url: friend.userAvatar)
+        imageView.isUserInteractionEnabled = false
         imageView.translatesAutoresizingMaskIntoConstraints = false
-        button.addSubview(imageView)
+        profileButton.addSubview(imageView)
 
         let nameLabel = UILabel()
         nameLabel.text = friend.userName
         nameLabel.font = Theme.Font.body
         nameLabel.textColor = Theme.Color.textPrimary
+        nameLabel.isUserInteractionEnabled = false
         nameLabel.translatesAutoresizingMaskIntoConstraints = false
-        button.addSubview(nameLabel)
+        profileButton.addSubview(nameLabel)
 
         let detailLabel = UILabel()
         detailLabel.text = friend.subtitle
         detailLabel.font = Theme.Font.caption
         detailLabel.textColor = Theme.Color.textTertiary
         detailLabel.numberOfLines = 1
+        detailLabel.isUserInteractionEnabled = false
         detailLabel.translatesAutoresizingMaskIntoConstraints = false
-        button.addSubview(detailLabel)
+        profileButton.addSubview(detailLabel)
 
         let chevron = UIImageView(image: UIImage(systemName: "chevron.right"))
         chevron.tintColor = Theme.Color.textTertiary
+        chevron.isUserInteractionEnabled = false
         chevron.translatesAutoresizingMaskIntoConstraints = false
-        button.addSubview(chevron)
+        profileButton.addSubview(chevron)
 
         NSLayoutConstraint.activate([
-            imageView.leadingAnchor.constraint(equalTo: button.leadingAnchor, constant: 12),
-            imageView.centerYAnchor.constraint(equalTo: button.centerYAnchor),
+            profileButton.leadingAnchor.constraint(equalTo: container.leadingAnchor),
+            profileButton.topAnchor.constraint(equalTo: container.topAnchor),
+            profileButton.bottomAnchor.constraint(equalTo: container.bottomAnchor),
+
+            imageView.leadingAnchor.constraint(equalTo: profileButton.leadingAnchor, constant: 12),
+            imageView.centerYAnchor.constraint(equalTo: profileButton.centerYAnchor),
             imageView.widthAnchor.constraint(equalToConstant: 42),
             imageView.heightAnchor.constraint(equalToConstant: 42),
 
-            nameLabel.topAnchor.constraint(equalTo: button.topAnchor, constant: 12),
+            nameLabel.topAnchor.constraint(equalTo: profileButton.topAnchor, constant: 12),
             nameLabel.leadingAnchor.constraint(equalTo: imageView.trailingAnchor, constant: 12),
             nameLabel.trailingAnchor.constraint(lessThanOrEqualTo: chevron.leadingAnchor, constant: -8),
 
@@ -263,18 +275,128 @@ final class BestFriendPanelViewController: BaseViewController, SocialReloadable 
             detailLabel.leadingAnchor.constraint(equalTo: nameLabel.leadingAnchor),
             detailLabel.trailingAnchor.constraint(lessThanOrEqualTo: chevron.leadingAnchor, constant: -8),
 
-            chevron.trailingAnchor.constraint(equalTo: button.trailingAnchor, constant: -14),
-            chevron.centerYAnchor.constraint(equalTo: button.centerYAnchor),
+            chevron.trailingAnchor.constraint(equalTo: profileButton.trailingAnchor, constant: -10),
+            chevron.centerYAnchor.constraint(equalTo: profileButton.centerYAnchor),
             chevron.widthAnchor.constraint(equalToConstant: 12),
             chevron.heightAnchor.constraint(equalToConstant: 16)
         ])
 
         if !friend.userId.isEmpty {
-            button.addAction(UIAction { [weak self] _ in
+            profileButton.addAction(UIAction { [weak self] _ in
                 self?.openProfile(userId: friend.userId)
             }, for: .touchUpInside)
         }
-        return button
+
+        let giftButton = UIButton(type: .system)
+        giftButton.setTitle("送礼", for: .normal)
+        giftButton.titleLabel?.font = Theme.Font.caption
+        giftButton.setTitleColor(Theme.Color.brand, for: .normal)
+        giftButton.layer.borderWidth = 1
+        giftButton.layer.borderColor = Theme.Color.brand.cgColor
+        giftButton.layer.cornerRadius = 14
+        giftButton.translatesAutoresizingMaskIntoConstraints = false
+        giftButton.addAction(UIAction { [weak self] _ in
+            self?.chooseGiftForFriend(friend)
+        }, for: .touchUpInside)
+        container.addSubview(giftButton)
+
+        NSLayoutConstraint.activate([
+            giftButton.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -12),
+            giftButton.centerYAnchor.constraint(equalTo: container.centerYAnchor),
+            giftButton.widthAnchor.constraint(equalToConstant: 52),
+            giftButton.heightAnchor.constraint(equalToConstant: 28),
+
+            profileButton.trailingAnchor.constraint(equalTo: giftButton.leadingAnchor, constant: -4)
+        ])
+
+        return container
+    }
+
+    // MARK: - 送挚友礼物
+
+    private func chooseGiftForFriend(_ friend: BestFriendRelation) {
+        guard !friend.userId.isEmpty, !friend.relationId.isEmpty else {
+            showToast("该挚友缺少关系 ID")
+            return
+        }
+        showLoading("读取礼物")
+        Task {
+            do {
+                let gifts = try await GiftService.fetchGifts()
+                await MainActor.run {
+                    self.hideLoading()
+                    guard !gifts.isEmpty else {
+                        self.showToast("暂无可送礼物")
+                        return
+                    }
+                    let alert = UIAlertController(title: "送给 \(friend.userName)",
+                                                  message: "选择礼物",
+                                                  preferredStyle: .actionSheet)
+                    for gift in gifts.prefix(20) {
+                        alert.addAction(UIAlertAction(title: "\(gift.name)（\(gift.priceText)）",
+                                                      style: .default) { [weak self] _ in
+                            self?.confirmBestGift(gift, to: friend)
+                        })
+                    }
+                    alert.addAction(UIAlertAction(title: "取消", style: .cancel))
+                    if let popover = alert.popoverPresentationController {
+                        popover.sourceView = self.view
+                        popover.sourceRect = CGRect(x: self.view.bounds.midX,
+                                                    y: self.view.bounds.midY,
+                                                    width: 1, height: 1)
+                        popover.permittedArrowDirections = []
+                    }
+                    self.present(alert, animated: true)
+                }
+            } catch {
+                await MainActor.run {
+                    self.hideLoading()
+                    self.showError(error)
+                }
+            }
+        }
+    }
+
+    private func confirmBestGift(_ gift: GiftItem, to friend: BestFriendRelation) {
+        let alert = UIAlertController(title: "赠送挚友礼物",
+                                      message: "赠送 1 个「\(gift.name)」给 \(friend.userName)？",
+                                      preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "取消", style: .cancel))
+        alert.addAction(UIAlertAction(title: "确定", style: .default) { [weak self] _ in
+            self?.sendBestGift(gift, to: friend)
+        })
+        present(alert, animated: true)
+    }
+
+    private func sendBestGift(_ gift: GiftItem, to friend: BestFriendRelation) {
+        showLoading("提交中")
+        Task {
+            do {
+                let verifications = try await GiftActivityService.verifyBestGift(
+                    goodsId: gift.id,
+                    goodsNum: 1,
+                    toUserIds: friend.userId
+                )
+                try await GiftActivityService.bestApply(
+                    goodsId: gift.id,
+                    goodsNum: 1,
+                    toUserId: friend.userId,
+                    relationId: friend.relationId,
+                    type: 2
+                )
+                await MainActor.run {
+                    self.hideLoading()
+                    let existing = verifications.first { $0.applyStatus == 1 }
+                    let suffix = existing.map { "（已有关系：\($0.relationName)）" } ?? ""
+                    self.showToast("已提交挚友礼物申请\(suffix)")
+                }
+            } catch {
+                await MainActor.run {
+                    self.hideLoading()
+                    self.showError(error)
+                }
+            }
+        }
     }
 
     private func makeSectionTitle(_ text: String) -> UILabel {

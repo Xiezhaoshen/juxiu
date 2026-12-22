@@ -22,6 +22,7 @@ final class ChatDetailViewController: BaseViewController {
     private let textField = UITextField()
     private let sendButton = UIButton(type: .system)
     private let imageButton = UIButton(type: .system)
+    private let emojiButton = UIButton(type: .system)
 
     private var messages: [PrivateChatMessage] = []
     private var messageObserver: UUID?
@@ -101,6 +102,12 @@ final class ChatDetailViewController: BaseViewController {
         imageButton.translatesAutoresizingMaskIntoConstraints = false
         inputBar.addSubview(imageButton)
 
+        emojiButton.setImage(UIImage(systemName: "face.smiling"), for: .normal)
+        emojiButton.tintColor = Theme.Color.androidAccent
+        emojiButton.addTarget(self, action: #selector(emojiTapped), for: .touchUpInside)
+        emojiButton.translatesAutoresizingMaskIntoConstraints = false
+        inputBar.addSubview(emojiButton)
+
         textField.font = Theme.Font.body
         textField.textColor = .white
         textField.backgroundColor = Theme.Color.surfaceElevated
@@ -159,7 +166,12 @@ final class ChatDetailViewController: BaseViewController {
             imageButton.widthAnchor.constraint(equalToConstant: 36),
             imageButton.heightAnchor.constraint(equalToConstant: 36),
 
-            textField.leadingAnchor.constraint(equalTo: imageButton.trailingAnchor, constant: 8),
+            emojiButton.leadingAnchor.constraint(equalTo: imageButton.trailingAnchor, constant: 2),
+            emojiButton.centerYAnchor.constraint(equalTo: inputBar.centerYAnchor),
+            emojiButton.widthAnchor.constraint(equalToConstant: 32),
+            emojiButton.heightAnchor.constraint(equalToConstant: 36),
+
+            textField.leadingAnchor.constraint(equalTo: emojiButton.trailingAnchor, constant: 6),
             textField.centerYAnchor.constraint(equalTo: inputBar.centerYAnchor),
             textField.heightAnchor.constraint(equalToConstant: 36),
 
@@ -272,6 +284,53 @@ final class ChatDetailViewController: BaseViewController {
                 self.showError(error)
             }
             self.updateSendButton()
+        }
+    }
+
+    @objc private func emojiTapped() {
+        view.endEditing(true)
+        let picker = MemePickerViewController()
+        picker.onSelect = { [weak self] item in
+            self?.sendMeme(item)
+        }
+        let nav = UINavigationController(rootViewController: picker)
+        picker.title = "表情包"
+        picker.navigationItem.rightBarButtonItem = UIBarButtonItem(
+            barButtonSystemItem: .close,
+            target: self,
+            action: #selector(closeMemePicker)
+        )
+        if let sheet = nav.sheetPresentationController {
+            sheet.detents = [.medium()]
+            sheet.prefersGrabberVisible = true
+        }
+        present(nav, animated: true)
+    }
+
+    @objc private func closeMemePicker() {
+        presentedViewController?.dismiss(animated: true)
+    }
+
+    private func sendMeme(_ item: MemeItem) {
+        presentedViewController?.dismiss(animated: true)
+        guard let url = item.imageURL else {
+            showToast("表情图片地址无效")
+            return
+        }
+        showLoading("发送中")
+        Task {
+            do {
+                let (data, _) = try await URLSession.shared.data(from: url)
+                await MainActor.run {
+                    self.hideLoading()
+                    self.sendImageData(data)
+                }
+            } catch {
+                await MainActor.run {
+                    self.hideLoading()
+                    self.showError(error)
+                }
+            }
         }
     }
 

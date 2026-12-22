@@ -529,6 +529,32 @@ extension RoomMusicViewController: UIDocumentPickerDelegate {
         }
     }
 
+    private func deleteFromLibrary(_ track: RoomMusicTrack,
+                                   completion: @escaping (Bool) -> Void) {
+        Task {
+            do {
+                try await RoomExtrasService.deleteMusic(musicIds: [track.id])
+                await MainActor.run {
+                    completion(true)
+                    self.library.removeAll { $0.id == track.id }
+                    self.playlist.removeAll { $0.id == track.id }
+                    if self.current?.id == track.id {
+                        self.current = nil
+                        self.stopLocalPlayback()
+                    }
+                    self.tableView.reloadData()
+                    self.updateHeader()
+                    self.updateNotice()
+                }
+            } catch {
+                await MainActor.run {
+                    completion(false)
+                    self.showError(error)
+                }
+            }
+        }
+    }
+
     private func removeFromPlaylist(_ track: RoomMusicTrack,
                                     completion: @escaping (Bool) -> Void) {
         Task {
@@ -616,10 +642,16 @@ extension RoomMusicViewController: UITableViewDataSource, UITableViewDelegate {
     func tableView(_ tableView: UITableView,
                    trailingSwipeActionsConfigurationForRowAt indexPath: IndexPath)
         -> UISwipeActionsConfiguration? {
-        guard showingPlaylist, visibleTracks.indices.contains(indexPath.row) else { return nil }
+        guard visibleTracks.indices.contains(indexPath.row) else { return nil }
         let track = visibleTracks[indexPath.row]
-        let action = UIContextualAction(style: .destructive, title: "移除") { [weak self] _, _, completion in
-            self?.removeFromPlaylist(track, completion: completion)
+        if showingPlaylist {
+            let action = UIContextualAction(style: .destructive, title: "移除") { [weak self] _, _, completion in
+                self?.removeFromPlaylist(track, completion: completion)
+            }
+            return UISwipeActionsConfiguration(actions: [action])
+        }
+        let action = UIContextualAction(style: .destructive, title: "删除") { [weak self] _, _, completion in
+            self?.deleteFromLibrary(track, completion: completion)
         }
         return UISwipeActionsConfiguration(actions: [action])
     }

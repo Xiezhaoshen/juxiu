@@ -28,8 +28,35 @@ final class GuildRoomsViewController: BaseViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         navigationItem.title = "公会房间"
+        navigationItem.rightBarButtonItem = UIBarButtonItem(
+            title: "房间流水",
+            style: .plain,
+            target: self,
+            action: #selector(roomBillsTapped)
+        )
         setupUI()
         load(reset: true)
+    }
+
+    @objc private func roomBillsTapped() {
+        guard !rooms.isEmpty else {
+            showToast("当前没有公会房间")
+            return
+        }
+        let alert = UIAlertController(title: "选择房间查看流水", message: nil, preferredStyle: .actionSheet)
+        for room in rooms {
+            alert.addAction(UIAlertAction(title: room.title, style: .default) { [weak self] _ in
+                let controller = GuildRoomBillViewController(roomId: room.id)
+                self?.navigationController?.pushViewController(controller, animated: true)
+            })
+        }
+        alert.addAction(UIAlertAction(title: "取消", style: .cancel))
+        if let popover = alert.popoverPresentationController {
+            popover.sourceView = view
+            popover.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.midY, width: 1, height: 1)
+            popover.permittedArrowDirections = []
+        }
+        present(alert, animated: true)
     }
 
     private func setupUI() {

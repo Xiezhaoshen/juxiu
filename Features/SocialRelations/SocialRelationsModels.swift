@@ -156,6 +156,8 @@ struct SocialProfileSnapshot {
 /// `bestFriendBy` 里的其他挚友项(`UserBestFriendVo`):`userId` 是好友 ID。
 struct BestFriendRelation: Equatable {
 
+    /// 关系记录 ID(`zb_user_relation.id`),赠送挚友礼物时需要作为 `relationId`。
+    let relationId: String
     let userId: String
     let userName: String
     let userAvatar: String?
@@ -165,6 +167,7 @@ struct BestFriendRelation: Equatable {
     let relationName: String?
 
     init(_ raw: JSONObject) {
+        relationId = raw.string("relationId", "id") ?? ""
         userId = raw.string("userId", "toUserId") ?? ""
         userName = raw.string("userName", "nickname") ?? "用户"
         userAvatar = raw.string("userAvatar", "avatar")

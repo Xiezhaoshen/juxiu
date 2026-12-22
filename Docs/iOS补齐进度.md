@@ -28,6 +28,13 @@
 | 房间更多 | 热度卡列表/使用、福袋礼物、已结束歌单、我的房间详情、房间号生成、房间类型回退 | `Features/RoomExtras/RoomHotCard*`、`RoomLuckyBox*`、`RoomFinishedSongs*`、`RoomRecordDetails*`、`BroadcastSetupViewController.swift` |
 | 红包详情 | 红包领取记录 `packetDetails` | `Features/RedPacket/*` |
 | 用户扩展/安全 | 青少年状态、游戏入口开关、私信禁言检查、清除等级权限与清除、心动连线用户列表、关注备注、房间拉黑列表、忘记密码 | `Features/SettingsExtras/UserExtendService.swift`、`Features/Settings/*`、`Features/Level/*`、`Features/SocialRelations/*`、`Features/Login/*`、`Features/RoomExtras/RoomShieldingList*` |
+| 礼物活动/表情包 | 首充礼物、赠送数量、礼物福利、冠名记录、挚友送礼校验/申请、幸运盒子购买；聊天表情包列表/赠送 | `Features/Gift/GiftActivity*`、`Features/Chat/Meme*`、`Features/SocialRelations/BestFriendPanelViewController.swift` |
+| 公会流水/发放 | 公会房间流水、给成员发金币 | `Features/GuildExtras/GuildRoom*`、`Features/Guild/GuildManageViewController.swift` |
+| 音乐库删除 | `music/music/deleteMusic` | `Features/RoomExtras/RoomMusicViewController.swift` |
+| 资质/随机昵称 | 资质证明列表、随机昵称 | `Features/SettingsExtras/QualificationListViewController.swift`、`Features/ProfileEdit/EditNameViewController.swift` |
+| 游戏/大转盘 | 游戏列表、右侧游戏、开始/停止/结束、游戏麦位；大转盘列表/抽奖次数/抽奖/记录 | `Features/RoomExtras/RoomGame*`、`RoomTurnplate*` |
+| 兑换补充 | `bill/integralBill/goldExchange` 服务封装 | `Features/Exchange/ExchangeService.swift` |
+| 上传签名/三方绑定 | COS/STS 签名、`bindOpenId`/`bindWxOpenId` 服务封装；直传与微信绑定受阻于外部 SDK | `Features/SettingsExtras/MiscService.swift`、`UserExtendService.swift` |
 | 海底探险 | 完整玩法：露珠/海洋生物配置、50s 下注 + 10s 探险倒计时、批量下注（JSON body）、开奖结果、IM `sync_seabed_rewards` 同步、露珠兑换、消费/探险记录、规则 | `Features/RoomSeabed/*` |
 | 广场动态 | 点赞/关注、按用户筛选（我的动态/TA 的动态）、举报；评论回复（`queryCommentReply` / `writeReply`，展开/收起、回复某条评论或回复） | `Features/Square/*`、`Features/Report/*` |
 | 积分/礼物/靓号 | 积分明细、我的礼物（收到的礼物已点亮/未点亮）、设置称号 | `Features/PointDetails/*`、`Features/MyGifts/*`、`Features/KingName/*` |

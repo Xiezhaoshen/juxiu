@@ -91,6 +91,13 @@ final class CertificationViewController: BaseViewController {
             action: #selector(realNameTapped)
         ))
 
+        rows.addArrangedSubview(makeRow(
+            title: "资质证明",
+            detail: "查看",
+            highlighted: false,
+            action: #selector(openQualification)
+        ))
+
         // 手机号绑定:只展示状态,换绑流程未接
         let mobile = snapshot?.mobile ?? ""
         rows.addArrangedSubview(makeRow(
@@ -180,6 +187,10 @@ final class CertificationViewController: BaseViewController {
     }
 
     // MARK: - 动作
+
+    @objc private func openQualification() {
+        navigationController?.pushViewController(QualificationListViewController(), animated: true)
+    }
 
     @objc private func realNameTapped() {
         guard AuthManager.shared.isLoggedIn else {

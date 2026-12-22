@@ -118,6 +118,38 @@ enum UserExtendService {
         return result.items
     }
 
+    /// 三方账号绑定(`user/bindOpenId`)。需要第三方 SDK 提供的 unionID。
+    static func bindOpenId(mobile: String,
+                           captcha: String,
+                           platform: String,
+                           unionID: String) async throws {
+        try await APIClient.shared.requestVoid(
+            Endpoint(
+                path: API.UserExtend.bindOpenId,
+                method: .post,
+                parameters: Endpoint.params(
+                    ("mobile", mobile),
+                    ("captcha", captcha),
+                    ("event", LoginService.SmsEvent.bindThird.rawValue),
+                    ("platform", platform),
+                    ("unionID", unionID)
+                ),
+                requiresAuth: false
+            )
+        )
+    }
+
+    /// 绑定微信账号(`user/userAccount/bindWxOpenId`)。需要微信 SDK 返回 openId。
+    static func bindWxOpenId(openId: String) async throws {
+        try await APIClient.shared.requestVoid(
+            Endpoint(
+                path: API.UserExtend.bindWxOpenId,
+                method: .post,
+                parameters: Endpoint.params(("openId", openId))
+            )
+        )
+    }
+
     static func resetPassword(mobile: String, captcha: String, password: String) async throws {
         try await APIClient.shared.requestVoid(
             Endpoint(

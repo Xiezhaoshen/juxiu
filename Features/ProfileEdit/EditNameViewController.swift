@@ -28,12 +28,10 @@ final class EditNameViewController: BaseViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         title = "修改昵称"
-        navigationItem.rightBarButtonItem = UIBarButtonItem(
-            title: "保存",
-            style: .plain,
-            target: self,
-            action: #selector(saveTapped)
-        )
+        navigationItem.rightBarButtonItems = [
+            UIBarButtonItem(title: "保存", style: .plain, target: self, action: #selector(saveTapped)),
+            UIBarButtonItem(title: "随机", style: .plain, target: self, action: #selector(randomTapped))
+        ]
         setupUI()
     }
 
@@ -69,6 +67,28 @@ final class EditNameViewController: BaseViewController {
             hintLabel.leadingAnchor.constraint(equalTo: nameField.leadingAnchor),
             hintLabel.trailingAnchor.constraint(equalTo: nameField.trailingAnchor)
         ])
+    }
+
+    @objc private func randomTapped() {
+        showLoading("生成昵称")
+        Task {
+            do {
+                let name = try await RandomNicknameService.fetch()
+                await MainActor.run {
+                    self.hideLoading()
+                    guard !name.isEmpty else {
+                        self.showToast("后台未返回随机昵称")
+                        return
+                    }
+                    self.nameField.text = name
+                }
+            } catch {
+                await MainActor.run {
+                    self.hideLoading()
+                    self.showError(error)
+                }
+            }
+        }
     }
 
     @objc private func saveTapped() {

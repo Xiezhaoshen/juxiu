@@ -231,6 +231,9 @@ final class RoomAuctionCreateViewController: BaseViewController {
         sheet.addAction(UIAlertAction(title: "新建自定义关系", style: .default) { [weak self] _ in
             self?.promptNewRelation()
         })
+        sheet.addAction(UIAlertAction(title: "删除自定义关系", style: .destructive) { [weak self] _ in
+            self?.promptDeleteRelation()
+        })
         sheet.addAction(UIAlertAction(title: "取消", style: .cancel))
         configurePopover(for: sheet)
         present(sheet, animated: true)
@@ -291,6 +294,54 @@ final class RoomAuctionCreateViewController: BaseViewController {
                     await MainActor.run {
                         self.hideLoading()
                         self.showToast("关系已创建")
+                        self.reloadRelations()
+                    }
+                } catch {
+                    await MainActor.run {
+                        self.hideLoading()
+                        self.showError(error)
+                    }
+                }
+            }
+        })
+        present(alert, animated: true)
+    }
+
+    private func promptDeleteRelation() {
+        let relations = relations.filter { !$0.id.isEmpty }
+        guard !relations.isEmpty else {
+            showToast("暂无可删除的关系")
+            return
+        }
+        let sheet = UIAlertController(title: "删除自定义关系", message: nil, preferredStyle: .actionSheet)
+        for relation in relations {
+            sheet.addAction(UIAlertAction(title: relation.name, style: .destructive) { [weak self] _ in
+                self?.confirmDeleteRelation(relation)
+            })
+        }
+        sheet.addAction(UIAlertAction(title: "取消", style: .cancel))
+        configurePopover(for: sheet)
+        present(sheet, animated: true)
+    }
+
+    private func confirmDeleteRelation(_ relation: RoomRelationOption) {
+        let alert = UIAlertController(title: "删除关系",
+                                      message: "确定删除「\(relation.name)」吗？",
+                                      preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "取消", style: .cancel))
+        alert.addAction(UIAlertAction(title: "删除", style: .destructive) { [weak self] _ in
+            guard let self else { return }
+            self.showLoading("删除中")
+            Task {
+                do {
+                    try await UserExtendService.removeRelation(relationId: relation.id)
+                    await MainActor.run {
+                        self.hideLoading()
+                        if self.selectedRelation?.id == relation.id {
+                            self.selectedRelation = nil
+                            self.updateButtons()
+                        }
+                        self.showToast("关系已删除")
                         self.reloadRelations()
                     }
                 } catch {

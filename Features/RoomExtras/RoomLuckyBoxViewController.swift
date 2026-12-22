@@ -4,15 +4,18 @@ import UIKit
 final class RoomLuckyBoxViewController: BaseViewController {
 
     private let roomId: String
+    private let recipientId: String
     private let tableView = UITableView(frame: .zero, style: .plain)
     private let refreshControl = UIRefreshControl()
     private let emptyLabel = UILabel()
 
     private var boxes: [RoomLuckyBox] = []
     private var isLoading = false
+    private var isSending = false
 
-    init(roomId: String) {
+    init(roomId: String, recipientId: String = "") {
         self.roomId = roomId
+        self.recipientId = recipientId
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -99,6 +102,48 @@ extension RoomLuckyBoxViewController: UITableViewDataSource {
         content.secondaryTextProperties.color = Theme.Color.textTertiary
         cell.contentConfiguration = content
         cell.backgroundColor = .clear
+
+        let button = UIButton(type: .system)
+        button.setTitle("赠送", for: .normal)
+        button.titleLabel?.font = Theme.Font.footnote
+        button.setTitleColor(Theme.Color.brand, for: .normal)
+        button.tag = indexPath.row
+        button.addTarget(self, action: #selector(sendTapped(_:)), for: .touchUpInside)
+        cell.accessoryView = button
         return cell
+    }
+
+    @objc private func sendTapped(_ sender: UIButton) {
+        guard !isSending, boxes.indices.contains(sender.tag) else { return }
+        guard !recipientId.isEmpty else {
+            showToast("未找到收礼主播")
+            return
+        }
+        let box = boxes[sender.tag]
+        guard !box.id.isEmpty else {
+            showToast("福袋缺少 ID")
+            return
+        }
+        isSending = true
+        showLoading("赠送中")
+        Task {
+            do {
+                try await GiftActivityService.giveLuckyBox(roomId: roomId,
+                                                           luckyBoxId: box.id,
+                                                           count: 1,
+                                                           toUserId: recipientId)
+                await MainActor.run {
+                    self.isSending = false
+                    self.hideLoading()
+                    self.showToast("已赠送 \(box.name)")
+                }
+            } catch {
+                await MainActor.run {
+                    self.isSending = false
+                    self.hideLoading()
+                    self.showError(error)
+                }
+            }
+        }
     }
 }

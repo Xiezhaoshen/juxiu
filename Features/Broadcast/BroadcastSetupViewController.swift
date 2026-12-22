@@ -196,6 +196,23 @@ final class BroadcastSetupViewController: BaseViewController {
         } catch {
             Log.warn("开播页标签拉取失败:\(error.localizedDescription)")
         }
+
+        // 安卓开播页会拉「上一次的直播间」自动填入标题。
+        let kinds = LivePublishService.RoomKind.allCases
+        let currentKind = kinds.indices.contains(kindControl.selectedSegmentIndex)
+            ? kinds[kindControl.selectedSegmentIndex]
+            : .live
+        let directType = currentKind == .live ? 0 : 1
+        if let last = try? await RoomManageService.fetchLastDirect(
+            directType: directType,
+            directTypeId: "\(currentKind.rawValue)"
+        ), let title = last.string("title"), !title.isEmpty {
+            await MainActor.run {
+                if (self.titleField.text ?? "").isEmpty {
+                    self.titleField.text = title
+                }
+            }
+        }
     }
 
     // MARK: - 动作

@@ -163,6 +163,18 @@ enum RoomExtrasService {
     }
 
     /// 把本地音乐加入我的音乐库。`musicUrl` 必须是先上传后的可访问地址。
+    /// 删除音乐库歌曲(POST `musicIds`)。
+    static func deleteMusic(musicIds: [String]) async throws {
+        guard !musicIds.isEmpty else { return }
+        try await APIClient.shared.requestVoid(
+            Endpoint(
+                path: API.RoomMusic.deleteMusic,
+                method: .post,
+                parameters: Endpoint.params(("musicIds", musicIds.joined(separator: ",")))
+            )
+        )
+    }
+
     static func addMusic(name: String,
                          url: String,
                          singer: String,

@@ -184,8 +184,11 @@ final class RoomExtrasMenuViewController: BaseViewController {
         contentHandlers.append { [weak self] in self?.openSeabed() }
 
         if showsGameEntry {
-            contentItems.append(.init(title: "开黑游戏（只读）"))
+            contentItems.append(.init(title: "游戏"))
             contentHandlers.append { [weak self] in self?.openGames() }
+
+            contentItems.append(.init(title: "大转盘"))
+            contentHandlers.append { [weak self] in self?.openTurnplate() }
         }
 
         if !contentItems.isEmpty {
@@ -408,7 +411,8 @@ final class RoomExtrasMenuViewController: BaseViewController {
     }
 
     private func openLuckyBoxes() {
-        push(RoomLuckyBoxViewController(roomId: roomId))
+        let recipient = currentDetail.string("userId", "anchorUserId") ?? ""
+        push(RoomLuckyBoxViewController(roomId: roomId, recipientId: recipient))
     }
 
     private func openFinishedSongs() {
@@ -420,7 +424,11 @@ final class RoomExtrasMenuViewController: BaseViewController {
     }
 
     private func openGames() {
-        push(RoomGameListViewController())
+        push(RoomGameListViewController(roomId: roomId))
+    }
+
+    private func openTurnplate() {
+        push(RoomTurnplateViewController(roomId: roomId))
     }
 
     private func openSeabed() {

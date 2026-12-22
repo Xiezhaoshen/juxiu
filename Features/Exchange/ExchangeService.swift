@@ -4,6 +4,8 @@ extension API {
     enum Exchange {
         /// 星钻兑换金币(安卓 `URL_USERACCOUNT_EXCHANGE_TWO`,GET,参数 diamondNum)。
         static let diamondToGold = "bill/integralBill/goldExchangeTwo"
+        /// 钻石兑换金币(安卓 `URL_USERACCOUNT_EXCHANGE`,GET,参数 diamondNum)。
+        static let diamondToGoldOne = "bill/integralBill/goldExchange"
     }
 }
 
@@ -53,6 +55,15 @@ enum ExchangeService {
     static func exchange(diamonds: Double) async throws {
         try await APIClient.shared.requestVoid(
             Endpoint(path: API.Exchange.diamondToGold,
+                     method: .get,
+                     parameters: Endpoint.params(("diamondNum", ExchangeFormatter.number(diamonds))))
+        )
+    }
+
+    /// 钻石(非星钻)兑换金币。安卓 `URL_USERACCOUNT_EXCHANGE`。
+    static func exchangeDiamond(diamonds: Double) async throws {
+        try await APIClient.shared.requestVoid(
+            Endpoint(path: API.Exchange.diamondToGoldOne,
                      method: .get,
                      parameters: Endpoint.params(("diamondNum", ExchangeFormatter.number(diamonds))))
         )

@@ -221,6 +221,57 @@ extension GuildManageViewController: UITableViewDataSource {
         items().count
     }
 
+    func tableView(_ tableView: UITableView,
+                   trailingSwipeActionsConfigurationForRowAt indexPath: IndexPath)
+        -> UISwipeActionsConfiguration? {
+        guard currentTab == .members, items().indices.contains(indexPath.row) else { return nil }
+        let member = items()[indexPath.row]
+        guard !member.userId.isEmpty else { return nil }
+        let action = UIContextualAction(style: .normal, title: "发金币") { [weak self] _, _, completion in
+            self?.promptGiveCoin(to: member)
+            completion(true)
+        }
+        action.backgroundColor = Theme.Color.brand
+        return UISwipeActionsConfiguration(actions: [action])
+    }
+
+    private func promptGiveCoin(to member: GuildApplication) {
+        let alert = UIAlertController(title: "发放金币",
+                                      message: "给「\(member.nickname)」发放金币",
+                                      preferredStyle: .alert)
+        alert.addTextField { field in
+            field.placeholder = "金币数量"
+            field.keyboardType = .numberPad
+        }
+        alert.addAction(UIAlertAction(title: "取消", style: .cancel))
+        alert.addAction(UIAlertAction(title: "发放", style: .default) { [weak self, weak alert] _ in
+            guard let self else { return }
+            let text = (alert?.textFields?.first?.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            guard let num = Int(text), num > 0 else {
+                self.showToast("请输入正确的金币数量")
+                return
+            }
+            self.showLoading("发放中")
+            Task {
+                do {
+                    try await GuildExtraService.giveCoin(unionId: self.unionId,
+                                                         toUserId: member.userId,
+                                                         num: num)
+                    await MainActor.run {
+                        self.hideLoading()
+                        self.showToast("已发放 \(num) 金币")
+                    }
+                } catch {
+                    await MainActor.run {
+                        self.hideLoading()
+                        self.showError(error)
+                    }
+                }
+            }
+        })
+        present(alert, animated: true)
+    }
+
     func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let cell = tableView.dequeueReusableCell(withIdentifier: GuildApplicationCell.reuseID,
                                                  for: indexPath)
