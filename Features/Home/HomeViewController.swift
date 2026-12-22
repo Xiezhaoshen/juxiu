@@ -369,7 +369,9 @@ final class HomeViewController: BaseViewController {
     }
 
     @objc private func searchTapped() {
-        showToast("搜索功能开发中")
+        let controller = SearchViewController()
+        controller.hidesBottomBarWhenPushed = true
+        navigationController?.pushViewController(controller, animated: true)
     }
 
     @objc private func pullToRefresh() {

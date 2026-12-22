@@ -42,7 +42,7 @@ ROOT = HERE.parent
 # 这些键由 APIClient 统一注入或属于通用分页,后端签名里常常不出现
 UNIVERSAL_KEYS = {
     "pageNum", "pageSize", "TOKEN", "type", "version", "versionNum",
-    "client", "cid", "isCancel", "keyword",
+    "client", "cid", "isCancel", "keyword", "keywords",
 }
 
 # 条件构造的参数字典在调用点之外赋值,这里登记已知的「允许不匹配」
