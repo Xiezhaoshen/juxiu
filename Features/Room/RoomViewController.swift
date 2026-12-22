@@ -598,7 +598,7 @@ final class RoomViewController: BaseViewController {
             case "gift":
                 self?.giftTapped()
             case "message":
-                self?.showToast("私信在 P2 后半段接入")
+                self?.openPrivateChat(userId: userId, nickname: nickname, avatar: avatar)
             case "follow":
                 self?.showToast("关注接口待接入")
             default:
@@ -606,6 +606,25 @@ final class RoomViewController: BaseViewController {
             }
         }
         card.present(in: view)
+    }
+
+    /// 从用户卡片发起私信。
+    private func openPrivateChat(userId: String, nickname: String?, avatar: String?) {
+        guard !userId.isEmpty else { return }
+        guard AuthManager.shared.isLoggedIn else {
+            showToast("请先登录")
+            return
+        }
+        guard userId != TokenStore.shared.userId else {
+            showToast("不能给自己发私信")
+            return
+        }
+
+        let detail = ChatDetailViewController(peerId: userId,
+                                              peerName: nickname,
+                                              peerAvatar: avatar)
+        detail.hidesBottomBarWhenPushed = true
+        navigationController?.pushViewController(detail, animated: true)
     }
 
     @objc private func giftTapped() {

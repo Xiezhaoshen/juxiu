@@ -72,8 +72,8 @@ struct MessageItem {
 /// 消息分类。
 ///
 /// **没有「私信」这一类**:后端 App 端没有会话列表接口
-/// (`message/Message/homeMsgList` 不存在),私信会话由腾讯 IM 的会话列表提供。
-/// 等接入 TUIKit 后,私信会作为独立入口出现在消息页顶部。
+/// (`message/Message/homeMsgList` 不存在),私信会话直接读腾讯 IM 的会话列表,
+/// 入口在消息页顶部的「私信」。
 enum MessageCategory: Int, CaseIterable {
     case interaction = 0
     case system = 1
