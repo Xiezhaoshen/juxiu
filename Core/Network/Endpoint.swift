@@ -15,22 +15,28 @@ struct Endpoint {
     let method: HTTPMethod
     let parameters: [String: String]
     let requiresAuth: Bool
+    /// 少数接口(`@RequestBody`)要求 JSON 字符串体,例如海底探险批量下注。
+    /// 非 nil 时 APIClient 用 `application/json` 发送它,而不是表单。
+    let jsonBody: [String: Any]?
 
     init(path: String,
          method: HTTPMethod = .post,
          parameters: [String: String] = [:],
-         requiresAuth: Bool = true) {
+         requiresAuth: Bool = true,
+         jsonBody: [String: Any]? = nil) {
         self.path = path
         self.method = method
         self.parameters = parameters
         self.requiresAuth = requiresAuth
+        self.jsonBody = jsonBody
     }
 
     /// 便于链式追加参数
     func adding(_ extra: [String: String]) -> Endpoint {
         var merged = parameters
         merged.merge(extra) { _, new in new }
-        return Endpoint(path: path, method: method, parameters: merged, requiresAuth: requiresAuth)
+        return Endpoint(path: path, method: method, parameters: merged,
+                        requiresAuth: requiresAuth, jsonBody: jsonBody)
     }
 
     /// 把常见类型的参数转成字符串字典,避免调用处到处写 `String(...)`

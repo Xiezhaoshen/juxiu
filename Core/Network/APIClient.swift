@@ -176,8 +176,11 @@ final class APIClient {
 
         var request = URLRequest(url: url)
         request.httpMethod = endpoint.method.rawValue
-        request.setValue("application/x-www-form-urlencoded; charset=utf-8",
-                         forHTTPHeaderField: "Content-Type")
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        if endpoint.jsonBody == nil {
+            request.setValue("application/x-www-form-urlencoded; charset=utf-8",
+                             forHTTPHeaderField: "Content-Type")
+        }
         request.setValue(AppConfig.clientTypeHeader, forHTTPHeaderField: "type")
         request.setValue(AppConfig.version, forHTTPHeaderField: "version")
         request.setValue(AppConfig.build, forHTTPHeaderField: "versionNum")
@@ -194,7 +197,13 @@ final class APIClient {
         }
 
         if endpoint.method == .post {
-            request.httpBody = Self.formEncoded(endpoint.parameters)
+            if let jsonBody = endpoint.jsonBody {
+                request.setValue("application/json; charset=utf-8",
+                                 forHTTPHeaderField: "Content-Type")
+                request.httpBody = try JSONSerialization.data(withJSONObject: jsonBody)
+            } else {
+                request.httpBody = Self.formEncoded(endpoint.parameters)
+            }
         } else if !endpoint.parameters.isEmpty {
             // 不用 URLComponents:它是相对 URL(baseURL + path)时行为不稳,
             // 实测 `dynamic/dynamic/list` 这类 GET 会产出一个系统判定为

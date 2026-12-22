@@ -117,6 +117,9 @@ final class RoomExtrasMenuViewController: BaseViewController {
             contentHandlers.append { [weak self] in self?.openHeartRelations() }
         }
 
+        contentItems.append(.init(title: "海底探险"))
+        contentHandlers.append { [weak self] in self?.openSeabed() }
+
         contentItems.append(.init(title: "开黑游戏（只读）"))
         contentHandlers.append { [weak self] in self?.openGames() }
 
@@ -202,6 +205,10 @@ final class RoomExtrasMenuViewController: BaseViewController {
 
     private func openGames() {
         push(RoomGameListViewController())
+    }
+
+    private func openSeabed() {
+        push(SeabedGameViewController(roomId: roomId))
     }
 
     // MARK: - 清屏

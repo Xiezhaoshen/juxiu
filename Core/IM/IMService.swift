@@ -19,7 +19,13 @@ final class IMService: NSObject {
 
     /// 房间群消息回调
     var onRoomCustomMessage: ((_ groupId: String, _ sender: String, _ cmd: String, _ payload: [String: Any]) -> Void)?
+    /// 海底探险游戏群(`hzyy_game_seabed`)消息回调。
+    /// 安卓通过同一个群转发 `sync_seabed_rewards` / `sync_play` 等游戏状态。
+    var onSeabedMessage: ((_ cmd: String, _ payload: [String: Any]) -> Void)?
     var onLoginStateChanged: ((_ connected: Bool) -> Void)?
+
+    /// 海底探险游戏群 ID,必须与 Android `RoomCustomMessage.HZYY_GAME_SEABED` 一致。
+    static let seabedGroupId = "hzyy_game_seabed"
 
     private(set) var isConnected = false
 
@@ -126,6 +132,29 @@ final class IMService: NSObject {
         _ = groupId
     }
 
+    // MARK: - 海底探险游戏群
+
+    /// 加入海底探险游戏通知群。游戏弹窗及房间内需要接收游戏广播时调用。
+    func joinSeabedGroup() {
+        let groupId = Self.seabedGroupId
+        #if canImport(ImSDK_Plus) || canImport(TXIMSDK_Plus_iOS)
+        V2TIMManager.sharedInstance().joinGroup(
+            groupID: groupId,
+            msg: "加入游戏群",
+            succ: { Log.imLog("加入海底游戏群 \(groupId)") },
+            fail: { code, message in Log.error("加入海底游戏群失败 \(code) \(message ?? "")") }
+        )
+        #else
+        Log.warn("IM SDK 未安装,跳过 joinSeabedGroup")
+        #endif
+    }
+
+    func leaveSeabedGroup() {
+        #if canImport(ImSDK_Plus) || canImport(TXIMSDK_Plus_iOS)
+        V2TIMManager.sharedInstance().quitGroup(groupID: Self.seabedGroupId, succ: nil, fail: nil)
+        #endif
+    }
+
     /// 发送房间自定义消息。
     func sendRoomMessage(roomId: String, cmd: String, payload: [String: Any] = [:]) {
         let groupId = Self.groupId(for: roomId)
@@ -216,6 +245,10 @@ extension IMService: V2TIMSimpleMsgListener {
         }
         let cmd = object["cmd"] as? String ?? ""
         let senderId = sender.userID ?? ""
+        if groupID == Self.seabedGroupId {
+            onSeabedMessage?(cmd, object)
+            return
+        }
         onRoomCustomMessage?(groupID, senderId, cmd, object)
     }
 }
