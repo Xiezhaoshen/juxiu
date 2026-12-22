@@ -50,6 +50,9 @@ ALLOWED_EXTRA: dict[str, set[str]] = {
     # 路径: 允许的额外键
     "user/login": {"cid", "isCancel"},
     "user/loginForCaptcha": {"cid", "isCancel"},
+    # RestUserController.userRegister 的 @RequestParam 没写 name,提取器只抓到 mobile;
+    # 线上 Swagger 明确有 captcha / event / password / inviteCode / client / cid。
+    "user/register": {"captcha", "event", "inviteCode", "password", "cid", "client"},
     # 为后端升级到 App Store Server API v2 预留的字段。
     # 现有后端读不到会忽略,升级后可读到(见 backend-patch/PATCHES.md 2.1)。
     "recharge/applePay": {"receiptType"},

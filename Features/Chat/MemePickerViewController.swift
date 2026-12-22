@@ -26,6 +26,12 @@ final class MemePickerViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        navigationItem.leftBarButtonItem = UIBarButtonItem(
+            title: "管理",
+            style: .plain,
+            target: self,
+            action: #selector(manageTapped)
+        )
         view.backgroundColor = Theme.Color.surface
         collectionView.backgroundColor = .clear
         collectionView.dataSource = self
@@ -52,6 +58,14 @@ final class MemePickerViewController: UIViewController {
         ])
 
         load()
+    }
+
+    @objc private func manageTapped() {
+        let manage = MemeManageViewController()
+        manage.onChanged = { [weak self] in
+            self?.load()
+        }
+        navigationController?.pushViewController(manage, animated: true)
     }
 
     private func load() {

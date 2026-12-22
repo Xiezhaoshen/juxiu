@@ -42,6 +42,30 @@ enum LoginService {
         return try await APIClient.shared.request(endpoint, as: LoginResult.self)
     }
 
+    // MARK: - 注册
+
+    /// 注册(`user/register`)。参数与 Android `RegisterActivity` 一致:
+    /// `mobile / captcha / password / event=register / client / cid / inviteCode`。
+    static func register(mobile: String,
+                         captcha: String,
+                         password: String,
+                         inviteCode: String = "") async throws -> LoginResult {
+        let endpoint = Endpoint(
+            path: API.Account.register,
+            parameters: Endpoint.params(
+                ("mobile", mobile),
+                ("captcha", captcha),
+                ("password", password),
+                ("event", SmsEvent.register.rawValue),
+                ("client", AppConfig.clientId),
+                ("cid", DeviceInfo.pushId),
+                ("inviteCode", inviteCode)
+            ),
+            requiresAuth: false
+        )
+        return try await APIClient.shared.request(endpoint, as: LoginResult.self)
+    }
+
     // MARK: - 验证码登录
 
     static func sendSmsCode(mobile: String, event: SmsEvent = .login) async throws {

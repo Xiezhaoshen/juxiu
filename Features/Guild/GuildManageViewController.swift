@@ -30,11 +30,15 @@ final class GuildManageViewController: BaseViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         title = "公会管理"
-        navigationItem.rightBarButtonItem = UIBarButtonItem(
-            title: "管理员",
+        navigationItem.rightBarButtonItems = [
+            UIBarButtonItem(title: "管理员", style: .plain, target: self, action: #selector(managersTapped)),
+            UIBarButtonItem(title: "设置", style: .plain, target: self, action: #selector(settingsTapped))
+        ]
+        navigationItem.leftBarButtonItem = UIBarButtonItem(
+            title: "邀请",
             style: .plain,
             target: self,
-            action: #selector(managersTapped)
+            action: #selector(inviteTapped)
         )
         setupUI()
         Task { await load(tab: .members) }
@@ -42,6 +46,16 @@ final class GuildManageViewController: BaseViewController {
 
     @objc private func managersTapped() {
         navigationController?.pushViewController(GuildManagerViewController(unionId: unionId),
+                                                 animated: true)
+    }
+
+    @objc private func settingsTapped() {
+        navigationController?.pushViewController(GuildSettingsViewController(unionId: unionId),
+                                                 animated: true)
+    }
+
+    @objc private func inviteTapped() {
+        navigationController?.pushViewController(GuildInviteViewController(unionId: unionId),
                                                  animated: true)
     }
 
@@ -227,12 +241,44 @@ extension GuildManageViewController: UITableViewDataSource {
         guard currentTab == .members, items().indices.contains(indexPath.row) else { return nil }
         let member = items()[indexPath.row]
         guard !member.userId.isEmpty else { return nil }
-        let action = UIContextualAction(style: .normal, title: "发金币") { [weak self] _, _, completion in
+        let giftAction = UIContextualAction(style: .normal, title: "发金币") { [weak self] _, _, completion in
             self?.promptGiveCoin(to: member)
             completion(true)
         }
-        action.backgroundColor = Theme.Color.brand
-        return UISwipeActionsConfiguration(actions: [action])
+        giftAction.backgroundColor = Theme.Color.brand
+        let kickAction = UIContextualAction(style: .destructive, title: "踢出") { [weak self] _, _, completion in
+            self?.confirmKick(member)
+            completion(true)
+        }
+        return UISwipeActionsConfiguration(actions: [kickAction, giftAction])
+    }
+
+    private func confirmKick(_ member: GuildApplication) {
+        let alert = UIAlertController(title: "移除成员",
+                                      message: "确定将「\(member.nickname)」移出公会吗？",
+                                      preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "取消", style: .cancel))
+        alert.addAction(UIAlertAction(title: "踢出", style: .destructive) { [weak self] _ in
+            guard let self else { return }
+            self.showLoading("移除中")
+            Task {
+                do {
+                    try await GuildService.removeMember(unionId: self.unionId,
+                                                        userId: member.userId)
+                    await MainActor.run {
+                        self.hideLoading()
+                        self.showToast("已移除成员")
+                        Task { await self.load(tab: self.currentTab) }
+                    }
+                } catch {
+                    await MainActor.run {
+                        self.hideLoading()
+                        self.showError(error)
+                    }
+                }
+            }
+        })
+        present(alert, animated: true)
     }
 
     private func promptGiveCoin(to member: GuildApplication) {

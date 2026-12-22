@@ -17,13 +17,17 @@ enum DynamicComposeValidator {
         case contentTooLong(max: Int)
         case imagesEmpty
         case imagesTooMany(max: Int)
+        case videoAndImages
+        case locationMissing
 
         var message: String {
             switch self {
             case .contentEmpty: return "说点什么吧"
             case let .contentTooLong(max): return "最多 \(max) 个字"
-            case .imagesEmpty: return "请至少选择一张图片"
+            case .imagesEmpty: return "请至少选择一张图片或一个视频"
             case let .imagesTooMany(max): return "最多选择 \(max) 张图片"
+            case .videoAndImages: return "图片和视频只能选一种"
+            case .locationMissing: return "位置信息尚未获取成功，请重新选择"
             }
         }
     }
@@ -36,6 +40,14 @@ enum DynamicComposeValidator {
     struct Draft {
         var content: String = ""
         var imageURLs: [String] = []
+        var videoURL: String = ""
+        var isPosition: Bool = false
+        var latitude: String = ""
+        var longitude: String = ""
+        var provinceName: String = ""
+        var cityName: String = ""
+        var countyName: String = ""
+        var detailedAddress: String = ""
     }
 
     static func validate(_ draft: Draft) -> Problem? {
@@ -44,8 +56,11 @@ enum DynamicComposeValidator {
         if content.isEmpty { return .contentEmpty }
         if content.count > contentMax { return .contentTooLong(max: contentMax) }
         if draft.imageURLs.count > imageMax { return .imagesTooMany(max: imageMax) }
-        if draft.imageURLs.isEmpty { return .imagesEmpty }
-
+        if !draft.videoURL.isEmpty && !draft.imageURLs.isEmpty { return .videoAndImages }
+        if draft.imageURLs.isEmpty && draft.videoURL.isEmpty { return .imagesEmpty }
+        if draft.isPosition, (draft.latitude.isEmpty || draft.longitude.isEmpty || draft.cityName.isEmpty) {
+            return .locationMissing
+        }
         return nil
     }
 
@@ -64,11 +79,21 @@ enum DynamicComposeValidator {
     /// `isPosition` 固定传 0:定位需要用户授权,而位置信息对这个产品不是必需品,
     /// 少要一个权限能明显降低首次使用的摩擦。
     static func parameters(_ draft: Draft) -> [String: String] {
-        Endpoint.params(
-            ("type", 1),
+        var params: [String: String] = Endpoint.params(
+            ("type", draft.videoURL.isEmpty ? 1 : 2),
             ("content", draft.content.trimmingCharacters(in: .whitespacesAndNewlines)),
             ("images", joinedImages(draft.imageURLs)),
-            ("isPosition", 0)
+            ("video", draft.videoURL),
+            ("isPosition", draft.isPosition ? 1 : 0)
         )
+        if draft.isPosition {
+            params["dimensionality"] = draft.latitude
+            params["longitude"] = draft.longitude
+            params["provinceName"] = draft.provinceName
+            params["cityName"] = draft.cityName
+            params["countyName"] = draft.countyName
+            params["detailedAddress"] = draft.detailedAddress
+        }
+        return params
     }
 }

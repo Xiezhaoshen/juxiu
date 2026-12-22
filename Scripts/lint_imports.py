@@ -64,6 +64,11 @@ MODULE_SYMBOLS: dict[str, list[str]] = {
         "errSecSuccess", "errSecItemNotFound",
     ],
     "AVFoundation": ["AVAudioSession", "AVPlayer", "AVURLAsset", "AVCaptureSession"],
+    "AVKit": ["AVPlayerViewController"],
+    "CoreLocation": [
+        "CLLocationManager", "CLLocation", "CLGeocoder", "CLPlacemark",
+        "CLAuthorizationStatus",
+    ],
     "PhotosUI": ["PHPickerViewController", "PHPickerConfiguration", "PHPickerResult"],
     "WebKit": ["WKWebView", "WKScriptMessageHandler", "WKWebViewConfiguration"],
 }
@@ -74,6 +79,8 @@ TRANSITIVE: dict[str, set[str]] = {
     "UserNotifications": {"Foundation"},
     "AuthenticationServices": {"Foundation", "UIKit"},
     "AVFoundation": {"Foundation"},
+    "AVKit": {"Foundation", "UIKit", "AVFoundation"},
+    "CoreLocation": {"Foundation"},
     "WebKit": {"Foundation", "UIKit"},
     "CoreImage": {"Foundation"},
     "Security": {"Foundation"},
@@ -85,7 +92,7 @@ TRANSITIVE: dict[str, set[str]] = {
 
 KNOWN_MODULES = set(MODULE_SYMBOLS) | {
     "Foundation", "UIKit", "StoreKit", "Combine", "CoreGraphics", "CoreImage",
-    "os", "os.log", "PhotosUI",
+    "CoreLocation", "AVKit", "os", "os.log", "PhotosUI",
     # 测试相关
     "XCTest",
     # 本项目自身的模块(测试里 `@testable import`)

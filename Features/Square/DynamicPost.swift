@@ -19,6 +19,20 @@ struct DynamicPost {
     var avatar: String? { raw.string("userAvatar", "userImage", "avatar", "headImg") }
     var content: String { raw.string("content", "text") ?? "" }
     var createTime: String { raw.string("createTime", "create_time", "time") ?? "" }
+    /// 1 图片 / 2 视频。
+    var type: Int { raw.int("type") ?? 1 }
+    var videoURL: String? {
+        guard let value = raw.string("video", "videoUrl")?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !value.isEmpty,
+              value.hasPrefix("http") else { return nil }
+        return value
+    }
+    var locationName: String? {
+        let city = raw.string("cityName") ?? ""
+        let district = raw.string("countyName") ?? ""
+        let value = city + district
+        return value.isEmpty ? nil : value
+    }
 
     /// 图片地址列表。
     ///

@@ -17,6 +17,7 @@ final class CustomerServiceViewController: BaseViewController {
     private let accountTitleLabel = UILabel()
     private let accountIdLabel = UILabel()
     private let copyButton = UIButton(type: .system)
+    private let chatButton = UIButton(type: .system)
     private let contactButton = UIButton(type: .system)
     private let feedbackButton = UIButton(type: .system)
 
@@ -52,7 +53,7 @@ final class CustomerServiceViewController: BaseViewController {
             contentStack.trailingAnchor.constraint(equalTo: scrollView.frameLayoutGuide.trailingAnchor, constant: -20)
         ])
 
-        introLabel.text = "iOS 端暂未接入客服会话界面。你可以复制下方平台客服账号，或通过「联系我们」中的电话、微信咨询。"
+        introLabel.text = "可直接私信平台客服，也可以复制客服账号，或通过「联系我们」中的电话、微信咨询。"
         introLabel.font = Theme.Font.footnote
         introLabel.textColor = Theme.Color.textSecondary
         introLabel.numberOfLines = 0
@@ -67,6 +68,11 @@ final class CustomerServiceViewController: BaseViewController {
         buildAccountCard()
         contentStack.addArrangedSubview(accountCard)
         accountCard.isHidden = true
+
+        style(chatButton, title: "私信客服", filled: true)
+        chatButton.addTarget(self, action: #selector(openChat), for: .touchUpInside)
+        chatButton.isHidden = true
+        contentStack.addArrangedSubview(chatButton)
 
         style(feedbackButton, title: "意见反馈", filled: false)
         feedbackButton.addTarget(self, action: #selector(openFeedback), for: .touchUpInside)
@@ -137,10 +143,12 @@ final class CustomerServiceViewController: BaseViewController {
                     accountCard.isHidden = false
                     statusLabel.text = nil
                     statusLabel.isHidden = true
+                    chatButton.isHidden = false
                 } else {
                     accountCard.isHidden = true
                     statusLabel.isHidden = false
                     statusLabel.text = "平台暂未配置客服账号"
+                    chatButton.isHidden = true
                 }
             }
         } catch {
@@ -160,6 +168,22 @@ final class CustomerServiceViewController: BaseViewController {
         }
         UIPasteboard.general.string = account.accountId
         showToast("客服账号已复制")
+    }
+
+    @objc private func openChat() {
+        guard let account, !account.accountId.isEmpty else {
+            showToast("暂无客服账号")
+            return
+        }
+        guard AuthManager.shared.isLoggedIn else {
+            showToast("请先登录")
+            return
+        }
+        let detail = ChatDetailViewController(peerId: account.accountId,
+                                              peerName: account.title,
+                                              peerAvatar: nil)
+        detail.hidesBottomBarWhenPushed = true
+        navigationController?.pushViewController(detail, animated: true)
     }
 
     @objc private func openContactUs() {

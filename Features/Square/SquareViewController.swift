@@ -583,6 +583,28 @@ private final class DynamicPostCell: UITableViewCell {
         // 安卓是固定尺寸缩略图,不是铺满整行
         imagesStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
         let images = Array(post.images.prefix(3))
+        if images.isEmpty, post.videoURL != nil {
+            imagesStack.isHidden = false
+            imagesHeightConstraint?.constant = 110
+            let view = UIView()
+            view.backgroundColor = UIColor(white: 1, alpha: 0.08)
+            view.layer.cornerRadius = 8
+            view.widthAnchor.constraint(equalToConstant: 110).isActive = true
+            view.heightAnchor.constraint(equalToConstant: 110).isActive = true
+            let icon = UIImageView(image: UIImage(systemName: "play.circle.fill"))
+            icon.tintColor = .white
+            icon.translatesAutoresizingMaskIntoConstraints = false
+            view.addSubview(icon)
+            NSLayoutConstraint.activate([
+                icon.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+                icon.centerYAnchor.constraint(equalTo: view.centerYAnchor),
+                icon.widthAnchor.constraint(equalToConstant: 36),
+                icon.heightAnchor.constraint(equalToConstant: 36)
+            ])
+            imagesStack.addArrangedSubview(view)
+            return
+        }
+
         imagesStack.isHidden = images.isEmpty
         imagesHeightConstraint?.constant = images.isEmpty ? 0 : 110
 

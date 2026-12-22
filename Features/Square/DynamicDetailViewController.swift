@@ -1,4 +1,6 @@
 import UIKit
+import AVKit
+import AVFoundation
 
 /// 动态详情 + 评论。
 ///
@@ -198,6 +200,19 @@ final class DynamicDetailViewController: BaseViewController {
         container.addSubview(meta)
         container.addSubview(sections)
 
+        let mediaView = makeMediaView()
+        if let mediaView {
+            container.addSubview(mediaView)
+            NSLayoutConstraint.activate([
+                mediaView.topAnchor.constraint(equalTo: content.bottomAnchor, constant: 10),
+                mediaView.leadingAnchor.constraint(equalTo: content.leadingAnchor),
+                mediaView.trailingAnchor.constraint(equalTo: content.trailingAnchor),
+                meta.topAnchor.constraint(equalTo: mediaView.bottomAnchor, constant: 10)
+            ])
+        } else {
+            meta.topAnchor.constraint(equalTo: content.bottomAnchor, constant: 10).isActive = true
+        }
+
         NSLayoutConstraint.activate([
             authorRow.topAnchor.constraint(equalTo: container.topAnchor, constant: 14),
             authorRow.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 16),
@@ -207,7 +222,6 @@ final class DynamicDetailViewController: BaseViewController {
             content.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 16),
             content.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -16),
 
-            meta.topAnchor.constraint(equalTo: content.bottomAnchor, constant: 10),
             meta.leadingAnchor.constraint(equalTo: content.leadingAnchor),
 
             sections.topAnchor.constraint(equalTo: meta.bottomAnchor, constant: 16),
@@ -225,6 +239,49 @@ final class DynamicDetailViewController: BaseViewController {
         )
         container.frame.size.height = max(140, size.height)
         return container
+    }
+
+    private func makeMediaView() -> UIView? {
+        if let videoString = post.videoURL, let url = URL(string: videoString) {
+            let button = UIButton(type: .system)
+            button.backgroundColor = Theme.Color.surfaceElevated
+            button.layer.cornerRadius = Theme.Metric.cornerMedium
+            button.setTitle("▶ 播放视频", for: .normal)
+            button.titleLabel?.font = Theme.Font.bodyMedium
+            button.setTitleColor(.white, for: .normal)
+            button.heightAnchor.constraint(equalToConstant: 180).isActive = true
+            button.addAction(UIAction { [weak self] _ in
+                self?.playVideo(url)
+            }, for: .touchUpInside)
+            return button
+        }
+
+        let urls = Array(post.images.prefix(3))
+        guard !urls.isEmpty else { return nil }
+        let stack = UIStackView()
+        stack.axis = .horizontal
+        stack.spacing = 6
+        stack.distribution = .fillEqually
+        stack.heightAnchor.constraint(equalToConstant: 110).isActive = true
+        for urlString in urls {
+            let imageView = UIImageView()
+            imageView.contentMode = .scaleAspectFill
+            imageView.clipsToBounds = true
+            imageView.layer.cornerRadius = 8
+            imageView.backgroundColor = Theme.Color.surfaceElevated
+            imageView.setImage(url: URL(string: urlString))
+            stack.addArrangedSubview(imageView)
+        }
+        return stack
+    }
+
+    private func playVideo(_ url: URL) {
+        let player = AVPlayer(url: url)
+        let controller = AVPlayerViewController()
+        controller.player = player
+        present(controller, animated: true) {
+            player.play()
+        }
     }
 
     // MARK: - 数据

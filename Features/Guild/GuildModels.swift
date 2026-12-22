@@ -252,6 +252,71 @@ enum GuildService {
         )
     }
 
+    // MARK: - 公会设置 / 成员管理
+
+    static func setIntro(unionId: String, intro: String) async throws {
+        try await APIClient.shared.requestVoid(
+            Endpoint(path: API.Guild.updateIntro,
+                     parameters: Endpoint.params(("unionId", unionId), ("intro", intro)))
+        )
+    }
+
+    static func setAvatar(unionId: String, avatar: String) async throws {
+        try await APIClient.shared.requestVoid(
+            Endpoint(path: API.Guild.setAvatar,
+                     parameters: Endpoint.params(("unionId", unionId), ("avatar", avatar)))
+        )
+    }
+
+    static func setJoinAllowed(unionId: String, allowed: Bool) async throws {
+        try await APIClient.shared.requestVoid(
+            Endpoint(path: API.Guild.setIsJoin,
+                     parameters: Endpoint.params(
+                        ("unionId", unionId),
+                        ("isJoin", allowed ? 1 : 0)
+                     ))
+        )
+    }
+
+    /// 移除成员(会长/管理员)。
+    static func removeMember(unionId: String, userId: String) async throws {
+        try await APIClient.shared.requestVoid(
+            Endpoint(path: API.Guild.removeMember,
+                     parameters: Endpoint.params(
+                        ("unionId", unionId),
+                        ("toUserId", userId)
+                     ))
+        )
+    }
+
+    /// 邀请好友加入公会。
+    static func inviteMember(unionId: String, userId: String) async throws {
+        try await APIClient.shared.requestVoid(
+            Endpoint(path: API.Guild.invite,
+                     parameters: Endpoint.params(
+                        ("unionId", unionId),
+                        ("toUserId", userId)
+                     ))
+        )
+    }
+
+    /// 可邀请的好友列表(`user/userFollowersFans/friendList` POST)。
+    static func fetchFriends(pageNum: Int = 1,
+                             pageSize: Int = 50) async throws -> [SearchUser] {
+        let page = try await APIClient.shared.request(
+            Endpoint(
+                path: "user/userFollowersFans/friendList",
+                method: .post,
+                parameters: Endpoint.params(
+                    ("pageNum", pageNum),
+                    ("pageSize", pageSize)
+                )
+            ),
+            as: PageResult<JSONObject>.self
+        )
+        return page.items.map(SearchUser.init)
+    }
+
     // 注:成员列表统一走 `fetchApplications(tab: .members)`,
     // 原来另有一个 `fetchMembers` 做同样的事且无人调用,已删除。
 }

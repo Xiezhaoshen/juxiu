@@ -35,6 +35,11 @@
 | 游戏/大转盘 | 游戏列表、右侧游戏、开始/停止/结束、游戏麦位；大转盘列表/抽奖次数/抽奖/记录 | `Features/RoomExtras/RoomGame*`、`RoomTurnplate*` |
 | 兑换 | 兑换页支持「钻石兑换」(`goldExchange`) / 「星钻兑换」(`goldExchangeTwo`)，分别读 `diamondNum` / `beDiamondNum` | `Features/Exchange/*` |
 | 上传签名/三方绑定 | COS/STS 签名、`bindOpenId`/`bindWxOpenId` 服务封装；直传与微信绑定受阻于外部 SDK | `Features/SettingsExtras/MiscService.swift`、`UserExtendService.swift` |
+| 注册/资料完善 | 注册页（验证码/密码/邀请码/协议）、注册后资料完善（性别/昵称/生日/签名/头像）、协议 WebView | `Features/Login/RegisterViewController.swift`、`ProfileSetupViewController.swift`、`Features/Teaching/AgreementWebViewController.swift` |
+| 公会设置/邀请/踢人 | 简介/头像/加入开关、邀请好友、移除成员 | `Features/Guild/GuildSettingsViewController.swift`、`GuildInviteViewController.swift`、`GuildManageViewController.swift` |
+| 自定义表情管理 | 表情列表、上传添加、删除 | `Features/Chat/MemeManageViewController.swift` |
+| 动态视频/定位 | 视频发布（与图片二选一）、当前位置展示、详情图片/视频播放 | `Features/Square/DynamicCompose*`、`DynamicDetail*`、`DynamicPost.swift` |
+| 客服会话 | 客服账号直接打开 C2C 私信 | `Features/Support/CustomerServiceViewController.swift` |
 | 海底探险 | 完整玩法：露珠/海洋生物配置、50s 下注 + 10s 探险倒计时、批量下注（JSON body）、开奖结果、IM `sync_seabed_rewards` 同步、露珠兑换、消费/探险记录、规则 | `Features/RoomSeabed/*` |
 | 广场动态 | 点赞/关注、按用户筛选（我的动态/TA 的动态）、举报；评论回复（`queryCommentReply` / `writeReply`，展开/收起、回复某条评论或回复） | `Features/Square/*`、`Features/Report/*` |
 | 积分/礼物/靓号 | 积分明细、我的礼物（收到的礼物已点亮/未点亮）、设置称号 | `Features/PointDetails/*`、`Features/MyGifts/*`、`Features/KingName/*` |

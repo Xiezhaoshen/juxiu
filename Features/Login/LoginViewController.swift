@@ -17,6 +17,7 @@ final class LoginViewController: BaseViewController {
     private let loginButton = UIButton(type: .system)
     private let smsLoginButton = UIButton(type: .system)
     private let forgotButton = UIButton(type: .system)
+    private let registerButton = UIButton(type: .system)
     private let contentStack = UIStackView()
 
     override func viewDidLoad() {
@@ -87,6 +88,12 @@ final class LoginViewController: BaseViewController {
         forgotButton.setTitleColor(Theme.Color.textSecondary, for: .normal)
         forgotButton.addTarget(self, action: #selector(forgotTapped), for: .touchUpInside)
         contentStack.addArrangedSubview(forgotButton)
+
+        registerButton.setTitle("新用户注册", for: .normal)
+        registerButton.titleLabel?.font = Theme.Font.footnote
+        registerButton.setTitleColor(Theme.Color.brand, for: .normal)
+        registerButton.addTarget(self, action: #selector(registerTapped), for: .touchUpInside)
+        contentStack.addArrangedSubview(registerButton)
 
         let hint = UILabel()
         hint.font = Theme.Font.caption
@@ -172,6 +179,10 @@ final class LoginViewController: BaseViewController {
 
     @objc private func forgotTapped() {
         navigationController?.pushViewController(ForgotPasswordViewController(), animated: true)
+    }
+
+    @objc private func registerTapped() {
+        navigationController?.pushViewController(RegisterViewController(), animated: true)
     }
 
     @objc private func appleTapped() {
