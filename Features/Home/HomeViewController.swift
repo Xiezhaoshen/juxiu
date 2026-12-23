@@ -140,7 +140,8 @@ final class HomeViewController: BaseViewController {
         placeholder.translatesAutoresizingMaskIntoConstraints = false
         searchBar.addSubview(placeholder)
 
-        // 安卓搜索栏右端还有两个按钮:电视图标(快捷进直播)与关闭 X
+        // 安卓搜索栏右端是「创建直播」按钮(ic_ui_live_tv)。
+        // 之前多画了一个关闭 X,点一下会把搜索栏永久隐藏且无法恢复,已去掉。
         let tvButton = UIButton(type: .system)
         tvButton.setImage(UIImage(systemName: "tv"), for: .normal)
         tvButton.tintColor = Theme.Color.androidBgTop
@@ -150,28 +151,17 @@ final class HomeViewController: BaseViewController {
         tvButton.addTarget(self, action: #selector(tvTapped), for: .touchUpInside)
         searchBar.addSubview(tvButton)
 
-        let closeButton = UIButton(type: .system)
-        closeButton.setImage(UIImage(systemName: "xmark"), for: .normal)
-        closeButton.tintColor = UIColor(white: 1, alpha: 0.7)
-        closeButton.translatesAutoresizingMaskIntoConstraints = false
-        closeButton.addTarget(self, action: #selector(closeTapped), for: .touchUpInside)
-        searchBar.addSubview(closeButton)
-
         NSLayoutConstraint.activate([
             // 圆形按钮压在搜索栏右边缘外(安卓就是这个位置)
             // 略微内缩,不能把按钮推出屏幕(之前 +6 被右边缘切掉一半)
             tvButton.trailingAnchor.constraint(equalTo: searchBar.trailingAnchor, constant: -4),
             tvButton.centerYAnchor.constraint(equalTo: searchBar.centerYAnchor),
             tvButton.widthAnchor.constraint(equalToConstant: 36),
-            tvButton.heightAnchor.constraint(equalToConstant: 36),
-
-            closeButton.trailingAnchor.constraint(equalTo: searchBar.trailingAnchor, constant: -42),
-            closeButton.centerYAnchor.constraint(equalTo: searchBar.centerYAnchor),
-            closeButton.widthAnchor.constraint(equalToConstant: 22),
-            closeButton.heightAnchor.constraint(equalToConstant: 22)
+            tvButton.heightAnchor.constraint(equalToConstant: 36)
         ])
 
         let tap = UITapGestureRecognizer(target: self, action: #selector(searchTapped))
+        tap.delegate = self
         searchBar.addGestureRecognizer(tap)
 
         // 右上角品牌装饰(安卓 `ui_brand_mark` 是 35% 透明度的背景图,
@@ -524,10 +514,6 @@ final class HomeViewController: BaseViewController {
         navigationController?.pushViewController(setup, animated: true)
     }
 
-    @objc private func closeTapped() {
-        searchBar.isHidden = true
-    }
-
     @objc private func searchTapped() {
         let controller = SearchViewController()
         controller.hidesBottomBarWhenPushed = true
@@ -536,6 +522,17 @@ final class HomeViewController: BaseViewController {
 
     @objc private func pullToRefresh() {
         Task { await viewModel.reload() }
+    }
+}
+
+// MARK: - 搜索栏点击
+
+extension HomeViewController: UIGestureRecognizerDelegate {
+
+    /// 搜索栏上的点击手势不能吞掉右上角「开播」按钮的点击。
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
+                           shouldReceive touch: UITouch) -> Bool {
+        !(touch.view is UIControl)
     }
 }
 
