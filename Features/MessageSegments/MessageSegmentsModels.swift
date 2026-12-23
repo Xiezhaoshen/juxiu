@@ -102,20 +102,20 @@ enum MessageSegmentsService {
     static func fetch(kind: MessageSegmentKind) async throws -> [MessageSegmentItem] {
         var result: [MessageSegmentItem] = []
         var page = 1
-        while page <= maxPages {
+        while page <= Self.maxPages {
             let payload = try await APIClient.shared.request(
                 Endpoint(
                     path: API.MessageSegments.interactionList,
                     parameters: Endpoint.params(
                         ("pageNum", page),
-                        ("pageSize", pageSize)
+                        ("pageSize", Self.pageSize)
                     )
                 ),
                 as: PageResult<JSONObject>.self
             )
             let items = payload.items.map(MessageSegmentItem.init)
             result.append(contentsOf: filter(items, for: kind))
-            if items.count < pageSize || page * pageSize >= payload.count {
+            if items.count < Self.pageSize || page * Self.pageSize >= payload.count {
                 break
             }
             page += 1

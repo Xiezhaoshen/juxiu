@@ -121,7 +121,7 @@ enum MessageService {
     /// - `systemList(msgType, pageNum, pageSize)`
     static func fetch(category: MessageCategory,
                       page: Int = 1,
-                      pageSize: Int = defaultPageSize) async throws -> (items: [MessageItem], total: Int) {
+                      pageSize: Int = MessageService.defaultPageSize) async throws -> (items: [MessageItem], total: Int) {
         var parameters = Endpoint.params(
             ("pageNum", page),
             ("pageSize", pageSize)
