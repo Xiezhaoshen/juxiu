@@ -677,6 +677,7 @@ final class ProfileViewController: BaseViewController {
         let entries: [(String, String, Selector)] = [
             ("认证中心", "checkmark.seal", #selector(openCertification)),
             ("在线客服", "headphones", #selector(openCustomerService)),
+            ("常见问题", "questionmark.circle", #selector(openCommonProblems)),
             ("意见反馈", "square.and.pencil", #selector(openFeedback)),
             ("平台教学", "play.rectangle.on.rectangle", #selector(openPlatformTeaching)),
             ("礼物活动", "gift", #selector(openGiftActivity)),
@@ -756,6 +757,10 @@ final class ProfileViewController: BaseViewController {
 
     @objc private func openCustomerService() {
         navigationController?.pushViewController(CustomerServiceViewController(), animated: true)
+    }
+
+    @objc private func openCommonProblems() {
+        navigationController?.pushViewController(CommonProblemViewController(), animated: true)
     }
 
     @objc private func openFeedback() {
