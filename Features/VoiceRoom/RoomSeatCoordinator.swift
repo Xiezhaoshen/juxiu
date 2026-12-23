@@ -257,10 +257,33 @@ final class RoomSeatCoordinator {
             confirmKick(seat: seat)
 
         case .toggleAdmin:
-            onToast?("设置管理接口待接入")
+            toggleAdmin(seat)
 
         case .viewProfile:
             onShowProfile?(seat)
+        }
+    }
+
+    /// 设为 / 取消房间管理员。`addEmcee(isEmcee:)` 同时负责两个方向。
+    private func toggleAdmin(_ seat: SeatModel) {
+        guard let userId = seat.userId, !userId.isEmpty else { return }
+        guard !seat.isHost else {
+            onToast?("主持人无需设为管理员")
+            return
+        }
+        let target = seat.role != .admin
+        Task {
+            do {
+                try await RoomManageService.setEmcee(roomId: roomId,
+                                                     userId: userId,
+                                                     isEmcee: target)
+                await MainActor.run {
+                    self.onToast?(target ? "已设为管理员" : "已取消管理员")
+                    self.refresh()
+                }
+            } catch {
+                await MainActor.run { self.onError?(error) }
+            }
         }
     }
 

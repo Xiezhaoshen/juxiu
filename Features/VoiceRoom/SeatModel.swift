@@ -42,6 +42,8 @@ struct SeatModel {
 
     /// 是不是主持人位
     var isHost: Bool { index == 0 }
+    /// 角色(房主 / 管理 / 观众)。后端 `zb_direct_wheat.userIdentity`。
+    var role: RoomRole { RoomRole(userIdentity: raw.int("userIdentity", "identity")) }
 }
 
 /// 麦位集合。

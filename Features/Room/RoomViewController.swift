@@ -835,8 +835,6 @@ final class RoomViewController: BaseViewController {
             case "profile":
                 let controller = UserProfileViewController(userId: userId)
                 self?.navigationController?.pushViewController(controller, animated: true)
-            case "follow":
-                self?.showToast("关注接口待接入")
             default:
                 break
             }

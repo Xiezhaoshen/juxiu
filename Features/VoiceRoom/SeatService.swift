@@ -68,23 +68,6 @@ enum SeatService {
         )
     }
 
-    /// 审批上麦申请。`verseSeatAudit(mackId, auditStatus)`
-    ///
-    /// - Parameters:
-    ///   - mackId: 麦位记录 ID(**不是 userId**)
-    ///   - approved: true 同意 / false 拒绝
-    static func auditSeat(mackId: String, approved: Bool) async throws {
-        try await APIClient.shared.requestVoid(
-            Endpoint(
-                path: "direct/directSeeding/verseSeatAudit",
-                parameters: Endpoint.params(
-                    ("mackId", mackId),
-                    ("auditStatus", approved ? 1 : 0)
-                )
-            )
-        )
-    }
-
     /// 上麦申请列表(房主视角)。`userWheatList(directId)`
     static func fetchApplyList(roomId: String) async throws -> [JSONObject] {
         let payload = try await APIClient.shared.request(

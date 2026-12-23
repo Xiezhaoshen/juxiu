@@ -167,4 +167,14 @@ final class SeatCollectionTests: XCTestCase {
         XCTAssertTrue(collection.seats[0].isHost)
         XCTAssertFalse(collection.seats[1].isHost)
     }
+
+    func testSeatRoleParsesUserIdentity() {
+        let host = SeatModel(JSONObject(["barleyNum": 0, "userId": "u1", "userIdentity": 0]))
+        let admin = SeatModel(JSONObject(["barleyNum": 1, "userId": "u2", "userIdentity": 1]))
+        let audience = SeatModel(JSONObject(["barleyNum": 2, "userId": "u3", "userIdentity": 2]))
+
+        XCTAssertEqual(host.role, .host)
+        XCTAssertEqual(admin.role, .admin)
+        XCTAssertEqual(audience.role, .audience)
+    }
 }

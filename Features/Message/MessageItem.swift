@@ -24,8 +24,12 @@ struct MessageItem {
     var time: String {
         raw.string("createTime", "sendTime", "time") ?? ""
     }
-    /// 发送方头像(互动/私信有,系统消息没有)
-    var avatar: String? { raw.string("imgUrl", "image", "avatar", "userImage") }
+    /// 发送方头像。
+    ///
+    /// 互动消息(`UserInteractVO`)同时有 `avatar`(用户头像)和 `imgUrl`(被互动内容图),
+    /// 头像优先生效,与 Android `InteractionMessageAdapter` 一致;
+    /// 系统消息没有 `avatar`,继续回退到 `imgUrl`。
+    var avatar: String? { raw.string("avatar", "userImage", "imgUrl", "image") }
     /// 是否已读。后端用 `isRead` / `status` 两种写法。
     var isRead: Bool {
         if let value = raw.bool("isRead", "read") { return value }

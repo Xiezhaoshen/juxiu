@@ -116,7 +116,8 @@ final class ProfileViewController: BaseViewController {
             // 贴 view 底部的话，最后一行（设置）会被 iOS 26 的悬浮 TabBar 盖住。
             scrollView.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor),
 
-            contentStack.topAnchor.constraint(equalTo: scrollView.contentLayoutGuide.topAnchor, constant: 12),
+            // 头像压在 headerCard 上边缘（半径 38），留出 50 避免被导航栏裁掉。
+            contentStack.topAnchor.constraint(equalTo: scrollView.contentLayoutGuide.topAnchor, constant: 50),
             contentStack.bottomAnchor.constraint(equalTo: scrollView.contentLayoutGuide.bottomAnchor, constant: -24),
             contentStack.leadingAnchor.constraint(equalTo: scrollView.frameLayoutGuide.leadingAnchor,
                                                   constant: Theme.Metric.horizontalInset),

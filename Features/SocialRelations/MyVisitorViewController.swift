@@ -114,14 +114,41 @@ final class MyVisitorViewController: BaseViewController {
         }
     }
 
-    // MARK: - 私信占位
+    // MARK: - 私信
 
     private func openChat(userId: String, name: String) {
-        // TODO: 接入聊天页(另一分支的 IM 聊天控制器)后,从这里跳转。
-        // 当前分支没有聊天页 / TUIKit,不引用不存在的类型。
-        _ = userId
-        _ = name
-        showToast("私信功能暂未接入")
+        guard !userId.isEmpty else { return }
+        guard AuthManager.shared.isLoggedIn else {
+            showToast("请先登录")
+            return
+        }
+        guard userId != TokenStore.shared.userId else {
+            showToast("不能给自己发私信")
+            return
+        }
+        showLoading("检查私信权限")
+        Task {
+            do {
+                let blocked = try await UserExtendService.isChatBlocked(toUserId: userId)
+                await MainActor.run {
+                    self.hideLoading()
+                    if blocked {
+                        self.showToast("对方已禁止私信")
+                        return
+                    }
+                    let detail = ChatDetailViewController(peerId: userId,
+                                                          peerName: name,
+                                                          peerAvatar: nil)
+                    detail.hidesBottomBarWhenPushed = true
+                    self.navigationController?.pushViewController(detail, animated: true)
+                }
+            } catch {
+                await MainActor.run {
+                    self.hideLoading()
+                    self.showError(error)
+                }
+            }
+        }
     }
 
     private func subtitle(for user: SocialUser) -> String {

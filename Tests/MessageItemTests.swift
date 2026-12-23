@@ -27,6 +27,16 @@ final class MessageItemTests: XCTestCase {
         XCTAssertEqual(message.avatar, "https://a.com/a.jpg")
     }
 
+    func testInteractionPrefersUserAvatarOverContentImage() {
+        let message = item([
+            "title": "赞了你的动态",
+            "avatar": "https://a.com/user.jpg",
+            "imgUrl": "https://a.com/content.jpg"
+        ])
+
+        XCTAssertEqual(message.avatar, "https://a.com/user.jpg")
+    }
+
     func testSystemFields() {
         let message = item([
             "title": "系统通知",

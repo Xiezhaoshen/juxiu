@@ -40,7 +40,8 @@ final class InviteCenterViewController: BaseViewController {
         navigationItem.title = "推广中心"
         navigationItem.rightBarButtonItems = [
             UIBarButtonItem(title: "规则", style: .plain, target: self, action: #selector(ruleTapped)),
-            UIBarButtonItem(title: "收益", style: .plain, target: self, action: #selector(earningsTapped))
+            UIBarButtonItem(title: "收益", style: .plain, target: self, action: #selector(earningsTapped)),
+            UIBarButtonItem(title: "绑定邀请人", style: .plain, target: self, action: #selector(bindInviterTapped))
         ]
         setupUI()
         loadHeader(showLoader: true)
@@ -372,6 +373,49 @@ final class InviteCenterViewController: BaseViewController {
         let controller = InviteShareViewController(account: account)
         controller.hidesBottomBarWhenPushed = true
         navigationController?.pushViewController(controller, animated: true)
+    }
+
+    /// 填写邀请码绑定邀请人。后端 `user/userInvite/saveData(inviteCode)`,
+    /// 一个账号只能绑定一次。
+    @objc private func bindInviterTapped() {
+        guard AuthManager.shared.isLoggedIn else {
+            showToast("请先登录")
+            return
+        }
+        let alert = UIAlertController(title: "绑定邀请人",
+                                      message: "填写邀请人的邀请码，只能绑定一次",
+                                      preferredStyle: .alert)
+        alert.addTextField { field in
+            field.placeholder = "邀请码"
+            field.autocapitalizationType = .allCharacters
+            field.autocorrectionType = .no
+        }
+        alert.addAction(UIAlertAction(title: "取消", style: .cancel))
+        alert.addAction(UIAlertAction(title: "绑定", style: .default) { [weak self, weak alert] _ in
+            guard let self else { return }
+            let code = (alert?.textFields?.first?.text ?? "")
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            if let problem = InviteCodeValidator.validate(code) {
+                self.showToast(problem)
+                return
+            }
+            self.showLoading("绑定中")
+            Task {
+                do {
+                    try await InviteService.saveInviteCode(code)
+                    await MainActor.run {
+                        self.hideLoading()
+                        self.showToast("绑定成功")
+                    }
+                } catch {
+                    await MainActor.run {
+                        self.hideLoading()
+                        self.showError(error)
+                    }
+                }
+            }
+        })
+        present(alert, animated: true)
     }
 
     @objc private func earningsTapped() {

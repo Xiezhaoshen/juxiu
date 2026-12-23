@@ -222,7 +222,33 @@ final class MessageViewController: BaseViewController {
     }
 
     @objc private func openInteraction() {
-        switchCategory(.interaction)
+        let sheet = UIAlertController(title: "互动消息", message: nil, preferredStyle: .actionSheet)
+        sheet.addAction(UIAlertAction(title: "全部互动", style: .default) { [weak self] _ in
+            self?.switchCategory(.interaction)
+        })
+        sheet.addAction(UIAlertAction(title: "收到的赞", style: .default) { [weak self] _ in
+            self?.openSegment(.likes)
+        })
+        sheet.addAction(UIAlertAction(title: "收到评论", style: .default) { [weak self] _ in
+            self?.openSegment(.comments)
+        })
+        sheet.addAction(UIAlertAction(title: "取消", style: .cancel))
+        if let popover = sheet.popoverPresentationController {
+            popover.sourceView = view
+            popover.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.midY, width: 1, height: 1)
+            popover.permittedArrowDirections = []
+        }
+        present(sheet, animated: true)
+    }
+
+    private func openSegment(_ kind: MessageSegmentKind) {
+        guard AuthManager.shared.isLoggedIn else {
+            showToast("请先登录")
+            return
+        }
+        let controller = MessageSegmentsViewController(kind: kind)
+        controller.hidesBottomBarWhenPushed = true
+        navigationController?.pushViewController(controller, animated: true)
     }
 
     @objc private func openGuild() {
