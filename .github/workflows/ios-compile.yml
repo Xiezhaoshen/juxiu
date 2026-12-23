@@ -685,6 +685,22 @@ jobs:
             xcrun simctl spawn "$UDID" log show --last 20s \
               --predicate "process == \"JuxiuLive\"" --style compact > "logs/tab$i.log" 2>/dev/null || true
           done
+          # 二级页面:由 ScreenshotMode 按参数直接 push,覆盖钱包/资料/设置/邀请/
+          # 认证/公会/榜单/互动消息/主播中心/我的房间/礼物活动等最常出问题的页面。
+          for page in wallet profileEdit settings invite certification guild ranking interactions anchorCenter myRooms giftActivity; do
+            echo "--- Page $page ---"
+            xcrun simctl terminate "$UDID" "$BUNDLE" >/dev/null 2>&1 || true
+            EXTRA=""
+            if [ -n "$TOKEN" ]; then
+              EXTRA="-DshAuthToken $TOKEN -DshAuthUserId $UID_VALUE"
+            fi
+            xcrun simctl launch "$UDID" "$BUNDLE" -DshScreenshotMode -DshScreenshotPage "$page" $EXTRA \
+              || echo "启动失败(可能是闪退),继续拍下一张"
+            sleep 9
+            xcrun simctl io "$UDID" screenshot "shots/page_$page.png" || true
+            xcrun simctl spawn "$UDID" log show --last 20s \
+              --predicate "process == \"JuxiuLive\"" --style compact > "logs/page_$page.log" 2>/dev/null || true
+          done
           ls -la shots/
 
       - name: 撰写摘要

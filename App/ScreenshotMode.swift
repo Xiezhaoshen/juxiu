@@ -48,6 +48,81 @@ enum ScreenshotMode {
         Log.debug("截图模式:切换到 Tab \(index)")
     }
 
+    /// 截图用的二级页面。
+    enum Page: String, CaseIterable {
+        case wallet
+        case profileEdit
+        case settings
+        case invite
+        case certification
+        case guild
+        case ranking
+        case interactions
+        case anchorCenter
+        case myRooms
+        case giftActivity
+    }
+
+    static var page: Page? {
+        guard isEnabled else { return nil }
+        let args = ProcessInfo.processInfo.arguments
+        guard let index = args.firstIndex(of: "-DshScreenshotPage"),
+              index + 1 < args.count else { return nil }
+        return Page(rawValue: args[index + 1])
+    }
+
+    /// 按 `-DshScreenshotPage` 直接 push 到二级页面。
+    /// 每个二级页面都会经过正常的导航/加载流程,比静态检查更能发现布局问题。
+    static func applyPage(to tabBar: UITabBarController) {
+        guard let page else { return }
+
+        let tabIndex: Int
+        let controller: UIViewController
+        switch page {
+        case .wallet:
+            tabIndex = 3
+            controller = WalletViewController()
+        case .profileEdit:
+            tabIndex = 3
+            controller = ProfileEditViewController()
+        case .settings:
+            tabIndex = 3
+            controller = SettingsViewController()
+        case .invite:
+            tabIndex = 3
+            controller = InviteCenterViewController()
+        case .certification:
+            tabIndex = 3
+            controller = CertificationViewController()
+        case .guild:
+            tabIndex = 3
+            controller = GuildListViewController()
+        case .ranking:
+            tabIndex = 3
+            controller = RankingViewController()
+        case .interactions:
+            tabIndex = 2
+            controller = MessageSegmentsViewController(kind: .likes)
+        case .anchorCenter:
+            tabIndex = 3
+            controller = AnchorCenterViewController()
+        case .myRooms:
+            tabIndex = 3
+            controller = MyRoomsViewController()
+        case .giftActivity:
+            tabIndex = 3
+            controller = GiftActivityViewController()
+        }
+
+        guard let nav = tabBar.viewControllers?[tabIndex] as? UINavigationController else {
+            return
+        }
+        tabBar.selectedIndex = tabIndex
+        controller.hidesBottomBarWhenPushed = true
+        nav.pushViewController(controller, animated: false)
+        Log.debug("截图模式:打开二级页面 \(page.rawValue)")
+    }
+
     /// 从启动参数注入登录态。
     ///
     /// 模拟器构建没有签名 entitlement，Keychain 读写全是 -34018，

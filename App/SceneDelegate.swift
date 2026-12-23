@@ -17,6 +17,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
         // CI 截图模式:按启动参数切到指定 Tab(详见 ScreenshotMode)
         ScreenshotMode.apply(to: tabBar)
+        ScreenshotMode.applyPage(to: tabBar)
 
         AuthManager.shared.onSessionExpired = { [weak self] in
             self?.presentLogin()

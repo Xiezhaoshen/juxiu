@@ -151,8 +151,17 @@
 - **绑定邀请人**：推广中心加入「绑定邀请人」，走 `user/userInvite/saveData(inviteCode)` 并做前端校验。
 - **常见问题**：`CommonProblemViewController` 原不可达，已挂到「我的 → 更多服务」。
 - **我的页头像被导航栏裁切**：header 顶部留出 50，避免 76pt 头像压到安全区外。
-- **测试**：新增 `Tests/HomeBannerTests.swift`（轮播合并/去重、频道参数、标签解析），
-  `RoomAbilityTests` 补麦位角色解析，`MessageItemTests` 补互动头像优先级。共 585 个用例。
+- **二级页面被自绘底栏盖住**：系统 tabBar 早已隐藏，但自绘底栏一直留在最上层。
+  现在主 Tab 显示、push 出来的页面由导航代理自动收起，并同步收掉底部安全区。
+- **互动消息分页与点击**：`interactMessageList` 补 `pageNum/pageSize` 与上拉加载；
+  点评论(type 5)进用户主页，点赞进动态详情。动态详情页新增按 ID 拉 `queryById` 的入口；
+  收到的赞/收到的评论页改为逐页拉全后再按 type 过滤（避免某页无该类型时漏数据）。
+- **搜索栏**：去掉会把搜索栏永久隐藏的关闭按钮；右上角开播按钮的手势不再被搜索栏点击吞掉。
+- **截图覆盖**：CI 截图任务从 4 个 Tab 扩到 15 张（新增钱包、资料编辑、设置、邀请、认证、
+  公会、榜单、互动消息、主播中心、我的房间、礼物活动 11 个二级页面）。
+- **测试**：新增 `Tests/HomeBannerTests.swift`（轮播合并/去重、频道参数、标签解析）、
+  `RoomAbilityTests` 补麦位角色解析，`MessageItemTests` / `MessageSegmentsTests` 补互动头像、
+  跳转字段与资源 ID。共约 590 个用例。
 - **静态检查工具**：`lint_symbols.py` 支持 `nonisolated` 修饰符，避免误报。
 - **接口核对**：修复 `RoomBackdrop.list` 多余的 GET 候选（Swagger 只有 POST）；
   其余 `config/clientConfig`、`user/device/register` 为本项目对后端的扩展约定，线上未部署，调用处已有兜底。

@@ -50,6 +50,10 @@ final class RootTabBarController: UITabBarController {
 
         // 系统栏隐藏后 iOS 不再自动让位,必须自己把内容顶起来
         for controller in viewControllers ?? [] {
+            // 二级页面(设置/钱包/房间等)要隐藏自绘底栏,
+            // 否则底栏会盖住页面底部按钮。原先只隐藏了系统 tabBar,
+            // 自绘栏一直留在最上层;这里用导航代理在 push 时收起。
+            (controller as? UINavigationController)?.delegate = self
             controller.additionalSafeAreaInsets.bottom = barHeight
         }
     }
@@ -216,5 +220,19 @@ final class RootTabBarController: UITabBarController {
                 button.viewWithTag(200)?.transform = transform
             }
         }
+    }
+}
+
+// MARK: - 二级页面隐藏自绘底栏
+
+extension RootTabBarController: UINavigationControllerDelegate {
+
+    func navigationController(_ navigationController: UINavigationController,
+                              willShow viewController: UIViewController,
+                              animated: Bool) {
+        // 根页面 = 主 Tab,保留底栏;任何 push 出来的页面都收起。
+        let isRoot = navigationController.viewControllers.first === viewController
+        customBar.isHidden = !isRoot
+        navigationController.additionalSafeAreaInsets.bottom = isRoot ? barHeight : 0
     }
 }
