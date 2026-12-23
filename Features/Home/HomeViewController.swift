@@ -29,14 +29,22 @@ final class HomeViewController: BaseViewController {
     /// 分类条的圆角容器(安卓有这层底)
     private var categoryCard: UIView!
     /// 首页轮播图(安卓有,用来放活动公告)。
-    /// 后端 `banner/list` 目前是空数组,所以无数据时高度归零、不占位。
+    /// 后端 `banner/list` 按 place 下发;无数据时高度归零、不占位。
     private let bannerView = UIImageView()
     private var bannerHeight: NSLayoutConstraint?
+    private var banners: [[String: Any]] = []
+    private var bannerIndex = 0
+    private var bannerTimer: Timer?
 
-    /// 分类标签。安卓端这 6 个是**写死的**,不是后端下发,
-    /// 所以这里也照抄固定值,默认选中「推荐」(index 1)。
-    private let categories = ["关注", "推荐", "派对", "聊天", "颜值", "跳舞"]
-    private var selectedCategory = 1
+    /// 首页频道(对齐安卓 `HomeRecommendFragment`):
+    /// 固定「关注 / 推荐 / 派对」+ 后端 `directTags/list` 下发的标签。
+    private var channels: [HomeChannel] = HomeChannel.fixed
+    private var selectedChannelIndex = 1
+    /// 「派对」下的房间类型(音频 / 小窝 / KTV),默认音频。
+    private let partyRoomTypes: [(id: String, title: String)] = [("2", "音频"), ("3", "小窝"), ("4", "KTV")]
+    private var selectedPartyRoomTypeId = "2"
+    private let roomTypeBar = UIStackView()
+    private var roomTypeBarHeight: NSLayoutConstraint?
 
     /// 网格:2 列,间距 8,卡片高宽比对齐安卓(约 1.12)
     private lazy var gridLayout: UICollectionViewFlowLayout = {
@@ -56,7 +64,20 @@ final class HomeViewController: BaseViewController {
         setupBanner()
         setupGrid()
         bind()
+        loadChannels()
         Task { await viewModel.reload() }
+    }
+
+    /// 拉后端标签补充频道。失败或未登录时保留固定的三个频道。
+    private func loadChannels() {
+        guard AuthManager.shared.isLoggedIn else { return }
+        Task {
+            let list = await HomeViewModel.fetchChannels()
+            guard list.count > self.channels.count else { return }
+            self.channels = list
+            if self.selectedChannelIndex >= list.count { self.selectedChannelIndex = 1 }
+            self.rebuildCategoryButtons()
+        }
     }
 
     override func viewWillAppear(_ animated: Bool) {
@@ -153,18 +174,21 @@ final class HomeViewController: BaseViewController {
         let tap = UITapGestureRecognizer(target: self, action: #selector(searchTapped))
         searchBar.addGestureRecognizer(tap)
 
-        // 右上角绿色品牌块(安卓 ui_brand_mark.png,已从源码提取)
+        // 右上角品牌装饰(安卓 `ui_brand_mark` 是 35% 透明度的背景图,
+        // 压在搜索栏/卡片下层,不是可交互按钮)。之前按不透明、置顶画,
+        // 把搜索框和右上角开播按钮盖住了。
         let brand = UIImageView(image: UIImage(named: "ui_brand_mark"))
         brand.contentMode = .scaleAspectFit
-        brand.tintColor = Theme.Color.androidAccent
+        brand.alpha = 0.35
+        brand.isUserInteractionEnabled = false
         brand.translatesAutoresizingMaskIntoConstraints = false
-        view.addSubview(brand)
+        view.insertSubview(brand, belowSubview: searchBar)
 
         NSLayoutConstraint.activate([
-            brand.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: -6),
+            brand.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 8),
             brand.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: 12),
-            brand.widthAnchor.constraint(equalToConstant: 120),
-            brand.heightAnchor.constraint(equalToConstant: 60),
+            brand.widthAnchor.constraint(equalToConstant: 108),
+            brand.heightAnchor.constraint(equalToConstant: 85),
 
             searchBar.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 8),
             searchBar.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 12),
@@ -219,18 +243,35 @@ final class HomeViewController: BaseViewController {
             categoryStack.heightAnchor.constraint(equalTo: categoryScroll.frameLayoutGuide.heightAnchor)
         ])
 
+        // 「派对」下的房间类型(音频 / 小窝 / KTV)。非派对频道时收起为 0 高。
+        roomTypeBar.axis = .horizontal
+        roomTypeBar.spacing = 8
+        roomTypeBar.alignment = .center
+        roomTypeBar.translatesAutoresizingMaskIntoConstraints = false
+        roomTypeBar.isHidden = true
+        view.addSubview(roomTypeBar)
+        let roomTypeHeight = roomTypeBar.heightAnchor.constraint(equalToConstant: 0)
+        roomTypeHeight.isActive = true
+        roomTypeBarHeight = roomTypeHeight
+        NSLayoutConstraint.activate([
+            roomTypeBar.topAnchor.constraint(equalTo: categoryCard.bottomAnchor),
+            roomTypeBar.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 12),
+            roomTypeBar.trailingAnchor.constraint(lessThanOrEqualTo: view.trailingAnchor, constant: -12)
+        ])
+        rebuildRoomTypeButtons()
+
         rebuildCategoryButtons()
     }
 
     private func rebuildCategoryButtons() {
         categoryStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
-        for (index, title) in categories.enumerated() {
+        for (index, channel) in channels.enumerated() {
             let button = UIButton(type: .system)
-            button.setTitle(title, for: .normal)
-            button.titleLabel?.font = index == selectedCategory
+            button.setTitle(channel.title, for: .normal)
+            button.titleLabel?.font = index == selectedChannelIndex
                 ? UIFont.systemFont(ofSize: 19, weight: .bold)
                 : UIFont.systemFont(ofSize: 18, weight: .regular)
-            button.setTitleColor(index == selectedCategory
+            button.setTitleColor(index == selectedChannelIndex
                                  ? Theme.Color.androidAccent
                                  : UIColor(white: 1, alpha: 0.75), for: .normal)
             button.tag = index
@@ -239,13 +280,46 @@ final class HomeViewController: BaseViewController {
         }
     }
 
+    private var isPartyChannelSelected: Bool {
+        guard channels.indices.contains(selectedChannelIndex) else { return false }
+        if case .party = channels[selectedChannelIndex].filter { return true }
+        return false
+    }
+
+    private func rebuildRoomTypeButtons() {
+        roomTypeBar.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        for (index, item) in partyRoomTypes.enumerated() {
+            let button = UIButton(type: .system)
+            button.setTitle(item.title, for: .normal)
+            button.titleLabel?.font = Theme.Font.footnote
+            let selected = item.id == selectedPartyRoomTypeId
+            button.setTitleColor(selected ? Theme.Color.androidBgTop : .white, for: .normal)
+            button.backgroundColor = selected
+                ? Theme.Color.androidAccent
+                : UIColor(white: 1, alpha: 0.08)
+            button.layer.cornerRadius = 14
+            button.tag = index
+            button.addTarget(self, action: #selector(roomTypeTapped(_:)), for: .touchUpInside)
+            roomTypeBar.addArrangedSubview(button)
+        }
+    }
+
+    private func updateRoomTypeBarVisibility() {
+        let show = isPartyChannelSelected
+        roomTypeBar.isHidden = !show
+        roomTypeBarHeight?.constant = show ? 34 : 0
+    }
+
     private func setupBanner() {
         bannerView.backgroundColor = UIColor(white: 1, alpha: 0.05)
         bannerView.layer.cornerRadius = 12
         bannerView.clipsToBounds = true
         bannerView.contentMode = .scaleAspectFill
         bannerView.isHidden = true
+        bannerView.isUserInteractionEnabled = true
         bannerView.translatesAutoresizingMaskIntoConstraints = false
+        bannerView.addGestureRecognizer(UITapGestureRecognizer(target: self,
+                                                               action: #selector(bannerTapped)))
         view.addSubview(bannerView)
 
         let height = bannerView.heightAnchor.constraint(equalToConstant: 0)
@@ -253,28 +327,98 @@ final class HomeViewController: BaseViewController {
         bannerHeight = height
 
         NSLayoutConstraint.activate([
-            bannerView.topAnchor.constraint(equalTo: categoryCard.bottomAnchor, constant: 10),
+            bannerView.topAnchor.constraint(equalTo: roomTypeBar.bottomAnchor, constant: 10),
             bannerView.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 12),
             bannerView.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -12)
         ])
 
         Task {
             do {
-                let banners = try await HomeViewModel.fetchBanners()
-                guard let first = banners.first else { return }
-                let urlString = (first["image"] as? String)
-                    ?? (first["imgUrl"] as? String)
-                    ?? (first["url"] as? String)
-                guard let urlString, let url = URL(string: urlString) else { return }
+                let list = try await HomeViewModel.fetchBanners()
+                guard !list.isEmpty else { return }
                 await MainActor.run {
-                    self.bannerView.setImage(url: url)
+                    self.banners = list
+                    self.bannerIndex = 0
+                    self.showBanner(at: 0)
                     self.bannerView.isHidden = false
                     self.bannerHeight?.constant = 90
+                    self.startBannerTimer()
                 }
             } catch {
                 Log.warn("轮播图拉取失败: \(error.localizedDescription)")
             }
         }
+    }
+
+    private func startBannerTimer() {
+        bannerTimer?.invalidate()
+        guard banners.count > 1 else { return }
+        bannerTimer = Timer.scheduledTimer(withTimeInterval: 4, repeats: true) { [weak self] _ in
+            guard let self, !self.banners.isEmpty else { return }
+            let next = (self.bannerIndex + 1) % self.banners.count
+            self.bannerIndex = next
+            self.showBanner(at: next)
+        }
+    }
+
+    private func showBanner(at index: Int) {
+        guard banners.indices.contains(index) else { return }
+        let item = banners[index]
+        guard let urlString = bannerImageURLString(for: item),
+              let url = URL(string: urlString) else { return }
+        bannerView.setImage(url: url)
+    }
+
+    /// 轮播图地址。`type == 1` 是视频,取首帧截图当封面(对齐安卓 `BannerItemBean.imageUrl`)。
+    private func bannerImageURLString(for item: [String: Any]) -> String? {
+        guard let raw = (item["image"] as? String)
+            ?? (item["imgUrl"] as? String)
+            ?? (item["url"] as? String) else { return nil }
+        let type = (item["type"] as? NSNumber)?.intValue
+            ?? Int(item["type"] as? String ?? "") ?? 0
+        if type == 1, !raw.contains("x-oss-process") {
+            return raw + "?x-oss-process=video/snapshot,t_0,m_fast"
+        }
+        return raw
+    }
+
+    private func intValue(_ value: Any?) -> Int {
+        if let number = value as? NSNumber { return number.intValue }
+        if let string = value as? String { return Int(string) ?? 0 }
+        return 0
+    }
+
+    deinit {
+        bannerTimer?.invalidate()
+    }
+
+    /// 轮播点击,对齐安卓 `HomeListAdapter`:
+    /// - skipType 2 → `content` 是网页地址
+    /// - skipType 3 → `business` 是网页地址
+    /// - 其余 → 看大图
+    @objc private func bannerTapped() {
+        guard banners.indices.contains(bannerIndex) else { return }
+        let item = banners[bannerIndex]
+        let skipType = intValue(item["skipType"])
+        let webURLString: String?
+        switch skipType {
+        case 2:
+            webURLString = item["content"] as? String
+        case 3:
+            webURLString = item["business"] as? String
+        default:
+            webURLString = nil
+        }
+        if let webURLString, let url = URL(string: webURLString), url.scheme != nil {
+            let controller = WebPageViewController(url: url)
+            controller.hidesBottomBarWhenPushed = true
+            navigationController?.pushViewController(controller, animated: true)
+            return
+        }
+        guard let urlString = bannerImageURLString(for: item) else { return }
+        let browser = PhotoBrowserViewController(images: [urlString], startIndex: 0)
+        browser.hidesBottomBarWhenPushed = true
+        navigationController?.pushViewController(browser, animated: true)
     }
 
     private func setupGrid() {
@@ -335,26 +479,42 @@ final class HomeViewController: BaseViewController {
         emptyLabel.isHidden = !visibleRooms.isEmpty
     }
 
-    /// 当前分类下的房间。
+    /// 当前频道的房间。筛选已交给后端参数(`status / type / directTypeId / directTagsId`),
+    /// 不再按 `tagName` 在前端二次过滤。
     private var visibleRooms: [RoomSummary] {
-        guard selectedCategory >= 0, selectedCategory < categories.count else {
-            return viewModel.rooms
-        }
-        let title = categories[selectedCategory]
-        // 安卓这 6 个分类和后端 tag 不是一一对应;
-        // 对不上时先显示全部,避免点一下就空白(等确认标签映射后再收紧)。
-        let matched = viewModel.rooms.filter { $0.tagName == title }
-        return matched.isEmpty ? viewModel.rooms : matched
+        viewModel.rooms
     }
 
     // MARK: - Actions
 
     @objc private func categoryTapped(_ sender: UIButton) {
-        guard sender.tag != selectedCategory else { return }
-        selectedCategory = sender.tag
+        guard channels.indices.contains(sender.tag), sender.tag != selectedChannelIndex else { return }
+        let channel = channels[sender.tag]
+        if channel.filter == .follow, !AuthManager.shared.isLoggedIn {
+            showToast("请先登录")
+            return
+        }
+        selectedChannelIndex = sender.tag
         rebuildCategoryButtons()
+        updateRoomTypeBarVisibility()
         collectionView.reloadData()
         updateEmptyState()
+        switch channel.filter {
+        case .party:
+            // 派对频道进入时用当前选中的房间类型(默认音频)
+            Task { await viewModel.reload(filter: .party(roomTypeId: selectedPartyRoomTypeId)) }
+        default:
+            Task { await viewModel.reload(filter: channel.filter) }
+        }
+    }
+
+    @objc private func roomTypeTapped(_ sender: UIButton) {
+        guard partyRoomTypes.indices.contains(sender.tag) else { return }
+        let id = partyRoomTypes[sender.tag].id
+        guard id != selectedPartyRoomTypeId else { return }
+        selectedPartyRoomTypeId = id
+        rebuildRoomTypeButtons()
+        Task { await viewModel.reload(filter: .party(roomTypeId: id)) }
     }
 
     @objc private func tvTapped() {

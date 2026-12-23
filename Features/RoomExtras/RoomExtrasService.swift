@@ -11,8 +11,8 @@ enum RoomExtrasService {
 
     /// `direct/directSeeding/backdropList`（POST，`pageNum / pageSize`）。
     ///
-    /// 源码里这个接口是 POST，不是 GET。若部署版本的方法不同而返回 404/405，
-    /// 依次尝试：同路径 GET → `direct/directBackdrop/list`（GET，Android 实际使用的
+    /// 源码与线上 Swagger 都是 POST。若部署版本的方法不同而返回 404/405，
+    /// 回退到 `direct/directBackdrop/list`（GET，Android 实际使用的
     /// `URL_ROOM_BACKGROUND_PAGE`，本套后端同样真实存在）。
     static func fetchBackdrops(page: Int,
                                pageSize: Int) async throws -> (items: [RoomBackdrop], total: Int) {
@@ -22,7 +22,6 @@ enum RoomExtrasService {
         )
         let candidates: [Endpoint] = [
             Endpoint(path: API.RoomBackdrop.list, parameters: parameters),
-            Endpoint(path: API.RoomBackdrop.list, method: .get, parameters: parameters),
             Endpoint(path: API.RoomBackdrop.fallbackList, method: .get, parameters: parameters)
         ]
 

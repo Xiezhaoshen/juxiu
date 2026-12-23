@@ -41,11 +41,11 @@ EXT_RE = re.compile(r"^\s*extension\s+([A-Z]\w*)")
 STATIC_RE = re.compile(r"^\s*(?:public\s+|internal\s+)?static\s+(?:let|var)\s+(\w+)")
 CASE_RE = re.compile(r"^\s*case\s+([a-zA-Z_]\w*)")
 VAR_RE = re.compile(
-    r"^\s*(?:public\s+|internal\s+|private\s+|fileprivate\s+|private\(set\)\s+)*"
+    r"^\s*(?:public\s+|internal\s+|private\s+|fileprivate\s+|private\(set\)\s+|nonisolated\s+)*"
     r"(?:static\s+)?(?:let|var)\s+(\w+)"
 )
 FUNC_RE = re.compile(
-    r"^\s*(?:public\s+|internal\s+|private\s+|fileprivate\s+|static\s+|class\s+|@objc\s+)*"
+    r"^\s*(?:public\s+|internal\s+|private\s+|fileprivate\s+|static\s+|class\s+|nonisolated\s+|@objc\s+)*"
     r"func\s+(\w+)"
 )
 
