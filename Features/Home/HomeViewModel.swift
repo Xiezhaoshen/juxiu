@@ -34,8 +34,30 @@ final class HomeViewModel {
     ///
     /// 后端 `banner/list` 目前返回空数组(运营还没配图),所以调用方要能容忍空。
     static func fetchBanners() async throws -> [[String: Any]] {
+        // 安卓首页轮播取 place=1(关注/推荐)与 place=6(其他标签),合并去重。
+        // 不传 place 时线上返回空数组 —— 之前首页一直看不到轮播就是这个原因。
+        async let placeOne = fetchBannerPlace(1)
+        async let placeSix = fetchBannerPlace(6)
+        let (one, six) = try await (placeOne, placeSix)
+        var seen = Set<String>()
+        var merged: [[String: Any]] = []
+        for item in one + six {
+            let id = String(describing: item["id"] ?? UUID().uuidString)
+            guard !seen.contains(id) else { continue }
+            seen.insert(id)
+            merged.append(item)
+        }
+        return merged
+    }
+
+    private static func fetchBannerPlace(_ place: Int) async throws -> [[String: Any]] {
         let payload = try await APIClient.shared.request(
-            Endpoint(path: API.Live.banners, method: .get, requiresAuth: false),
+            Endpoint(
+                path: API.Live.banners,
+                method: .get,
+                parameters: Endpoint.params(("place", place)),
+                requiresAuth: false
+            ),
             as: JSONArrayPayload.self
         )
         return payload.items.map(\.raw)
