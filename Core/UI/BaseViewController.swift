@@ -36,6 +36,9 @@ class BaseViewController: UIViewController {
         navigationController?.navigationBar.scrollEdgeAppearance = appearance
         navigationController?.navigationBar.compactAppearance = appearance
         navigationController?.navigationBar.tintColor = Theme.Color.textPrimary
+        // 首页没有标题,从首页 push 出去的页面返回按钮会显示系统英文 "Back"。
+        // 统一成中文,避免截图/真机出现中英混排。
+        navigationItem.backButtonTitle = "返回"
     }
 
     // MARK: - 统一反馈

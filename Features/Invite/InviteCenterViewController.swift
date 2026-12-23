@@ -38,11 +38,23 @@ final class InviteCenterViewController: BaseViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         navigationItem.title = "推广中心"
-        navigationItem.rightBarButtonItems = [
-            UIBarButtonItem(title: "规则", style: .plain, target: self, action: #selector(ruleTapped)),
-            UIBarButtonItem(title: "收益", style: .plain, target: self, action: #selector(earningsTapped)),
-            UIBarButtonItem(title: "绑定邀请人", style: .plain, target: self, action: #selector(bindInviterTapped))
-        ]
+        // 三个文字按钮并排会把标题挤成一串(模拟器截图里已复现),
+        // 收进「更多」菜单,标题保持居中。
+        let bindAction = UIAction(title: "绑定邀请人") { [weak self] _ in
+            self?.bindInviterTapped()
+        }
+        let earningsAction = UIAction(title: "收益") { [weak self] _ in
+            self?.earningsTapped()
+        }
+        let ruleAction = UIAction(title: "规则") { [weak self] _ in
+            self?.ruleTapped()
+        }
+        navigationItem.rightBarButtonItem = UIBarButtonItem(
+            title: "更多",
+            image: nil,
+            primaryAction: nil,
+            menu: UIMenu(children: [bindAction, earningsAction, ruleAction])
+        )
         setupUI()
         loadHeader(showLoader: true)
         loadList(reset: true)
