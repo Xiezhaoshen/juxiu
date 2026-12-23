@@ -24,6 +24,7 @@ final class MessageSegmentsTests: XCTestCase {
             "avatar": "https://example.com/a.png",
             "content": "评论了你的动态",
             "skipResourceContent": "今天天气不错",
+            "resourceId": "d1",
             "createData": "2026-12-20 11:30:00"
         ]))
 
@@ -32,6 +33,7 @@ final class MessageSegmentsTests: XCTestCase {
         XCTAssertEqual(item.senderId, "u9")
         XCTAssertEqual(item.senderName, "小明")
         XCTAssertEqual(item.avatar, "https://example.com/a.png")
+        XCTAssertEqual(item.resourceId, "d1")
         XCTAssertEqual(item.text, "评论了你的动态：今天天气不错")
         XCTAssertEqual(item.displayTime, "2026-12-20 11:30:00")
     }

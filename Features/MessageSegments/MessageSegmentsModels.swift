@@ -66,6 +66,8 @@ struct MessageSegmentItem {
     var senderId: String { raw.string("userId", "user_id", "sendUserId") ?? "" }
     var senderName: String { raw.string("nickname", "userName", "nickName") ?? "用户" }
     var avatar: String? { raw.string("avatar", "userAvatar", "image", "imgUrl") }
+    /// 被互动资源 ID(动态 ID)。
+    var resourceId: String? { raw.string("resourceId", "skipResourceId") }
 
     /// 互动文案(如「赞了你的动态」)与跳转资源内容(如动态正文)。
     var text: String {
@@ -90,16 +92,35 @@ struct MessageSegmentItem {
 
 enum MessageSegmentsService {
 
-    /// 拉取该分段的消息。
-    ///
-    /// 后端接口没有分页参数,且需要先拿到全部互动消息再按 type 过滤,
-    /// 所以这里和已有 `MessageService.fetch` 一样不传 `pageNum/pageSize`。
+    /// 每页条数。接口本身支持分页;过滤放在客户端,
+    /// 所以逐页拉取直到没有下一页,避免「某页恰好没有该类型」时漏数据。
+    static let pageSize = 50
+    /// 安全上限,防止后端总条数异常导致无限翻页。
+    static let maxPages = 10
+
+    /// 拉取该分段的全部消息。
     static func fetch(kind: MessageSegmentKind) async throws -> [MessageSegmentItem] {
-        let page = try await APIClient.shared.request(
-            Endpoint(path: API.MessageSegments.interactionList),
-            as: PageResult<JSONObject>.self
-        )
-        return filter(page.items.map(MessageSegmentItem.init), for: kind)
+        var result: [MessageSegmentItem] = []
+        var page = 1
+        while page <= maxPages {
+            let payload = try await APIClient.shared.request(
+                Endpoint(
+                    path: API.MessageSegments.interactionList,
+                    parameters: Endpoint.params(
+                        ("pageNum", page),
+                        ("pageSize", pageSize)
+                    )
+                ),
+                as: PageResult<JSONObject>.self
+            )
+            let items = payload.items.map(MessageSegmentItem.init)
+            result.append(contentsOf: filter(items, for: kind))
+            if items.count < pageSize || page * pageSize >= payload.count {
+                break
+            }
+            page += 1
+        }
+        return result
     }
 
     /// 纯函数过滤,便于单测确认不会把其他互动类型混进对应分段。

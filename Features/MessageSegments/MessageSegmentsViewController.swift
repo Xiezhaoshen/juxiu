@@ -35,6 +35,7 @@ final class MessageSegmentsViewController: BaseViewController {
         segmentTableView.separatorStyle = .none
         segmentTableView.rowHeight = 84
         segmentTableView.dataSource = self
+        segmentTableView.delegate = self
         segmentTableView.register(MessageSegmentCell.self,
                                   forCellReuseIdentifier: MessageSegmentCell.reuseID)
         segmentTableView.refreshControl = refreshControl
@@ -121,6 +122,32 @@ extension MessageSegmentsViewController: UITableViewDataSource {
         }
         cell.configure(with: items[indexPath.row])
         return cell
+    }
+}
+
+// MARK: - 点击
+
+extension MessageSegmentsViewController: UITableViewDelegate {
+
+    /// 与安卓 `InteractionMessageActivity` 一致:评论(type 5)进用户主页,
+    /// 赞(type 3/4)进动态详情。
+    func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
+        guard items.indices.contains(indexPath.row) else { return }
+        let item = items[indexPath.row]
+        if item.type == 5 {
+            guard !item.senderId.isEmpty else { return }
+            let profile = UserProfileViewController(userId: item.senderId)
+            profile.hidesBottomBarWhenPushed = true
+            navigationController?.pushViewController(profile, animated: true)
+            return
+        }
+        guard let resourceId = item.resourceId, !resourceId.isEmpty else {
+            showToast("该动态已删除")
+            return
+        }
+        let detail = DynamicDetailViewController(postId: resourceId)
+        detail.hidesBottomBarWhenPushed = true
+        navigationController?.pushViewController(detail, animated: true)
     }
 }
 

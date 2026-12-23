@@ -43,6 +43,17 @@ struct MessageItem {
     var skipType: Int? { raw.int("skipType", "skip_type") }
     var skipResourceId: String? { raw.string("skipResourceId", "skip_resource_id") }
 
+    // MARK: - 互动消息点击(对齐安卓 `InteractionMessageActivity`)
+
+    /// `UserInteractVO.type`:3/4 赞 / 5 评论。
+    var type: Int { raw.int("type") ?? 0 }
+    /// 互动发起人的用户 ID。
+    var senderId: String { raw.string("userId", "sendUserId", "user_id") ?? "" }
+    /// 被互动的资源 ID(动态 ID)。
+    var resourceId: String? { raw.string("resourceId", "skipResourceId") }
+    /// 动态是否已被删除(`postDelFlag == 1` 时提示「该动态已删除」)。
+    var isPostDeleted: Bool { (raw.int("postDelFlag", "post_del_flag") ?? 0) == 1 }
+
     /// 右侧时间:今天的消息只显示 `HH:mm`,更早的显示日期
     /// 列表里的时间文案:今天显示 `HH:mm`,昨天显示「昨天」,更早显示 `MM-dd`。
     ///
@@ -100,21 +111,29 @@ enum MessageCategory: Int, CaseIterable {
 /// 消息服务。
 enum MessageService {
 
+    /// 每页条数(与安卓 `BaseRequestApi.PAGE_SIZE` 对齐)。
+    static let defaultPageSize = 20
+
     /// 拉取某个分类的消息。
     ///
-    /// 后端两个接口都**没有分页参数**,签名分别是:
-    /// - `systemList(msgType)` —— `msgType` 可为空,传空表示全部
-    /// - `interactMessageList()` —— 无参数
-    ///
-    /// 之前统一传 `pageNum`/`pageSize` 是错的:后端不认,会被静默忽略。
-    /// (参数检查器没报,是因为 `pageNum`/`pageSize` 在通用白名单里,
-    /// 这类「白名单掩盖的问题」只能人工对照签名。)
-    static func fetch(category: MessageCategory) async throws -> [MessageItem] {
-        let page = try await APIClient.shared.request(
-            Endpoint(path: category.path),
+    /// 两个接口都支持分页:
+    /// - `interactMessageList(pageNum, pageSize)`
+    /// - `systemList(msgType, pageNum, pageSize)`
+    static func fetch(category: MessageCategory,
+                      page: Int = 1,
+                      pageSize: Int = defaultPageSize) async throws -> (items: [MessageItem], total: Int) {
+        var parameters = Endpoint.params(
+            ("pageNum", page),
+            ("pageSize", pageSize)
+        )
+        if category == .system {
+            parameters["msgType"] = "0"
+        }
+        let result = try await APIClient.shared.request(
+            Endpoint(path: category.path, parameters: parameters),
             as: PageResult<JSONObject>.self
         )
-        return page.items.map(MessageItem.init)
+        return (result.items.map(MessageItem.init), result.count)
     }
 
     /// 全部标记已读。后端 `readAll()` 无参数。

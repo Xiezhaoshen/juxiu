@@ -37,6 +37,22 @@ final class MessageItemTests: XCTestCase {
         XCTAssertEqual(message.avatar, "https://a.com/user.jpg")
     }
 
+    func testInteractionRoutingFields() {
+        let commented = item([
+            "type": 5,
+            "userId": "u1",
+            "resourceId": "d1",
+            "postDelFlag": 0
+        ])
+        XCTAssertEqual(commented.type, 5)
+        XCTAssertEqual(commented.senderId, "u1")
+        XCTAssertEqual(commented.resourceId, "d1")
+        XCTAssertFalse(commented.isPostDeleted)
+
+        let deleted = item(["type": 4, "resourceId": "d2", "postDelFlag": 1])
+        XCTAssertTrue(deleted.isPostDeleted)
+    }
+
     func testSystemFields() {
         let message = item([
             "title": "系统通知",

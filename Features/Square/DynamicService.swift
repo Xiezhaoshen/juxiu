@@ -21,6 +21,22 @@ enum DynamicService {
         )
     }
 
+    /// 动态详情。`dynamic/dynamic/queryById`(GET,`id`)。
+    ///
+    /// 用于从互动消息 / 举报等只有 dynamicId 的入口进入详情页。
+    static func fetchDetail(id: String) async throws -> DynamicPost {
+        guard !id.isEmpty else {
+            throw APIError.business(code: -1, message: "动态不存在")
+        }
+        let raw = try await APIClient.shared.request(
+            Endpoint(path: API.Dynamic.detail,
+                     method: .get,
+                     parameters: Endpoint.params(("id", id))),
+            as: JSONObject.self
+        )
+        return DynamicPost(raw)
+    }
+
     /// 点赞 / 取消点赞。两个接口的入参名都是 `dynamicId`。
     static func setPraise(id: String, liked: Bool) async throws {
         guard !id.isEmpty else { return }

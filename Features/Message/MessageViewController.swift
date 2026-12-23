@@ -19,6 +19,9 @@ final class MessageViewController: BaseViewController {
 
     private var current: MessageCategory = .interaction
     private var cache: [MessageCategory: [MessageItem]] = [:]
+    private var pages: [MessageCategory: Int] = [:]
+    private var hasMore: [MessageCategory: Bool] = [:]
+    private var loadingMoreCategories: Set<MessageCategory> = []
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -96,6 +99,7 @@ final class MessageViewController: BaseViewController {
         tableView.separatorStyle = .none
         tableView.rowHeight = 68
         tableView.dataSource = self
+        tableView.delegate = self
         tableView.register(MessageCell.self, forCellReuseIdentifier: MessageCell.reuseID)
         tableView.refreshControl = refreshControl
         refreshControl.tintColor = Theme.Color.textSecondary
@@ -280,7 +284,9 @@ final class MessageViewController: BaseViewController {
     }
 
 
-    private func load(category: MessageCategory) async {
+    private func load(category: MessageCategory,
+                      page: Int = 1,
+                      append: Bool = false) async {
         guard AuthManager.shared.isLoggedIn else {
             await MainActor.run {
                 refreshControl.endRefreshing()
@@ -290,23 +296,34 @@ final class MessageViewController: BaseViewController {
             }
             return
         }
+        if append {
+            guard !loadingMoreCategories.contains(category) else { return }
+            loadingMoreCategories.insert(category)
+        }
 
         do {
-            let items = try await MessageService.fetch(category: category)
+            let result = try await MessageService.fetch(category: category, page: page)
             await MainActor.run {
-                cache[category] = items
-                refreshControl.endRefreshing()
+                var next = append ? (self.cache[category] ?? []) : []
+                next.append(contentsOf: result.items)
+                self.cache[category] = next
+                self.pages[category] = page
+                self.hasMore[category] = result.total > next.count
+                    || result.items.count >= MessageService.defaultPageSize
+                self.loadingMoreCategories.remove(category)
+                self.refreshControl.endRefreshing()
                 // 只有当用户还停留在这个 Tab 时才刷 UI
-                if category == current {
-                    tableView.reloadData()
-                    updateEmptyState()
+                if category == self.current {
+                    self.tableView.reloadData()
+                    self.updateEmptyState()
                 }
             }
         } catch {
             await MainActor.run {
-                refreshControl.endRefreshing()
-                updateEmptyState()
-                showError(error)
+                self.loadingMoreCategories.remove(category)
+                self.refreshControl.endRefreshing()
+                self.updateEmptyState()
+                self.showError(error)
             }
         }
     }
@@ -340,6 +357,54 @@ extension MessageViewController: UITableViewDataSource {
         }
         cell.configure(with: items[indexPath.row])
         return cell
+    }
+}
+
+// MARK: - 分页与点击
+
+extension MessageViewController: UITableViewDelegate {
+
+    func tableView(_ tableView: UITableView, willDisplay cell: UITableViewCell,
+                   forRowAt indexPath: IndexPath) {
+        let items = cache[current] ?? []
+        guard indexPath.row >= items.count - 3,
+              hasMore[current] != false,
+              !loadingMoreCategories.contains(current) else { return }
+        let next = (pages[current] ?? 1) + 1
+        Task { await load(category: current, page: next, append: true) }
+    }
+
+    func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
+        guard let items = cache[current], items.indices.contains(indexPath.row) else { return }
+        switch current {
+        case .interaction:
+            openInteractionItem(items[indexPath.row])
+        case .system:
+            break
+        }
+    }
+
+    /// 对齐安卓 `InteractionMessageActivity`:
+    /// 评论(type 5)进用户主页;赞进动态详情;动态已删除则提示。
+    private func openInteractionItem(_ item: MessageItem) {
+        if item.type == 5 {
+            guard !item.senderId.isEmpty else { return }
+            let profile = UserProfileViewController(userId: item.senderId)
+            profile.hidesBottomBarWhenPushed = true
+            navigationController?.pushViewController(profile, animated: true)
+            return
+        }
+        guard !item.isPostDeleted else {
+            showToast("该动态已删除")
+            return
+        }
+        guard let resourceId = item.resourceId, !resourceId.isEmpty else {
+            showToast("该动态已删除")
+            return
+        }
+        let detail = DynamicDetailViewController(postId: resourceId)
+        detail.hidesBottomBarWhenPushed = true
+        navigationController?.pushViewController(detail, animated: true)
     }
 }
 

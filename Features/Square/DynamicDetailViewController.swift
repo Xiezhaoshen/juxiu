@@ -20,7 +20,9 @@ final class DynamicDetailViewController: BaseViewController {
     private let cancelReplyButton = UIButton(type: .system)
     private let emptyLabel = UILabel()
 
-    private let post: DynamicPost
+    private var post: DynamicPost
+    /// 从消息/深链按 ID 进入时的动态 ID;为 nil 表示列表里已经拿到了完整 post。
+    private let postId: String?
     private var comments: [DynamicComment] = []
     private var replies: [String: [DynamicReply]] = [:]
     private var expandedCommentIds: Set<String> = []
@@ -35,6 +37,14 @@ final class DynamicDetailViewController: BaseViewController {
 
     init(post: DynamicPost) {
         self.post = post
+        self.postId = nil
+        super.init(nibName: nil, bundle: nil)
+    }
+
+    /// 只拿得到动态 ID 时使用,进入页面后再拉 `queryById`。
+    init(postId: String) {
+        self.post = DynamicPost(JSONObject(["id": postId]))
+        self.postId = postId
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -45,14 +55,47 @@ final class DynamicDetailViewController: BaseViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         title = "动态详情"
-        if post.userId != (AuthManager.shared.currentUser?.id ?? "") {
-            navigationItem.rightBarButtonItem = UIBarButtonItem(
-                title: "举报", style: .plain, target: self, action: #selector(reportTapped)
-            )
-        }
         setupUI()
-        tableView.tableHeaderView = makeHeader()
-        Task { await loadComments() }
+        if let postId {
+            Task { await loadPost(postId) }
+        } else {
+            updateReportButton()
+            tableView.tableHeaderView = makeHeader()
+            Task { await loadComments() }
+        }
+    }
+
+    private func updateReportButton() {
+        guard !post.userId.isEmpty,
+              post.userId != (AuthManager.shared.currentUser?.id ?? "") else {
+            navigationItem.rightBarButtonItem = nil
+            return
+        }
+        navigationItem.rightBarButtonItem = UIBarButtonItem(
+            title: "举报", style: .plain, target: self, action: #selector(reportTapped)
+        )
+    }
+
+    private func loadPost(_ id: String) async {
+        showLoading("加载中")
+        do {
+            let detail = try await DynamicService.fetchDetail(id: id)
+            await MainActor.run {
+                self.hideLoading()
+                self.post = detail
+                self.updateReportButton()
+                self.tableView.tableHeaderView = self.makeHeader()
+                self.tableView.reloadData()
+            }
+            await loadComments()
+        } catch {
+            await MainActor.run {
+                self.hideLoading()
+                self.emptyLabel.text = "动态已删除或不存在"
+                self.emptyLabel.isHidden = false
+                self.showError(error)
+            }
+        }
     }
 
     private func setupUI() {
