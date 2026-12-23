@@ -163,9 +163,7 @@ final class HomeViewModel {
     static func fetchChannels() async -> [HomeChannel] {
         do {
             let payload = try await APIClient.shared.request(
-                Endpoint(path: API.Live.tags,
-                         method: .get,
-                         parameters: Endpoint.params(("pageNum", 1), ("pageSize", 99))),
+                Endpoint(path: API.Live.tags, method: .get),
                 as: JSONArrayPayload.self
             )
             return HomeChannel.fixed + HomeChannel.fromTags(payload.items.map(\.raw))

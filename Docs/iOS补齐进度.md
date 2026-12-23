@@ -126,3 +126,37 @@
 - 关于我们、权限管理
 
 - 20 条安卓未引用游戏接口：`Features/Games/GameExtrasService.swift` + `GameExtrasViewController`（小猫钓鱼/杀鬼子/挖矿/捞月湖/狼人杀身份）
+
+## 2026-12-23 全量自检与修复
+
+本轮自查：CI 仅跑静态检查时看不出完成度，先跑全部静态检查 + 线上 Swagger 对照，
+再下载模拟器截图与单测日志逐项核对界面、可达性与真实接口行为。
+
+已修复：
+
+- **首页分类不生效**：原实现固定 6 个标签、只请求 `type=1`，再拿不存在的 `tagName` 前端过滤，
+  所以切任何分类都显示全部房间。现按安卓 `HomeRecommendFragment` 模型：固定「关注/推荐/派对」，
+  其余取 `directTags/list`；参数分别为 `status=1` / `type=1` / `directTypeId` / `directTagsId`。
+  派对下补 音频/小窝/KTV 房型(2/3/4)。并发请求加版本号，防止切频道时旧响应覆盖新结果。
+- **首页轮播一直为空**：`banner/list` 不带 `place` 线上返回空，现按安卓合并 `place=1` 与 `place=6`
+  并去重；补自动轮播、点击跳转（skipType 2/3 用新 `WebPageViewController`，其余看大图）、
+  视频 banner 取首帧封面。
+- **首页品牌图盖住搜索框/开播按钮**：安卓是 35% 透明度的背景装饰，现改为半透明并压到搜索栏下层。
+- **房间里长按麦位「设置管理」**：原来只弹「接口待接入」，现调用 `addEmcee(isEmcee:)` 设/取消管理员；
+  `SeatModel` 增加 `role` 解析 `userIdentity`，区分房主/管理/观众。
+- **访客页私信**：原为占位提示，现复用 `ChatDetailViewController` 并先查私信禁言。
+- **房间用户卡片关注**：删除走不到的占位分支（关注已由 `UserCardView` 自己处理）。
+- **互动消息分段**：消息页「互动消息」现可切 全部 / 收到的赞 / 收到评论（`MessageSegmentsViewController` 原不可达）。
+- **互动消息头像**：`avatar` 优先于 `imgUrl`，与安卓一致（之前显示的是动态内容图而不是用户头像）。
+- **绑定邀请人**：推广中心加入「绑定邀请人」，走 `user/userInvite/saveData(inviteCode)` 并做前端校验。
+- **常见问题**：`CommonProblemViewController` 原不可达，已挂到「我的 → 更多服务」。
+- **我的页头像被导航栏裁切**：header 顶部留出 50，避免 76pt 头像压到安全区外。
+- **测试**：新增 `Tests/HomeBannerTests.swift`（轮播合并/去重、频道参数、标签解析），
+  `RoomAbilityTests` 补麦位角色解析，`MessageItemTests` 补互动头像优先级。共 585 个用例。
+- **静态检查工具**：`lint_symbols.py` 支持 `nonisolated` 修饰符，避免误报。
+- **接口核对**：修复 `RoomBackdrop.list` 多余的 GET 候选（Swagger 只有 POST）；
+  其余 `config/clientConfig`、`user/device/register` 为本项目对后端的扩展约定，线上未部署，调用处已有兜底。
+
+仍依赖外部条件（未变）：实名活体 SDK、微信 SDK、TUICallKit/TUIKit、Apple 账号与 IAP 商品 ID、
+线上缺失的 sby / rechargeBill / revenueInformation 等后端接口。
+
