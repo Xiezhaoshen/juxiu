@@ -41,7 +41,6 @@ final class WishlistTests: XCTestCase {
     }
 
     func testCountValidation() {
-        XCTAssertNil(WishlistValidator.validateCount("10"))
         XCTAssertEqual(WishlistValidator.validateCount("10"), 10)
         XCTAssertNil(WishlistValidator.validateCount(""))
         XCTAssertNil(WishlistValidator.validateCount("abc"))

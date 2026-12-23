@@ -93,7 +93,7 @@ enum WishlistValidator {
 
     static func validateCount(_ text: String) -> Int? {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard let value = Int(trimmed), value > 0 else { return nil }
+        guard let value = Int(trimmed), value > 0, value <= maximumCount else { return nil }
         return value
     }
 

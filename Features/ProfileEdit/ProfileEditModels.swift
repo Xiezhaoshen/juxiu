@@ -107,9 +107,12 @@ struct ProfileEditInfo {
         if !avatar.isEmpty { params["avatar"] = avatar }
         let sign = signature.trimmingCharacters(in: .whitespacesAndNewlines)
         if !sign.isEmpty { params["signature"] = sign }
-        if !stature.isEmpty { params["stature"] = stature }
-        if !weight.isEmpty { params["weight"] = weight }
-        if !speciality.isEmpty { params["speciality"] = speciality }
+        let height = stature.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !height.isEmpty { params["stature"] = height }
+        let bodyWeight = weight.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !bodyWeight.isEmpty { params["weight"] = bodyWeight }
+        let skill = speciality.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !skill.isEmpty { params["speciality"] = skill }
         let ids = interestTagIds
             .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
             .filter { !$0.isEmpty }

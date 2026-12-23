@@ -64,7 +64,8 @@ struct KingNameStatus {
             ?? owned.first
             ?? privileged.first
 
-        let remaining = privileged.first.map { $0.int("kingDegreeNum") ?? 0 }
+        let remaining = chosen?.int("kingDegreeNum")
+            ?? privileged.first.map { $0.int("kingDegreeNum") ?? 0 }
             ?? peerages.first.map { $0.int("kingDegreeNum") ?? 0 }
             ?? 0
 
