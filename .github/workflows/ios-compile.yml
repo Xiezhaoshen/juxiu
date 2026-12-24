@@ -687,7 +687,7 @@ jobs:
           done
           # 二级页面:由 ScreenshotMode 按参数直接 push,覆盖钱包/资料/设置/邀请/
           # 认证/公会/榜单/互动消息/主播中心/我的房间/礼物活动等最常出问题的页面。
-          for page in wallet profileEdit settings invite certification guild ranking interactions anchorCenter myRooms giftActivity; do
+          for page in wallet profileEdit settings invite certification guild ranking interactions anchorCenter myRooms giftActivity broadcast loginId rankingRules; do
             echo "--- Page $page ---"
             xcrun simctl terminate "$UDID" "$BUNDLE" >/dev/null 2>&1 || true
             EXTRA=""

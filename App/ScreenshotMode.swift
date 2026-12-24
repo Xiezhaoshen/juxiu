@@ -61,6 +61,9 @@ enum ScreenshotMode {
         case anchorCenter
         case myRooms
         case giftActivity
+        case broadcast
+        case loginId
+        case rankingRules
     }
 
     static var page: Page? {
@@ -112,6 +115,15 @@ enum ScreenshotMode {
         case .giftActivity:
             tabIndex = 3
             controller = GiftActivityViewController()
+        case .broadcast:
+            tabIndex = 0
+            controller = BroadcastSetupViewController()
+        case .loginId:
+            tabIndex = 3
+            controller = LoginIdViewController()
+        case .rankingRules:
+            tabIndex = 3
+            controller = RankingRulesViewController()
         }
 
         guard let nav = tabBar.viewControllers?[tabIndex] as? UINavigationController else {
