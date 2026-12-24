@@ -52,5 +52,6 @@ final class RoomPKAndHeartTests: XCTestCase {
         XCTAssertEqual(API.RoomHeart.info, "direct/directHeartRate/queryDirectOtherInfo")
         XCTAssertEqual(API.RoomHeart.set, "direct/directHeartRate/setHeartRate")
         XCTAssertEqual(API.RoomHeart.handFailed, "direct/directHeartRate/handFailed")
+        XCTAssertEqual(API.RoomHeart.delete, "direct/directHeartRate/deleteHeartRate")
     }
 }

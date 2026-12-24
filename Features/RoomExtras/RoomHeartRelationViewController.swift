@@ -154,6 +154,52 @@ extension RoomHeartRelationViewController: UITableViewDataSource, UITableViewDel
         let controller = UserProfileViewController(userId: relation.userId)
         navigationController?.pushViewController(controller, animated: true)
     }
+
+    /// 左滑删除良缘关系(线上 `deleteHeartRate`)。
+    func tableView(_ tableView: UITableView,
+                   trailingSwipeActionsConfigurationForRowAt indexPath: IndexPath)
+        -> UISwipeActionsConfiguration? {
+        guard relations.indices.contains(indexPath.row) else { return nil }
+        let relation = relations[indexPath.row]
+        let goodFateId = relation.goodFateId.isEmpty ? relation.id : relation.goodFateId
+        guard !goodFateId.isEmpty else { return nil }
+        let action = UIContextualAction(style: .destructive, title: "解除") { [weak self] _, _, done in
+            guard let self else { done(false); return }
+            self.confirmDelete(relation, goodFateId: goodFateId) { done($0) }
+        }
+        return UISwipeActionsConfiguration(actions: [action])
+    }
+
+    private func confirmDelete(_ relation: RoomHeartRelation,
+                               goodFateId: String,
+                               completion: @escaping (Bool) -> Void) {
+        let alert = UIAlertController(title: "解除良缘关系",
+                                      message: "确定解除与「\(relation.toUserName)」的良缘关系吗？",
+                                      preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "取消", style: .cancel) { _ in completion(false) })
+        alert.addAction(UIAlertAction(title: "解除", style: .destructive) { [weak self] _ in
+            guard let self else { completion(false); return }
+            self.showLoading("处理中")
+            Task {
+                do {
+                    try await RoomExtrasService.deleteHeartRelation(goodFateId: goodFateId)
+                    await MainActor.run {
+                        self.hideLoading()
+                        self.showToast("已解除")
+                        self.load(showSpinner: false)
+                        completion(true)
+                    }
+                } catch {
+                    await MainActor.run {
+                        self.hideLoading()
+                        self.showError(error)
+                        completion(false)
+                    }
+                }
+            }
+        })
+        present(alert, animated: true)
+    }
 }
 
 // MARK: - 单元格

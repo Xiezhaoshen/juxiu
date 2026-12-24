@@ -186,6 +186,8 @@
 - **客服会话** 已通过「平台客服 → 私信客服」接通自研 IM 单聊（上一轮已做，文档同步修正）。
 - **截图覆盖**：模拟器截图任务再加 3 个二级页面（开播 / 靓号登录 / 榜单规则），
   总数从 15 张扩到 18 张。
+- **解除良缘关系**：牵手 / 良缘关系列表支持左滑「解除」，调用线上
+  `direct/directHeartRate/deleteHeartRate(goodFateId)`（安卓旧包未接）。
 - 新增单测：`LivePublishTests`（release 必填参数）、`LoginIdTests`（靓号登录参数）、
   `RankingRulesTests`（规则 tab 与配置参数）。
 

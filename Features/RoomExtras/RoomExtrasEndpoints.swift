@@ -113,6 +113,8 @@ extension API {
         static let set = "direct/directHeartRate/setHeartRate"
         /// 牵手失败(`roomId`)。
         static let handFailed = "direct/directHeartRate/handFailed"
+        /// 删除良缘关系(`goodFateId`)。线上新增,安卓旧包未接。
+        static let delete = "direct/directHeartRate/deleteHeartRate"
     }
 
     enum RoomRelation {

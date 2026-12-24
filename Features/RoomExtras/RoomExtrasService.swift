@@ -482,6 +482,17 @@ enum RoomExtrasService {
         return (result.items.map(RoomHeartRelation.init), result.count)
     }
 
+    /// 删除一条良缘关系。`direct/directHeartRate/deleteHeartRate(goodFateId)`。
+    static func deleteHeartRelation(goodFateId: String) async throws {
+        guard !goodFateId.isEmpty else {
+            throw APIError.business(code: -1, message: "关系数据缺少 ID")
+        }
+        try await APIClient.shared.requestVoid(
+            Endpoint(path: API.RoomHeart.delete,
+                     parameters: Endpoint.params(("goodFateId", goodFateId)))
+        )
+    }
+
     // MARK: - 房型
 
     static func fetchRoomTypes() async throws -> [RoomTypeOption] {
