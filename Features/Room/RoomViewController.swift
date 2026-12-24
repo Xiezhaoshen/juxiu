@@ -189,8 +189,9 @@ final class RoomViewController: BaseViewController {
         view.addGestureRecognizer(pan)
         chatTableView.backgroundColor = .clear
         chatTableView.separatorStyle = .none
-        chatTableView.allowsSelection = false
+        chatTableView.allowsSelection = true
         chatTableView.dataSource = self
+        chatTableView.delegate = self
         chatTableView.register(UITableViewCell.self, forCellReuseIdentifier: "chat")
         chatTableView.transform = CGAffineTransform(scaleX: 1, y: -1)
         chatTableView.translatesAutoresizingMaskIntoConstraints = false
@@ -523,10 +524,85 @@ final class RoomViewController: BaseViewController {
         case IMService.Cmd.chatMessage.rawValue:
             let text = (payload["content"] as? String) ?? (payload["msg"] as? String) ?? ""
             guard !text.isEmpty else { return }
+            let name = Self.payloadName(payload, fallback: sender)
             DispatchQueue.main.async {
-                self.appendMessage(ChatMessage(sender: sender,
+                self.appendMessage(ChatMessage(sender: name,
                                                text: text,
                                                isSelf: sender == TokenStore.shared.userId))
+            }
+
+        case IMService.Cmd.chatImage.rawValue:
+            // 安卓 `CHAT_MSG_IMG`:图片地址在 `imgUrl`,没有地址时退回文字占位。
+            let imageURL = (payload["imgUrl"] as? String)
+                ?? (payload["image"] as? String)
+                ?? (payload["content"] as? String)
+                ?? ""
+            let name = Self.payloadName(payload, fallback: sender)
+            DispatchQueue.main.async {
+                let valid = imageURL.hasPrefix("http") ? imageURL : nil
+                self.appendMessage(ChatMessage(sender: name,
+                                               text: valid == nil ? "[图片]" : "  [图片]",
+                                               isSelf: sender == TokenStore.shared.userId,
+                                               kind: .image,
+                                               imageURL: valid))
+            }
+
+        case IMService.Cmd.chatAt.rawValue:
+            let content = (payload["content"] as? String) ?? (payload["msg"] as? String) ?? ""
+            let target = (payload["targetUserName"] as? String) ?? (payload["toUserName"] as? String) ?? ""
+            guard !content.isEmpty else { return }
+            let name = Self.payloadName(payload, fallback: sender)
+            let text = target.isEmpty ? content : "@\(target) \(content)"
+            DispatchQueue.main.async {
+                self.appendMessage(ChatMessage(sender: name,
+                                               text: text,
+                                               isSelf: sender == TokenStore.shared.userId))
+            }
+
+        case IMService.Cmd.roomAnnouncement.rawValue:
+            let text = (payload["content"] as? String) ?? (payload["msg"] as? String) ?? ""
+            guard !text.isEmpty else { return }
+            DispatchQueue.main.async {
+                self.appendMessage(ChatMessage(sender: "", text: text, isSelf: false,
+                                               kind: .announcement))
+            }
+
+        case IMService.Cmd.platformAnnouncement.rawValue:
+            let text = (payload["content"] as? String) ?? (payload["msg"] as? String) ?? ""
+            guard !text.isEmpty else { return }
+            DispatchQueue.main.async {
+                self.appendMessage(ChatMessage(sender: "", text: text, isSelf: false,
+                                               kind: .platformAnnouncement))
+            }
+
+        case IMService.Cmd.enterRoom.rawValue:
+            let name = Self.payloadName(payload, fallback: sender)
+            guard !name.isEmpty else { return }
+            DispatchQueue.main.async {
+                self.appendMessage(ChatMessage(sender: name, text: "", isSelf: false,
+                                               kind: .enterRoom))
+            }
+
+        case IMService.Cmd.enterRoomFollow.rawValue:
+            let name = Self.payloadName(payload, fallback: sender)
+            let receive = (payload["receiveName"] as? String) ?? (payload["targetUserName"] as? String) ?? ""
+            guard !name.isEmpty else { return }
+            DispatchQueue.main.async {
+                self.appendMessage(ChatMessage(sender: name,
+                                               text: " 跟随 \(receive) 来了",
+                                               isSelf: false,
+                                               kind: .follow))
+            }
+
+        case IMService.Cmd.attentionUser.rawValue:
+            let name = Self.payloadName(payload, fallback: sender)
+            let receive = (payload["receiveName"] as? String) ?? (payload["targetUserName"] as? String) ?? "主播"
+            guard !name.isEmpty else { return }
+            DispatchQueue.main.async {
+                self.appendMessage(ChatMessage(sender: name,
+                                               text: " 关注了主播 \(receive)",
+                                               isSelf: false,
+                                               kind: .attention))
             }
 
         case IMService.Cmd.sendGift.rawValue, IMService.Cmd.sendGiftSVGA.rawValue:
@@ -967,8 +1043,15 @@ final class RoomViewController: BaseViewController {
             return
         }
 
-        appendMessage(ChatMessage(sender: TokenStore.shared.userId ?? "me", text: text, isSelf: true))
-        let payload: [String: Any] = ["content": text]
+        let me = AuthManager.shared.currentUser
+        let myName = (me?.nickname?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false)
+            ? (me?.nickname ?? "")
+            : (TokenStore.shared.userId ?? "me")
+        appendMessage(ChatMessage(sender: myName, text: text, isSelf: true))
+        var payload: [String: Any] = ["content": text, "userName": myName]
+        if let avatar = me?.image, !avatar.isEmpty {
+            payload["userAvatar"] = avatar
+        }
         IMService.shared.sendRoomMessage(roomId: roomId,
                                          cmd: IMService.Cmd.chatMessage.rawValue,
                                          payload: payload)
@@ -1028,6 +1111,18 @@ final class RoomViewController: BaseViewController {
         if let value = any as? String { return Double(value) }
         return nil
     }
+
+    /// 公屏消息里的展示名。`sender` 是用户 ID,载荷里通常带 `userName`。
+    static func payloadName(_ payload: [String: Any], fallback: String) -> String {
+        let keys = ["userName", "nickname", "nickName", "name"]
+        for key in keys {
+            if let value = payload[key] as? String {
+                let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !trimmed.isEmpty { return trimmed }
+            }
+        }
+        return fallback
+    }
 }
 
 // MARK: - UITextFieldDelegate
@@ -1045,7 +1140,7 @@ extension RoomViewController: UITextFieldDelegate {
 
 // MARK: - 公屏
 
-extension RoomViewController: UITableViewDataSource {
+extension RoomViewController: UITableViewDataSource, UITableViewDelegate {
 
     func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
         messages.count
@@ -1060,29 +1155,75 @@ extension RoomViewController: UITableViewDataSource {
         config.textProperties.numberOfLines = 0
         cell.contentConfiguration = config
         cell.backgroundColor = .clear
+        cell.selectionStyle = .none
         cell.transform = CGAffineTransform(scaleX: 1, y: -1)
         return cell
+    }
+
+    /// 点击图片公屏打开大图(与安卓 `GPreviewActivity` 对应)。
+    func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
+        tableView.deselectRow(at: indexPath, animated: true)
+        guard messages.indices.contains(indexPath.row),
+              let imageURL = messages[indexPath.row].imageURL, !imageURL.isEmpty else { return }
+        let browser = PhotoBrowserViewController(images: [imageURL], startIndex: 0)
+        browser.hidesBottomBarWhenPushed = true
+        navigationController?.pushViewController(browser, animated: true)
     }
 }
 
 // MARK: - 模型
 
 struct ChatMessage {
+
+    /// 公屏消息类型,对齐安卓 `RoomCustomMessage`。
+    enum Kind: Equatable {
+        case chat
+        case image
+        /// 房间公告(`room_announcement`,蓝色)
+        case announcement
+        /// 平台公告(`pt_room_announcement`,橙色)
+        case platformAnnouncement
+        /// 进入房间
+        case enterRoom
+        /// 跟随进房
+        case follow
+        /// 关注主播
+        case attention
+    }
+
     let sender: String
     let text: String
     let isSelf: Bool
+    var kind: Kind = .chat
+    var imageURL: String? = nil
 
     var rendered: NSAttributedString {
         let result = NSMutableAttributedString()
         let nameColor = isSelf ? Theme.Color.gold : Theme.Color.brand
-        result.append(NSAttributedString(string: "\(sender)  ", attributes: [
-            .foregroundColor: nameColor,
-            .font: Theme.Font.footnote
-        ]))
-        result.append(NSAttributedString(string: text, attributes: [
-            .foregroundColor: UIColor.white,
-            .font: Theme.Font.footnote
-        ]))
+
+        func append(_ string: String, color: UIColor) {
+            result.append(NSAttributedString(string: string, attributes: [
+                .foregroundColor: color,
+                .font: Theme.Font.footnote
+            ]))
+        }
+
+        switch kind {
+        case .chat, .image:
+            append("\(sender)  ", color: nameColor)
+            append(text, color: kind == .image ? Theme.Color.gold : .white)
+        case .announcement:
+            append(text, color: UIColor(hex: 0x52C8F7))
+        case .platformAnnouncement:
+            append(text, color: UIColor(hex: 0xFFBF6D))
+        case .enterRoom:
+            append("欢迎 ", color: UIColor(white: 1, alpha: 0.75))
+            append(sender, color: nameColor)
+            append(" 进入房间", color: UIColor(white: 1, alpha: 0.55))
+        case .follow, .attention:
+            append(sender, color: nameColor)
+            append(text, color: UIColor(white: 1, alpha: 0.85))
+        }
         return result
     }
 }

@@ -188,6 +188,10 @@
   总数从 15 张扩到 18 张。
 - **解除良缘关系**：牵手 / 良缘关系列表支持左滑「解除」，调用线上
   `direct/directHeartRate/deleteHeartRate(goodFateId)`（安卓旧包未接）。
+- **公屏消息类型**：补齐安卓 `RoomChatMessageAdapter` 的其他消息类型——图片公屏
+  (`chat_msg_img`，点击看大图)、@公屏 (`chat_msg_at`)、房间/平台公告、欢迎进房、
+  跟随进房、关注主播；发送的公屏现在带 `userName` / `userAvatar`，接收端显示昵称
+  而不是用户 ID。
 - 新增单测：`LivePublishTests`（release 必填参数）、`LoginIdTests`（靓号登录参数）、
   `RankingRulesTests`（规则 tab 与配置参数）。
 

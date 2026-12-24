@@ -204,6 +204,16 @@ extension IMService {
     /// 这里只列当前已接入的,新增时请对照 Android 常量名。
     enum Cmd: String {
         case chatMessage = "chat_msg"
+        /// 图片公屏(Android `RoomCustomMessage.CHAT_MSG_IMG`),载荷里 `imgUrl` 是图片地址。
+        case chatImage = "chat_msg_img"
+        /// 带 @ 的公屏(Android `CHAT_MSG_AT`),`targetUserName` 是被 @ 的人。
+        case chatAt = "chat_msg_at"
+        /// 房间公告 / 平台公告(Android `ROOM_NOTIFY` / `ROOM_NOTIFY_ANNOUNCEMENT`)。
+        case roomAnnouncement = "room_announcement"
+        case platformAnnouncement = "pt_room_announcement"
+        /// 跟随进房 / 关注主播(Android `MESSAGE_INTO_ROOM_FOLLOW` / `ATTENTION_USER`)。
+        case enterRoomFollow = "message_into_room_follow"
+        case attentionUser = "attention_user"
         case sendGift = "send_gift"
         case sendGiftSVGA = "send_gift_svga"
         case enterRoom = "message_into_room"
