@@ -76,7 +76,8 @@ final class SettingsViewController: BaseViewController {
             .init(title: "黑名单"),
             .init(title: "帮助与反馈"),
             .init(title: "清除缓存", value: "图片缓存"),
-            .init(title: "权限管理")
+            .init(title: "权限管理"),
+            .init(title: "消息通知")
         ])
         list.onSelect = { [weak self] index in
             self?.handleContentTap(index)
@@ -150,9 +151,17 @@ final class SettingsViewController: BaseViewController {
             clearCache()
         case 4:
             navigationController?.pushViewController(PermissionSettingsViewController(), animated: true)
+        case 5:
+            openSystemNotificationSettings()
         default:
             break
         }
+    }
+
+    /// 安卓 `MessageNotificationActivity` 只是打开系统通知设置页;iOS 做同样的事。
+    private func openSystemNotificationSettings() {
+        guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
+        UIApplication.shared.open(url)
     }
 
     private func clearCache() {
