@@ -51,6 +51,30 @@ enum RankPeriod: Int, CaseIterable {
 }
 
 /// 排行榜服务。
+/// 榜单说明(Android `RankingTipsActivity` 的四个 tab)。
+///
+/// 文案来自 `config/queryConfig?configGroup=protocol&configName=...`,
+/// 线上返回的是 HTML 片段(`configValue`)。
+enum RankingRuleKind: String, CaseIterable {
+    case wealth = "wealthRank"
+    case charm = "charmRank"
+    case cycle = "cycleRank"
+    case union = "unionRank"
+
+    var title: String {
+        switch self {
+        case .wealth: return "财富榜"
+        case .charm: return "魅力榜"
+        case .cycle: return "周星榜"
+        case .union: return "公会榜"
+        }
+    }
+
+    var parameters: [String: String] {
+        ["configGroup": "protocol", "configName": rawValue]
+    }
+}
+
 enum RankingService {
 
     /// 用户榜。

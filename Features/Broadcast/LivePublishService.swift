@@ -49,16 +49,23 @@ enum LivePublishService {
     }
 
     /// 创建房间(开播)。
+    ///
+    /// `release` 的 `image` / `title` / `directTypeId` 在线上 Swagger 里都是**必填**,
+    /// 早先没传 `image` 会导致建房被后端拒绝。
     static func publish(title: String,
                         kind: RoomKind,
-                        tagsId: String?) async throws -> String {
+                        tagsId: String?,
+                        image: String,
+                        showId: String? = nil,
+                        password: String? = nil) async throws -> String {
         let payload = try await APIClient.shared.request(
             Endpoint(path: API.Live.release,
-                     parameters: Endpoint.params(
-                        ("directTypeId", String(kind.rawValue)),
-                        ("title", title),
-                        ("directTagsId", tagsId)
-                     )),
+                     parameters: releaseParameters(title: title,
+                                                   kind: kind,
+                                                   tagsId: tagsId,
+                                                   image: image,
+                                                   showId: showId,
+                                                   password: password)),
             as: JSONObject.self
         )
         let roomId = payload.string("id", "directId", "directSeedingId") ?? ""
@@ -66,6 +73,28 @@ enum LivePublishService {
             throw APIError.business(code: -1, message: "创建房间成功但没返回房间号")
         }
         return roomId
+    }
+
+    /// 建房的请求参数。抽成纯函数便于单测锁住必填项。
+    static func releaseParameters(title: String,
+                                  kind: RoomKind,
+                                  tagsId: String?,
+                                  image: String,
+                                  showId: String? = nil,
+                                  password: String? = nil) -> [String: String] {
+        var parameters = Endpoint.params(
+            ("directTypeId", String(kind.rawValue)),
+            ("title", title),
+            ("image", image),
+            ("directTagsId", tagsId)
+        )
+        if let showId, !showId.isEmpty {
+            parameters["directShowId"] = showId
+        }
+        if let password, !password.isEmpty {
+            parameters["directPassword"] = password
+        }
+        return parameters
     }
 
     /// 重开上一次的房间(下播后再开,保留封面/标签)。

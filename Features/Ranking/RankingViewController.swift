@@ -23,15 +23,20 @@ final class RankingViewController: BaseViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         title = "排行榜"
-        navigationItem.rightBarButtonItem = UIBarButtonItem(
-            title: "更多榜单", style: .plain, target: self, action: #selector(extrasTapped)
-        )
+        navigationItem.rightBarButtonItems = [
+            UIBarButtonItem(title: "更多榜单", style: .plain, target: self, action: #selector(extrasTapped)),
+            UIBarButtonItem(title: "规则", style: .plain, target: self, action: #selector(rulesTapped))
+        ]
         setupUI()
         Task { await load() }
     }
 
     @objc private func extrasTapped() {
         navigationController?.pushViewController(RankingExtrasViewController(), animated: true)
+    }
+
+    @objc private func rulesTapped() {
+        navigationController?.pushViewController(RankingRulesViewController(), animated: true)
     }
 
     private func setupUI() {

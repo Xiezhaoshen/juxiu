@@ -42,6 +42,28 @@ enum LoginService {
         return try await APIClient.shared.request(endpoint, as: LoginResult.self)
     }
 
+    /// 靓号登录:`user/loginByShowId` → `showId` / `password` / `client` / `cid`。
+    ///
+    /// 安卓 `LoginIdActivity` 的同一套参数;`showId` 是用户资料里的靓号。
+    static func loginByShowId(showId: String, password: String) async throws -> LoginResult {
+        let endpoint = Endpoint(
+            path: API.Account.loginByShowID,
+            parameters: showIdLoginParameters(showId: showId, password: password),
+            requiresAuth: false
+        )
+        return try await APIClient.shared.request(endpoint, as: LoginResult.self)
+    }
+
+    /// 靓号登录参数(纯函数,便于单测)。
+    static func showIdLoginParameters(showId: String, password: String) -> [String: String] {
+        Endpoint.params(
+            ("showId", showId),
+            ("password", password),
+            ("client", AppConfig.clientId),
+            ("cid", DeviceInfo.pushId)
+        )
+    }
+
     // MARK: - 注册
 
     /// 注册(`user/register`)。参数与 Android `RegisterActivity` 一致:

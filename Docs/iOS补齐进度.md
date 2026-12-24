@@ -67,8 +67,8 @@
 
 1. **实名活体**：需要腾讯慧眼私有 CocoaPod（`WbCloudFaceVerifySdk`）。UI、校验、
    `faceRecognition` 下单都已就绪，仅缺 SDK 拉起后回调 `recognitionResult`。
-2. **客服会话**：安卓用 TUIKit 打开平台客服账号；iOS 的私信已用自研 IM 单聊页实现（`Features/Chat`），
-   但客服账号没有接入该单聊页，当前展示并复制客服账号，另提供联系我们/意见反馈。
+2. **客服会话**：已接通。「平台客服」页的「私信客服」直接打开自研 IM 单聊页（`Features/Chat`），
+   另保留客服账号复制、联系我们和意见反馈入口。
 3. **微信认证 / 主播签约 / 修改邮箱**：
    - 微信认证：后台 `user/userAccount/bindWxOpenId` 在，但 iOS 还没有微信 SDK、
      Universal Link 与开放平台 iOS 配置；
@@ -84,10 +84,11 @@
    「VIP 中心」已确认就是爵位，展示已做；爵位的 IAP 商品 ID 尚未下发，
    所以购买按钮目前明确显示未配置。
 6. **消息新增关注/收藏**：后端无 `message/queryUserMessage`，互动消息里也没有对应类型。
-7. **消息通知、语言切换**：安卓仅本地存储，无后端接口；iOS 暂无本地化资源，未做。
-8. **其它概率/投注游戏**（大转盘、钓鱼、种田、狼人杀、三角游戏等）：接口存在但属于
-   概率/投注玩法，上架版有被拒风险；本轮按完整镜像要求只补了**海底探险**，其余游戏
-   暂未实现，当前仅提供不涉及投注的房间游戏只读列表 `direct/directGame/list`。
+7. **消息通知、语言切换**：消息通知已由「我的 → 权限管理 → 通知」跳转系统设置；
+   语言切换仍未做（App 目前只有简体中文资源，未做多语言包）。
+8. **其它概率/投注游戏**（大转盘、钓鱼、种田、狼人杀、三角游戏等）：按产品口径
+   只保留**海底探险**，其余游戏不再要求实现；当前提供不涉及投注的房间游戏只读列表
+   `direct/directGame/list`。
 9. **房间音乐/KTV**：跨端 `start_play`/`stop_play`（音乐）与 `start_sing`/`stop_sing`（KTV，
    刷新已点/演唱状态）已接入；房主端 BGM 走 TRTC `TXAudioEffectManager` 混音发布，
    本地音乐上传走 `common/fileUploadAli` + `music/music/addMusic`。KTV 后端没有伴奏音频
@@ -168,4 +169,30 @@
 
 仍依赖外部条件（未变）：实名活体 SDK、微信 SDK、TUICallKit/TUIKit、Apple 账号与 IAP 商品 ID、
 线上缺失的 sby / rechargeBill / revenueInformation 等后端接口。
+
+## 2026-12-24 范围调整与继续补齐
+
+产品口径：小游戏只保留**海底探险**，其余概率/投注游戏不再要求实现。
+
+本轮继续补齐（均为不依赖 Apple 账号 / IAP 商品 ID / 第三方 SDK / 线上缺失接口的事项）：
+
+- **开播建房**：`release` 的 `image` 是线上必填项，之前没传会导致建房失败。开播页新增封面选择与上传；
+  右上角生成的房间号现在会随 `directShowId` 提交；新增选填房间密码 `directPassword`；
+  表单加了滚动容器，小屏也能完整填写。
+- **靓号登录**：登录页新增「靓号登录」，走 `user/loginByShowId`（`showId / password / client / cid`），
+  对应安卓 `LoginIdActivity`。
+- **榜单规则**：排行榜右上角新增「规则」，四个 tab（财富榜 / 魅力榜 / 周星榜 / 公会榜）分别读取
+  `config/queryConfig?configGroup=protocol&configName=*` 的 HTML，对应安卓 `RankingTipsActivity`。
+- **客服会话** 已通过「平台客服 → 私信客服」接通自研 IM 单聊（上一轮已做，文档同步修正）。
+- 新增单测：`LivePublishTests`（release 必填参数）、`LoginIdTests`（靓号登录参数）、
+  `RankingRulesTests`（规则 tab 与配置参数）。
+
+仍受外部条件限制：
+
+- 仍未部署的后端接口：sby 签约、rechargeBill、revenueInformation、getMyInviteUser、
+  userInvite/unbind、queryUserMessage、getNoReadMessage、改邮箱、情侣/通讯录/联盟等。
+- 第三方 SDK 能力：实名活体、微信登录/认证、TUICallKit/TUIKit（群聊、通话、语音/文件消息）、COS/STS 等。
+- 语言切换：App 目前只有简体中文资源，尚未做多语言包。
+- 真机联调：TRTC 推拉流、跨房 PK、礼物动画、IAP 仍需真机/签名环境验证。
+
 
