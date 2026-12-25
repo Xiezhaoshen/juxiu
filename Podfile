@@ -19,11 +19,11 @@ target 'JuxiuLive' do
   # ---- 音视频 / 直播 ----------------------------------------------------
   # TRTC 提供推拉流、连麦、跨房 PK、旁路推流。
   # 注意:iOS 版需要在 AppDelegate 里调用 TXLiveBase 的 licence 接口(如购买的是付费版)。
-  # pod 'TXLiteAVSDK_TRTC', '~> 12.6'
+  pod 'TXLiteAVSDK_TRTC'
 
   # ---- IM ---------------------------------------------------------------
   # 直播间的公屏、礼物、麦位、PK、红包全部走 IM 群自定义消息(94 个 cmd)。
-  # pod 'TXIMSDK_Plus_iOS', '~> 8.4'
+  pod 'TXIMSDK_Plus_iOS'
 
   # ---- 通话 UI(1v1 / 群通话)--------------------------------------------
   # pod 'TUICallKit'
@@ -31,7 +31,7 @@ target 'JuxiuLive' do
   # ---- 动画 -------------------------------------------------------------
   # 礼物、头像框、麦位光圈、进场、爵位横幅。
   # SVGA 与 VAP 共用同一份资源文件,美术产出不需要重做。
-  # pod 'SVGAPlayer', '~> 2.6'
+  pod 'SVGAPlayer'
   # pod 'QGVAPLayer'
 
   # ---- 图片 -------------------------------------------------------------
@@ -56,6 +56,11 @@ post_install do |installer|
     target.build_configurations.each do |config|
       config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'
       config.build_settings['ENABLE_BITCODE'] = 'NO'
+      # SVGAPlayer 2.5.7 的 protobuf 代码用了 OSAtomicCompareAndSwapPtrBarrier,
+      # 新 Xcode 需要显式引入头文件(与 CI 的 Podfile 保持一致)。
+      if target.name == 'SVGAPlayer'
+        config.build_settings['OTHER_CFLAGS'] = '$(inherited) -include libkern/OSAtomic.h'
+      end
     end
   end
 end

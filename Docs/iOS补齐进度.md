@@ -203,4 +203,20 @@
 - 语言切换：App 目前只有简体中文资源，尚未做多语言包。
 - 真机联调：TRTC 推拉流、跨房 PK、礼物动画、IAP 仍需真机/签名环境验证。
 
+## 2026-12-25 直播配置修复
+
+之前 iOS 直播不工作不是接口问题：iOS 调用的后端接口与 Android 是同一套
+（房间列表、进房、开播、obtainUsersig、礼物、麦位等）。真正缺的是客户端 SDK 配置：
+
+- `project.yml` 的 `TENCENT_SDK_APP_ID` 原来是空字符串，`LiveService` / `IMService`
+  会直接走「未配置 SDKAppID」降级分支，不初始化 TRTC/IM。现已填入 **1600143355**
+  （与 Android `GenerateTestUserSig.SDKAPPID` 一致，它是应用标识不是密钥）。
+- 根目录 `Podfile` 里 TRTC / IM / SVGAPlayer 三个 Pod 原来是注释状态，本地
+  `pod install` 不会装 SDK。现已取消注释，和 CI 的「Build with SDKs」使用同一组 Pod。
+- userSig 仍由服务端 `user/obtainUsersig` 签发，iOS 不保存 Android 那份 SECRETKEY。
+  登录成功后 `LoginService.completeSignIn` 会自动补拉 userSig。
+
+本地启用步骤：`pod install` → 打开 `JuxiuLive.xcworkspace` → 运行。
+真机才能验证摄像头推流；模拟器没有摄像头，只能验证拉流/页面。
+
 

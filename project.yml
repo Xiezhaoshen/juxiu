@@ -53,8 +53,10 @@ targets:
         APP_ENVIRONMENT: production
 
         # 腾讯云 TRTC / IM 的 SDKAppID。
-        # 留空 → 直播与 IM 能力自动降级为「未配置」,App 仍可编译运行。
-        TENCENT_SDK_APP_ID: ""
+        # 与 Android 端 `GenerateTestUserSig.SDKAPPID` 保持一致(应用标识,不是密钥)。
+        # 用户票据 userSig 仍由服务端 `user/obtainUsersig` 签发,客户端不保存 SECRETKEY。
+        # 留空 → 直播与 IM 能力自动降级为「未配置」。
+        TENCENT_SDK_APP_ID: "1600143355"
 
         # 本地化
         CFBundleDevelopmentRegion: zh_CN
